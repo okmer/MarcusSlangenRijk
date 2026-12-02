@@ -1,4 +1,3 @@
-applyStyle();assert(BLOX&&document.body.classList.contains('blox'),'blox on');
 save.land=0;save.tiles=[2,2,3,4,5,6,6,2,5,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];startRound();player.invuln=999;step(60*66);print(G.mode);assert(G.mode==='boss','boss');step(60*5);
 G.combo=30;player.fast=3;player.shield=true;step(30);
 for(let i=0;i<8;i++){startVictory&&0}
@@ -10,4 +9,3 @@ const field=els.playerName;assert(field.value==='Marcus','default player name');
 field.value='  Zoë  ';field.fire('input');field.fire('blur');
 assert(field.value==='Zoë'&&nameOf(player)==='Zoë'&&JSON.parse(localStorage.getItem('slangenrijk')).playerName==='Zoë','saved display name');
 field.value=' ';field.fire('input');field.fire('blur');assert(field.value==='Marcus'&&nameOf(player)==='Marcus','reset name');
-$('styleBtn').onclick();assert(!BLOX&&save.style==='classic','toggle back');

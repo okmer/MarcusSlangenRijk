@@ -57,11 +57,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 5. Daarna: de **Blox-stijl** (Roblox-achtig), plus `tools/` en dit bestand. Zie hieronder.
 
 ## Blox-stijl (Roblox-look)
-- Je schakelt over met de knop `#styleBtn` linksboven in het menu. Dit wordt opgeslagen in `save.style` (`'blox'` of `'classic'`). **Blox is de standaard** (ook voor oude saves zonder `style`); `?klassiek` of `?blox` in de URL forceert een stijl.
-- Het is **dezelfde spellogica en dezelfde save**; alleen de weergave verschilt. In de code:
-  - `BLOX` is de vlag.
-  - `applyStyle()` zet `body.blox` aan of uit.
-  - De CSS-regels voor deze stijl beginnen met `body.blox …`.
+- Blox is de enige stijl. Oude stijlvoorkeuren en URL-opties worden genegeerd; de rest van de save blijft behouden.
 - Hoe het werkt:
   - `SQ=true` laat `circ`/`ell` afgeronde vierkanten tekenen. Zo worden alle `HEADS` vanzelf blokkig.
   - `drawHead` tekent in Blox een donker blok onder het hoofd als "dikte". Pac-Man heeft een eigen vierkante vorm.
@@ -70,7 +66,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
   - De grond is een noppenplaat: een gecachete 150px-tegel (`groundTile`), getekend met `drawImage`. De rand is rood met wit gestreept.
   - Bolletjes zijn blokjes. Bomen, huisjes en deeltjes zijn blokkig, muren hebben noppen. Fruit krijgt een lichtstraal.
   - Elke slang heeft een naamkaartje (`nameOf()`). Het menu bewaart `save.playerName` lokaal; leeg of afwezig betekent "Marcus". Dit is een weergavenaam, geen apart spelersprofiel. AI-slangen houden hun gamer-namen.
-  - `hudBlox()`: pillen voor lengte, tijd, blokjes en combo, een **ranglijst (SPELERS/LENGTE)** en een afgeronde balk voor de eindbaas.
+  - `hud()`: pillen voor lengte, tijd, blokjes en combo, een **ranglijst (SPELERS/LENGTE)** en een afgeronde balk voor de eindbaas.
   - In het menu: een gekanteld titellogo met een rood "BLOX"-label, donkere kaarten en platte knoppen (groen `#00b06f`, blauw `#335fff`).
   - Op het eiland: noppen op de tegels en blokkige huisdieren.
 - Bewust niet gedaan: geen echte Roblox-logo's, assets of geluiden (merk/copyright).
@@ -81,9 +77,9 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - `propThemes` en `themedModel` geven de bouwtegels 2, 3, 5 en 6 per land een uiterlijk en naam. Eiland en arena delen de modellen; `themedSprite` tekent ze zonder WebGL. Tegelcodes, kosten en effecten veranderen niet.
 - `voxelHeadCenter` en `headScreen` plaatsen het kopblok en het gezicht iets naar voren langs de speelrichting. Dit is alleen visueel: gebruik de echte slangenpositie voor botsingen en besturing.
 - De WebGL-arena heeft een vaste horizontale draaiing van 6° (`arenaYaw`); besturing en overlays gebruiken dezelfde transformatie. `voxelBody` tekent tussen ketenpunten met gedeelde schuine uiteinden, zodat lijfblokken in bochten geen overlappende bovenvlakken krijgen.
-- De Blox-arena kijkt vanaf 30° boven de grond (`BLOX_TILT`); Klassiek blijft op ongeveer 38°. Gebruik dezelfde `TILT` voor projectie en besturing. De eilandcamera heeft een eigen hoek voor het selecteren van bouwtegels.
+- De arena kijkt vanaf 30° boven de grond. Gebruik dezelfde `TILT` voor projectie en besturing. De eilandcamera heeft een eigen hoek voor het selecteren van bouwtegels.
 - Blox gebruikt nu `getVoxels()` voor de arena en het eiland: gekantelde orthografische camera, belichte kubussen, dieptebuffer en één instanced draw per scène. De geometrie gebruikt dezelfde wereldcoördinaten als besturing, botsingen en bouwen; `voxelIsland` houdt de bestaande ruitcentra aan.
-- Canvas 2D verzorgt de gezichten, effecten, bediening en HUD. Klassiek en apparaten zonder bruikbare WebGL-instancing gebruiken de bestaande Canvas-renderer. Geen CDN, extra spelbestand of wijziging in het opslagformaat.
+- Canvas 2D verzorgt de gezichten, effecten, bediening en HUD. Zonder bruikbare WebGL-instancing tekent Canvas ook de Blox-wereld. Geen CDN, extra spelbestand of wijziging in het opslagformaat.
 - `python3 tools/check_webgl.py` controleert in Chrome de echte shader, overlappende geometrie, spelverloop en de fallback met WebGL uit. Stel `CHROME` in voor een andere browserlocatie. Controle op een fysieke iPad en Chromebook staat nog open.
 
 ## Ideeën / nog niet gedaan

@@ -3,7 +3,7 @@
 `Marcus' Slangen Rijk` is a standalone, dependency-free game for a 7-year-old, in a single file: `index.html` (HTML + CSS + JS, Dutch UI). Open it directly in a browser; there is no build or lint. Session history, user preferences and handoff notes live in `AGENTS.md` (keep it updated).
 
 ## Architecture
-- Default Blox draws depth-tested WebGL voxels (`voxelArena` / `voxelIsland`), then composites the scene below the Canvas 2D overlays. Match the orthographic ground projection to `proj()` and `tileXY()` for steering and island picking. Classic and unavailable/lost WebGL use the Canvas renderer.
+- Blox draws depth-tested WebGL voxels (`voxelArena` / `voxelIsland`), then composites the scene below the Canvas 2D overlays. Match the orthographic ground projection to `proj()` and `tileXY()` for steering and island picking. Unavailable/lost WebGL uses the Canvas renderer.
 - Snakes are chains of `segs`; `segs[0]` is the head. Length `len` (float) = segment count; `rad(s)` derives size from length, spacing is `rad*.5`. Bigger `len` wins a head-vs-body collision (`collisions()` / `eatSnake()`); `star` and `shield` override that.
 - Game flow via `G.mode`: `menu → round (60s, orbs + AI snakes) → intro → boss → victory (crown/fireworks, then `finish(true,null,true)`) → result`. `G` is replaced in `startRound()` / `setupBoss()`, so per-round state lives on `G`. The frame loop skips `update()` while `paused`.
 - Boss fight: the boss has `maxHp = bossLen(level)`. Biting its body (segment ≥ 8) calls `bossBite()` (cuts 8% of `maxHp` into orbs); touching its head hurts the player (`hurtPlayer()`, −25%). `bossCheck()` handles the angry phase (≤70%) and defeat (≤6%). Lava zones also damage the boss.
@@ -16,7 +16,7 @@
 - Skins: `SK` entries (`h` = head type, `c` = body colours) with prices in `PRICE` (index-aligned). Heads are drawn procedurally by `HEADS[type]`. To add a skin, add a `HEADS` function, an `SK` entry and a `PRICE`.
 - Sound is synthesized with Web Audio (`SFX`, `music()`), unlocked on the first user gesture (iOS). Touch (iPad): swipes set `ptr.swipe`; mouse steers toward the pointer; keys override the pointer.
 
-- Visual style: `save.style` (`'classic'`/`'blox'`, default Blox unless `'classic'`) → `BLOX` flag + `body.blox` CSS via `applyStyle()`. Blox (Roblox-like) only changes rendering: `SQ` makes `circ`/`ell` draw rounded squares (blocky heads), `cube()` draws blocks, plus `groundTile()` stud baseplate, `drawStuds()`, `nameOf()` name tags and `hudBlox()` leaderboard. Keep game logic style-independent.
+- Blox is the only visual style; old style preferences are ignored. Both renderers share skin drawing, controls and `hud()`.
 
 ## Testing without a browser
 No Node is installed. All tests: `sh tools/runall.sh` (macOS `jsc` with a Proxy-based fake canvas/DOM, ~2 min, each prints `ALL OK`). Single test: `python3 tools/run.py tools/tests/<name>.js`. Screenshots: `python3 tools/shot.py out/<name> "<js>" [virtual_ms]` (headless Chrome; virtual time skips frames).
