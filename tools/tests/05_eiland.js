@@ -1,0 +1,17 @@
+const click=(i,j)=>{const q=tileXY(i,j);els.ic.fire('pointerdown',{clientX:q[0],clientY:q[1]-BH})};
+save.blocks=3000;openIsland();assert(els.island.classList.contains('on'),'island open');
+tool=4;click(2,2);assert(save.tiles[12]===4&&save.blocks===2900,'pond built');
+tool=6;click(2,2);assert(save.tiles[12]===6&&save.blocks===2900,'changed for free');
+tool=3;click(2,3);tool=5;click(1,2);
+for(let k=0;k<200;k++){__now+=16;islandLoop(__now)}
+assert(pets.length===1&&pets[0].i!==null,'pet placed on island');
+const p=pets[0];print('pet at',p.i.toFixed(2),p.j.toFixed(2),'trail',p.trail.length);
+assert(save.tiles[Math.round(p.i)*N+Math.round(p.j)],'pet on built tile');
+els.ic.fire('pointerdown',{clientX:p.sx,clientY:p.sy});assert(bubble,'bubble on tap');
+// bazen als huisdieren
+startRound();step(60*64);G.hits=1;G.time=10;finish(true);assert(save.bossHeads.length===1,'boss saved');
+openIsland();assert(pets.length===2&&pets[1].boss,'boss pet');
+// land vol -> nieuw land + galerij
+save.blocks=5000;tool=2;pets=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(!save.tiles[i*N+j])click(i,j);
+assert(save.land===1&&save.past.length===1&&save.past[0].t.includes(6)&&save.past[0].t.includes(2)&&save.tiles.every(v=>!v),'land done + past saved');
+for(let k=0;k<20;k++){__now+=16;islandLoop(__now)}

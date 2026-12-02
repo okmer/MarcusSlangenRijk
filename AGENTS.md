@@ -1,0 +1,82 @@
+# AGENTS.md: overdracht voor AI-agents
+
+Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. De technische architectuur staat in `.github/copilot-instructions.md`. **Houd dit bestand bij na elke feature:** werk de geschiedenis, de beslissingen en de ideeënlijst bij.
+
+## Project & mensen
+- **Marcus' Slangen Rijk**: een slangenspel (zoals slither.io) in één bestand, `index.html`. Je speelt van bovenaf, met een lichte 3D-kanteling.
+- Gemaakt door een vader (@RemkoAllseas) met zijn zoon **Marcus (7)**. Marcus bedenkt de features; de UI is Nederlands.
+- Doelgroep: Marcus (7). De **Blox-stijl** is voor kinderen van ongeveer 10 jaar.
+- Het moet speelbaar zijn op de **iPad** (vegen om te sturen) en op de computer (muis of toetsen).
+
+## Werkafspraken (voorkeuren van de gebruiker)
+- Antwoord **in het Nederlands** (of in de taal van de vraag) en houd het kort.
+- Bouw grotere verzoeken **één punt per keer**. Doe na elk punt een eigen testrun en daarna een **git commit**, met de trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+- Houd het één standalone HTML-bestand, zonder dependencies of build.
+- Kinderen lezen weinig: zet uitleg achter een ℹ️-knop of in plaatjes, niet als tekst in beeld.
+- Het spel moet eerlijk en op skill blijven. Geen onverwachte grote slangen: nieuwe slangen komen uit holletjes en je ziet eerst 2 seconden een waarschuwing.
+- Niets is door een mens op een echte iPad getest, tenzij de gebruiker dat meldt.
+
+## Testen (geen Node aanwezig)
+- `sh tools/runall.sh` draait alle headless tests met macOS `jsc` via `tools/run.py`. Dat duurt ongeveer 2 minuten en elke test moet "ALL OK" printen.
+- Eén test draaien: `python3 tools/run.py tools/tests/09_eiland_in_speelveld.js`.
+- De shim in `run.py` faket canvas, DOM (`els.<id>`), localStorage en tijd (`__now`). Hij heeft helpers `step(frames)` (update en render) en `assert`. Elke test begint met een verse save.
+- `tools/tests/07b_baasbot_per_land.js` is een trage benchmark: een bot vecht tegen de eindbaas op elk land. Die draai je handmatig.
+- Screenshots: `python3 tools/shot.py out/naam "<js na het laden>" [virtual_ms]` maakt een PNG met headless Chrome. Let op:
+  - Virtual time slaat frames over.
+  - Bekijk een PNG pas nadat het commando klaar is.
+- Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
+
+## Geschiedenis (commits)
+1. `af6ce8c`: het basisspel.
+   - 22 skins (kat, Pac-Man, creeper, …).
+   - Rondes van 60s, daarna een eindbaas (500, 800, 1000, +300 per level).
+   - Blokjes: winnen 1000, verliezen 200.
+   - Een eiland bouwen (5x5), met nieuwe landen: gras → strand → woestijn → lava → sneeuw → snoep → maan → regenboog.
+   - Moeilijkheid verlaagd en spawn-holletjes met waarschuwing.
+   - Vegen op de iPad, fruit-power-ups en "Marcus" in de titel.
+   - Bugfix: de stuurrichting driftte.
+2. `60a688b` … `6d072ce`: de review-punten 1–7.
+   - Eerlijke baas.
+   - Geluid en muziek (Web Audio).
+   - Echt baasgevecht: bijt in zijn lijf, niet in zijn kop; boze fase.
+   - Combo's en sterren.
+   - Skins vrijspelen en kopen.
+   - Eiland: bouwgereedschap, huisdieren en galerij.
+   - Pauze, grote knoppen en een uitleg met plaatjes.
+   - Verrassingen: gouden bol, 🧲 magneet, 🛡️ schild en gevaarlijke zones per land.
+3. `5029e6a`: uitleg achter ℹ️ (een help-modal) en een overwinningsfeest met explosie, kroon en vuurwerk (`G.mode='victory'`).
+4. `7951b0c`: wat je op het eiland bouwt, verschijnt in het speelveld (`makeField`):
+   - 🌳 Fruitbomen.
+   - 🏰 Muren: niet dodelijk, je glijdt erlangs.
+   - 💧 Vijvers: je wordt traag.
+   - 🌸 Bloemenveld: daar groeien bolletjes.
+   - 🏠 Huisjes: daar kruipen kleine slangetjes uit.
+
+   Alleen het land waar je nu aan bouwt telt.
+5. Daarna: de **Blox-stijl** (Roblox-achtig), plus `tools/` en dit bestand. Zie hieronder.
+
+## Blox-stijl (Roblox-look)
+- Je schakelt over met de knop `#styleBtn` linksboven in het menu. Dit wordt opgeslagen in `save.style` (`'blox'` of `'classic'`). Met `?blox` in de URL forceer je de stijl.
+- Het is **dezelfde spellogica en dezelfde save**; alleen de weergave verschilt. In de code:
+  - `BLOX` is de vlag.
+  - `applyStyle()` zet `body.blox` aan of uit.
+  - De CSS-regels voor deze stijl beginnen met `body.blox …`.
+- Hoe het werkt:
+  - `SQ=true` laat `circ`/`ell` afgeronde vierkanten tekenen. Zo worden alle `HEADS` vanzelf blokkig.
+  - `drawHead` tekent in Blox een donker blok onder het hoofd als "dikte". Pac-Man heeft een eigen vierkante vorm.
+  - `cube()` tekent een blokje: bovenkant, donkere voorkant en een glans.
+  - Lijfsegmenten zijn blokjes. `drawStuds()` zet noppen op de rug, op elk 4e segment, in een tweede tekenronde.
+  - De grond is een noppenplaat: een gecachete 150px-tegel (`groundTile`), getekend met `drawImage`. De rand is rood met wit gestreept.
+  - Bolletjes zijn blokjes. Bomen, huisjes en deeltjes zijn blokkig, muren hebben noppen. Fruit krijgt een lichtstraal.
+  - Elke slang heeft een naamkaartje (`nameOf()`). De speler heet "Marcus"; AI-slangen krijgen gamer-namen zoals "xXNinjaXx".
+  - `hudBlox()`: pillen voor lengte, tijd, blokjes en combo, een **ranglijst (SPELERS/LENGTE)** en een afgeronde balk voor de eindbaas.
+  - In het menu: een gekanteld titellogo met een rood "BLOX"-label, donkere kaarten en platte knoppen (groen `#00b06f`, blauw `#335fff`).
+  - Op het eiland: noppen op de tegels en blokkige huisdieren.
+- Bewust niet gedaan: geen echte Roblox-logo's, assets of geluiden (merk/copyright).
+
+## Ideeën / nog niet gedaan
+- Testen op een echte iPad, met Marcus (7) en een kind van ongeveer 10.
+- Blox: eigen geluiden, blokkige kroon of trofee, een "laadscherm", emotes.
+- Andere ideeën:
+  - Mogelijk laten meetellen van eilanden die al af zijn.
+  - Een spelersnaam die je zelf instelt, in plaats van de vaste naam "Marcus".
