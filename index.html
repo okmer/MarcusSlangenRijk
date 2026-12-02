@@ -138,7 +138,8 @@ body.blox #ic{border-radius:10px}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const TAU=Math.PI*2, TILT=.62;
+const TAU=Math.PI*2, CLASSIC_TILT=.62, BLOX_TILT=.5;
+let TILT=CLASSIC_TILT; // Sine of the arena camera elevation, shared with pointer steering.
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const normA=a=>{while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a};
@@ -757,7 +758,7 @@ function getVoxels(){
     mat2 rot=mat2(spin.x,spin.y,-spin.y,spin.x);
     p.xz=rot*p.xz;p+=center;p.xz-=view.xy;
     vec3 n=norm;n.xz=rot*n.xz;
-    color=tint*(0.72+0.32*max(0.,dot(n,normalize(vec3(-0.45,0.9,0.4)))));
+    color=tint*(0.64+0.42*max(0.,dot(n,normalize(vec3(-0.45,0.9,0.25)))));
     uv=corner;
     gl_Position=vec4(p.x*view.z,(p.y*pitch.y-p.z*pitch.x)*view.w,
       -(p.z*pitch.y+p.y*pitch.x)/16000.,1.);
@@ -1143,7 +1144,7 @@ $('pauseBtn').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false)
 $('toIsland').onclick=openIsland;$('resIsland').onclick=openIsland;
 $('islBack').onclick=()=>{buildMenu();showScreen('menu')};
 $('resMenu').onclick=()=>{G.mode='menu';buildMenu();showScreen('menu')};
-function applyStyle(){BLOX=save.style!=='classic';document.body.classList.toggle('blox',BLOX);$('styleBtn').textContent=BLOX?'🎨 Stijl: Blox':'🎨 Stijl: Klassiek'}
+function applyStyle(){BLOX=save.style!=='classic';TILT=BLOX?BLOX_TILT:CLASSIC_TILT;document.body.classList.toggle('blox',BLOX);$('styleBtn').textContent=BLOX?'🎨 Stijl: Blox':'🎨 Stijl: Klassiek'}
 $('styleBtn').onclick=()=>{save.style=BLOX?'classic':'blox';store();applyStyle();buildMenu()};
 applyStyle();buildMenu();
 

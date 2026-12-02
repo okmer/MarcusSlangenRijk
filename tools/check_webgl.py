@@ -23,6 +23,10 @@ try {
  for(const [type,y] of [['pointerdown',100],['pointermove',170]])
   cv.dispatchEvent(new PointerEvent(type,{pointerType:'touch',clientX:100,clientY:y}));
  playerControl();if(Math.abs(player.want-Math.PI/2)>.001)throw Error('swipe heading');
+ const [sx,sy]=proj(player.x,player.y),[tx,ty]=proj(player.x+100,player.y-100);
+ cv.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:tx,clientY:ty}));
+ playerControl();if(Math.abs(player.want+Math.PI/4)>.02||Math.abs((sy-ty)/(tx-sx)-.5)>.001)
+  throw Error('angled camera and steering disagree');
  window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowLeft'}));playerControl();
  if(Math.abs(player.want-Math.PI)>.001)throw Error('keyboard heading');
  setPause(true);setPause(false);setupBoss();render();

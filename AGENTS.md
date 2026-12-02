@@ -76,6 +76,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Bewust niet gedaan: geen echte Roblox-logo's, assets of geluiden (merk/copyright).
 
 ## WebGL
+- De Blox-arena kijkt vanaf 30° boven de grond (`BLOX_TILT`); Klassiek blijft op ongeveer 38°. Gebruik dezelfde `TILT` voor projectie en besturing. De eilandcamera heeft een eigen hoek voor het selecteren van bouwtegels.
 - Blox gebruikt nu `getVoxels()` voor de arena en het eiland: gekantelde orthografische camera, belichte kubussen, dieptebuffer en één instanced draw per scène. De geometrie gebruikt dezelfde wereldcoördinaten als besturing, botsingen en bouwen; `voxelIsland` houdt de bestaande ruitcentra aan.
 - Canvas 2D verzorgt de gezichten, effecten, bediening en HUD. Klassiek en apparaten zonder bruikbare WebGL-instancing gebruiken de bestaande Canvas-renderer. Geen CDN, extra spelbestand of wijziging in het opslagformaat.
 - `python3 tools/check_webgl.py` controleert in Chrome de echte shader, overlappende geometrie, spelverloop en de fallback met WebGL uit. Stel `CHROME` in voor een andere browserlocatie. Controle op een fysieke iPad en Chromebook staat nog open.
