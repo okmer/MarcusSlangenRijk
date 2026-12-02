@@ -2,6 +2,10 @@ save.land=0;save.tiles=[2,2,2,2,2, 6,6,6,6,0, 4,4,4,0,0, 5,5,5,0,0, 3,3,3,3,0];
 startRound();print('trees',G.trees.length,'walls',G.walls.length,'ponds',G.zones.filter(z=>z.pond).length,'flowers',G.flowers.length,'houses',G.houses.length,'ai',G.aiCount);
 assert(G.trees.length===5&&G.walls.length===4&&G.zones.filter(z=>z.pond).length===3&&G.flowers.length===3&&G.houses.length===4&&G.aiCount===9,'counts');
 // lege eiland = leeg veld
+save.tiles=[...Array(16).fill(1),...Array(6).fill(4),5,5,0];
+startRound();assert(G.trees.length===12,'ook zichtbare bomen op gewone grastegels tellen');
+setupBoss();assert(G.trees.length===12,'grasbomen in baasveld');
+save.land=1;startRound();assert(!G.trees.length,'gewone strandtegels blijven land');save.land=0;
 save.tiles=Array(25).fill(0);startRound();assert(!G.trees.length&&!G.walls.length&&!G.zones.length,'empty');
 save.tiles=[2,2,2,2,2, 6,6,6,6,0, 4,4,4,0,0, 5,5,5,0,0, 3,3,3,3,0];
 // speler kan niet door een muur

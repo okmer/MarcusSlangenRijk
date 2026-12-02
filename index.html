@@ -531,10 +531,11 @@ function applyFruit(s,k){if(k==='a')s.fast=6;else if(k==='b')s.big=8;else if(k==
 const ZONES={pirate:{k:'water',tip:'Ondiep water! Hier zwem je langzamer.'},slime:{k:'gom',tip:'Snotpoel! Lekker glibberig, maar wel traag!'},factory:{k:'water',tip:'Plons! Koelwater maakt je traag'},palm:{k:'water',tip:'Plons! Water maakt je traag'},cactus:{k:'zand',tip:'Drijfzand! Langzaam...'},volcano:{k:'lava',tip:'Au heet! 🔥 Lava maakt je korter'},
  mud:{k:'zand',tip:'Sop! In de modder kruip je langzamer.'},snow:{k:'ijs',tip:'Glad ijs! Wiiii!'},candy:{k:'gom',tip:'Kauwgom! Plakkerig!'},moon:{k:'ijs',tip:'Maankrater! Glad!'},rainbow:{k:'turbo',tip:'Turbo! Zoem!'}};
 /* ---------- je eiland in het speelveld: 🌳 fruitboom · 🏠 slangetjes · 💧 vijver · 🌸 bolletjes · 🏰 muur ---------- */
-function islandCounts(){const n=[0,0,0,0,0,0,0];for(const v of save.tiles)if(v)n[v]++;return n}
+const islandTree=(L,k)=>k===2||(k===1&&L.deco==='tree');
+function islandCounts(L){const n=[0,0,0,0,0,0,0];for(const v of save.tiles)if(v)n[islandTree(L,v)?2:v]++;return n}
 function placeSpot(r,A){for(let k=0;k<200;k++){const x=rnd(r+80,G.w-r-80),y=rnd(r+80,G.h-r-80);if(A.every(([ax,ay,ad])=>Math.hypot(x-ax,y-ay)>ad+r))return[x,y]}return null}
 function makeField(n,avoid){
- const A=avoid.slice(),C=islandCounts(),Z=ZONES[G.land.deco],add=(r,gap)=>{const p=placeSpot(r,A);if(p)A.push([p[0],p[1],r+(gap||60)]);return p};
+ const A=avoid.slice(),C=islandCounts(G.land),Z=ZONES[G.land.deco],add=(r,gap)=>{const p=placeSpot(r,A);if(p)A.push([p[0],p[1],r+(gap||60)]);return p};
  G.zones=[];G.trees=[];G.houses=[];G.flowers=[];G.walls=[];
  if(Z)for(let i=0;i<n;i++){const r=rnd(90,170),p=add(r,120);if(p)G.zones.push({x:p[0],y:p[1],r,k:Z.k,tip:Z.tip})}
  for(let i=0;i<Math.min(6,C[4]);i++){const r=rnd(80,130),p=add(r);if(p)G.zones.push({x:p[0],y:p[1],r,k:'water',pond:true,tip:'Plons! Jouw vijver 💧'})}
@@ -1320,8 +1321,8 @@ function item(L,k,x,y,i,j){
   if(k===5){for(let n=0;n<6;n++)themedSprite(ic,L,k,x+Math.sin(n*2)*18,y+Math.cos(n*2.7)*8,.8)}
   else if(k===6){ic.fillStyle=propThemes[L.deco].stone;ic.fillRect(x-16,y-20,32,20);for(const a of [-1,1])themedSprite(ic,L,k,x+a*16,y,.47)}
   else themedSprite(ic,L,k,x,y,k===2?.49:.62);return}
+ if(islandTree(L,k)){deco({deco:'tree'},x,y,1,1);return}
  if(k===1){const v=(i*5+j*3)%3;if(v!==2)deco(L,x,y,(i+j)%2,v?.7:1);return}
- if(k===2){deco({deco:'tree'},x,y,1,1);return}
  const z=ic;z.save();z.translate(x,y);
  if(k===3){z.fillStyle='#f5e6c8';z.fillRect(-16,-26,32,24);tri(z,-21,-24,21,-24,0,-44,'#d35400');z.fillStyle='#8e5a2b';z.fillRect(-5,-14,10,12);z.fillStyle='#7fd6ff';z.fillRect(7,-21,7,7);z.fillRect(-14,-21,7,7)}
  else if(k===4){ell(z,0,0,34,16,'#1e6fb8');ell(z,-3,-1,27,12,'#54a0ff');ell(z,9,2,7,3.5,'#2ecc71');dot(z,-10,-3,2.5,'#ff9ff3');ell(z,-14,4,4,1.5,'rgba(255,255,255,.6)')}
@@ -1364,7 +1365,7 @@ function voxelIsland(v,L){
   box(x,z,rise-4,side-1,side-1,4,L.top,yaw);
   const onTile=(xx,zz,b,w,d,h,col,a=0)=>box(xx,zz,rise+b,w,d,h,col,a);
   const theme=propThemes[L.deco];
-  if(k===2||(k===1&&L.deco==='tree'))voxelTree(onTile,x,z,.49,0,L);
+  if(islandTree(L,k))voxelTree(onTile,x,z,.49,0,L);
   else if(k===3)voxelHouse(onTile,x,z,.62,L);
   else if(k===4){onTile(x,z,0,44,41,2,'#439ddd',yaw);onTile(x+7,z,2,12,4,1,'#a2e8ff',yaw)}
   else if(k===5)for(let n=0;n<6;n++){const xx=x+Math.sin(n*2)*18,zz=z+Math.cos(n*2.7)*16;
