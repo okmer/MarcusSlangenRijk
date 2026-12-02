@@ -458,7 +458,7 @@ function buildMenu(){
  $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  ⭐ Sterren: ${st}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
 }
 function showScreen(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=$('pauseBtn').style.display=id==='none'?'block':'none';
- $('fieldMath').hidden=id!=='none'||G.mode!=='round'||!G.fieldQuestion}
+ $('fieldMath').hidden=id!=='none'||!fieldMathMode()||!G.fieldQuestion}
 
 /* ---------- spel-toestand ---------- */
 const cv=$('game'),c=cv.getContext('2d');
@@ -600,6 +600,7 @@ const mult=()=>1+Math.min(4,Math.floor((G.combo||0)/10));
 function addCombo(n){const before=mult();G.combo=(G.combo||0)+n;G.comboT=1.3;run.best=Math.max(run.best,G.combo);
  const m=mult();if(m>before){pop(player.x,player.y-40,`COMBO x${m}!`,'#ff9f1a',34);[0,1,2].forEach(i=>tone(600+m*120+i*120,.1,'square',.1,0,i*.05));shake(4)}}
 function finish(win,why,quiet){
+ closeFieldMath();G.mathPickup=null;
  G.mode='result';if(!quiet){win?SFX.win():SFX.lose();buzz(win?[60,40,60,40,200]:300)}
  const lvl=save.boss,used=120-G.time,got=[win,win&&used<=60,win&&G.hits===0],n=got.filter(Boolean).length;
  if(!save.stars||typeof save.stars!=='object')save.stars={};save.stars[lvl]=Math.max(save.stars[lvl]||0,n);
@@ -622,8 +623,9 @@ $('mathOffer').onclick=()=>{
   box.textContent=v===q.value?'Goed! +100 🧱 voor één eilandstukje!':`${q.text.replace('?',q.value)}. Je houdt je blokjes!`})};
 
 function closeFieldMath(){G.fieldQuestion=null;$('fieldMath').hidden=true}
+function fieldMathMode(){return G.mode==='round'||G.mode==='boss'}
 function answerField(q,v){
- if(paused||G.mode!=='round'||G.fieldQuestion!==q||!player.alive)return;
+ if(paused||!fieldMathMode()||G.fieldQuestion!==q||!player.alive)return;
  closeFieldMath();
  if(v!==q.value){setMsg(q.text.replace('?',q.value),2);return}
  if(q.chest){save.blocks+=100;store()}else player.len+=20;
@@ -631,19 +633,19 @@ function answerField(q,v){
 $('skipMath').onclick=closeFieldMath;
 // Een tweede vinger op een antwoord mag de stuur- of boostvinger niet loslaten.
 for(const type of ['pointerup','pointercancel'])$('fieldMath').addEventListener(type,e=>e.stopPropagation());
-addEventListener('keydown',e=>{const q=G.fieldQuestion;if(!q||paused||G.mode!=='round'||e.repeat)return;
+addEventListener('keydown',e=>{const q=G.fieldQuestion;if(!q||paused||!fieldMathMode()||e.repeat)return;
  const m=/^(?:Digit|Numpad)([123])$/.exec(e.code);if(m){e.preventDefault();answerField(q,q.options[Number(m[1])-1])}});
 function fieldMathStep(){
  if(!save.mathGroup)return;
  if(!player.alive){if(G.fieldQuestion)closeFieldMath();return}
  if(G.fieldQuestion&&G.t>=G.fieldQuestion.until)closeFieldMath();
- const count=G.mathDrops||0;
- if(!G.fieldQuestion&&count<2&&G.t>=(count?35:10)){
+ const boss=G.mode==='boss',slot=Math.floor((G.t-4)/(boss?8:7));
+ if(slot>=0&&(boss||slot<8)&&slot!==(G.mathSlot??-1)){
   for(let i=0;i<12;i++){
-   const a=player.a+(i?i*2.4:0),x=clamp(player.x+Math.cos(a)*190,40,G.w-40),y=clamp(player.y+Math.sin(a)*190,40,G.h-40);
+   const a=player.a+(i?i*2.4:0),x=clamp(player.x+Math.cos(a)*160,40,G.w-40),y=clamp(player.y+Math.sin(a)*160,40,G.h-40);
    if(wallHit(x,y,30)||zoneAt(x,y,20)||Math.hypot(x-player.x,y-player.y)<80)continue;
-   G.mathPickup={x,y,chest:count===1};G.mathDrops=count+1;break}}
- const f=G.mathPickup;if(!f||Math.hypot(player.x-f.x,player.y-f.y)>rad(player)+24)return;
+   G.mathPickup={x,y,chest:!boss&&(slot===1||slot===4||slot===6)};G.mathSlot=slot;break}}
+ const f=G.mathPickup;if(G.fieldQuestion||!f||Math.hypot(player.x-f.x,player.y-f.y)>rad(player)+24)return;
  G.mathPickup=null;const q=G.fieldQuestion=mathQuestion(save.mathGroup);q.chest=f.chest;q.until=G.t+12;
  $('fieldPrize').textContent=f.chest?'Schatkist · +100 🧱':'Rekenbol · +20 lengte';
  $('fieldIconShape').setAttribute('href',f.chest?'#hintChest':'#hintOrb');
@@ -792,6 +794,7 @@ function update(dt){
   if(!b.alive){startVictory();return}
   if(G.biteCd>0)G.biteCd-=dt;
   G.time-=dt;if(G.time<=0){finish(false,'De tijd is om!');return}
+  fieldMathStep();
   if(player.alive&&combatLength(player)>combatLength(b)&&!G.told){G.told=true;setMsg('Je bent groter! Pak hem!',3)}
   if(player.alive&&combatLength(player)<=combatLength(b))G.told=false}
  if(G.mode==='round'){G.time-=dt;if(G.time<=0){closeFieldMath();G.mathPickup=null;G.mode='intro';G.intro=3;player.invuln=99;setMsg(`Eindbaas komt eraan: ${bossLen(save.boss)} bolletjes lang!`,3)}else fieldMathStep()}
@@ -811,6 +814,7 @@ function update(dt){
 /* ---------- overwinning ---------- */
 function burst(x,y,n,hue,v0,v1,life,size){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(v0,v1);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life*rnd(.7,1.1),m:life,r:rnd(size*.6,size),c:`hsl(${hue<0?rnd(0,360):hue+rnd(-20,20)},95%,62%)`,dr:2.2})}}
 function startVictory(){
+ closeFieldMath();G.mathPickup=null;
  const b=G.boss;G.mode='victory';G.vic=0;G.fw=0;G.msgT=0;G.skip=false;player.invuln=99;
  G.dead={segs:b.segs.map(q=>({x:q.x,y:q.y})),skin:b.skin,cols:b.angry?['#5a0f1a','#e74c3c','#5a0f1a','#ff9f1a']:b.skin.c,r:rad(b),a:b.a,popped:0,boomed:false};
  SFX.nom();shake(10)}

@@ -73,7 +73,7 @@ try {
  if(landOf(23).name!=='Regenboog 3')throw Error('later land numbering changed');
  save.mathGroup=4;startRound();G.walls=[];G.zones=[];
  for(const chest of [false,true]){
-  G.t=chest?36:11;fieldMathStep();render();
+  G.t=chest?11:4;fieldMathStep();render();
   player.x=G.mathPickup.x;player.y=G.mathPickup.y;fieldMathStep();
   const q=G.fieldQuestion,i=q.options.indexOf(q.value),len=player.len,blocks=save.blocks;
   const buttons=$('fieldAnswers').querySelectorAll('button');
