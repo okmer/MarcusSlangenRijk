@@ -164,6 +164,15 @@ const LANDS=[
  {n:'Regenboog',top:'#a98bff',side:'#5b3fc4',g:'#7d5fd0',chk:'rgba(255,255,255,.10)',out:'#1a1040',deco:'rainbow'}
 ];
 const landOf=i=>{const L=LANDS[i%LANDS.length];return {...L,name:L.n+(i>=LANDS.length?' '+(Math.floor(i/LANDS.length)+1):'')}};
+const propThemes={
+ palm:{names:['Kokospalm','Strandhut','Zeebloemen','Zandkasteel'],stone:'#dbaf6d',trim:'#ffe1a0',accent:'#fa8171',leaf:'#38ad77'},
+ cactus:{names:['Vijgcactus','Leemhuis','Cactusbloemen','Woestijnfort'],stone:'#bd7748',trim:'#efbf79',accent:'#ff8cad',leaf:'#549957'},
+ volcano:{names:['Vuurboom','Basalthut','Vuurbloemen','Obsidiaankasteel'],stone:'#292533',trim:'#504353',accent:'#ff8635',leaf:'#9d3e2d'},
+ snow:{names:['Sneeuwden','Iglo','Sneeuwbloemen','IJskasteel'],stone:'#91c4df',trim:'#f5fbff',accent:'#91deff',leaf:'#418c85'},
+ candy:{names:['Lollieboom','Koekhuis','Suikerbloemen','Prinsessenkasteel'],stone:'#ffb2d8',trim:'#fff1d2',accent:'#b863e9',leaf:'#ff689e'},
+ moon:{names:['Kristalboom','Maanbasis','Sterbloemen','Maanfort'],stone:'#717896',trim:'#cdd3e8',accent:'#84ebff',leaf:'#9f86dc'},
+ rainbow:{names:['Kleurenboom','Kleurenhuis','Prismabloemen','Regenboogpaleis'],stone:'#8c75ca',trim:'#fff2a1',accent:'#ff82bf',leaf:'#61d9c2'}
+};
 
 /* ---------- tekenhulpjes & koppen ---------- */
 const rrect=(c,x,y,w,h,r,rt)=>{r=Math.max(0,Math.min(r,w/2,h/2));rt=rt===undefined?r:Math.max(0,Math.min(rt,w/2,h/2));
@@ -717,25 +726,28 @@ function drawCrown(x,y,k,gems){c.fillStyle='#ffd700';c.beginPath();c.moveTo(x-k*
   for(const[px,py]of[[-.8,-.7],[0,-.9],[.8,-.7]])dot(c,x+px*k,y+py*k,k*.08,'#fff3a0');c.fillStyle='rgba(255,255,255,.45)';c.fillRect(x-k*.7,y-k*.6,k*.12,k*.4)}}
 function drawFlowers(f,s,T){const p=proj(f.x,f.y);ell(c,p[0],p[1],f.r*s,f.r*s*TILT,'rgba(140,230,100,.35)');
  for(let i=0;i<9;i++){const a=i*2.4,d=(i%3+1)/3.4*f.r,x=p[0]+Math.cos(a)*d*s,y=p[1]+Math.sin(a)*d*s*TILT,col=['#ff6fa8','#ffe14d','#c77dff','#fff'][i%4],k=s*(1+.08*Math.sin(T*3+i));
+  if(propThemes[G.land.deco]){themedSprite(c,G.land,5,x,y,k);continue}
   ln(c,x,y,x,y-12*k,2*k,'#2f9e3a');for(let j=0;j<5;j++){const b=j*TAU/5+T*.5;dot(c,x+Math.cos(b)*5*k,y-14*k+Math.sin(b)*5*k,3.6*k,col)}dot(c,x,y-14*k,3*k,'#ff9f1a')}}
 function drawTower(x,y,s){c.fillStyle='#7d838c';c.fillRect(x-17*s,y-66*s,34*s,66*s);c.fillStyle='#c9ced5';c.fillRect(x-20*s,y-74*s,40*s,10*s);
  for(let i=0;i<3;i++)c.fillRect(x-20*s+i*15*s,y-82*s,10*s,8*s);ln(c,x,y-82*s,x,y-108*s,2.5*s,'#555');tri(c,x,y-108*s,x+20*s,y-101*s,x,y-94*s,'#e8203a');
  c.fillStyle='#3a2a1a';c.fillRect(x-6*s,y-40*s,12*s,16*s)}
 function drawWall(w,s){const a=proj(w.x0,w.y0),b=proj(w.x1,w.y1),h=34*s,x=a[0],y=a[1],ww=b[0]-a[0],dd=b[1]-a[1];
  c.fillStyle='rgba(0,0,0,.22)';c.fillRect(x+8*s,y+6*s,ww,dd);
- c.fillStyle='#b4bac2';c.fillRect(x,y-h,ww,dd);c.fillStyle='#7d838c';c.fillRect(x,y+dd-h,ww,h);
+ const theme=propThemes[G.land.deco];c.fillStyle=theme?theme.trim:'#b4bac2';c.fillRect(x,y-h,ww,dd);c.fillStyle=theme?theme.stone:'#7d838c';c.fillRect(x,y+dd-h,ww,h);
  c.strokeStyle='rgba(0,0,0,.2)';c.lineWidth=1.5;c.beginPath();for(let r=1;r<3;r++){c.moveTo(x,y+dd-h+r*h/3);c.lineTo(x+ww,y+dd-h+r*h/3)}
  for(let i=0;i*22*s<ww;i++){const bx=x+i*22*s+(i%2?11*s:0);if(bx<x+ww){c.moveTo(bx,y+dd-h);c.lineTo(bx,y+dd)}}c.stroke();
  if(BLOX){const n=Math.max(1,Math.floor(ww/(24*s))),m=Math.max(1,Math.floor(dd/(15*s)));for(let i=0;i<n;i++)for(let j=0;j<m;j++){const sx=x+(i+.5)*ww/n,sy=y-h+(j+.5)*dd/m;ell(c,sx,sy+2*s,6*s,3.6*s,'rgba(0,0,0,.25)');ell(c,sx,sy,6*s,3.6*s,'#d4d9df')}}
  else{c.fillStyle='#c9ced5';const n=Math.max(1,Math.floor(ww/(16*s)));for(let i=0;i<n;i+=2)c.fillRect(x+i*ww/n,y+dd-h-8*s,ww/n,8*s)}
  const hor=w.x1-w.x0>w.y1-w.y0,cx=(w.x0+w.x1)/2,cy=(w.y0+w.y1)/2,e=hor?[[w.x0,w.y1],[w.x1,w.y1]]:[[cx,w.y0+16],[cx,w.y1]];
- for(const[ex,ey]of e){const q=proj(ex,ey);drawTower(q[0],q[1],s)}}
+ for(const[ex,ey]of e){const q=proj(ex,ey);if(theme)themedSprite(c,G.land,6,q[0],q[1],s);else drawTower(q[0],q[1],s)}}
 function drawHouse(h,s){const p=proj(h.x,h.y),w=60*s,hh=42*s;ell(c,p[0]+6*s,p[1]+2*s,w*.75,w*.28,'rgba(0,0,0,.25)');
+ if(propThemes[G.land.deco]){themedSprite(c,G.land,3,p[0],p[1],s);return}
  if(BLOX){const x=p[0],y=p[1];cube(c,x,y-60*s,64*s,16*s,46*s,'#f5e6c8',4*s);cube(c,x,y-78*s,74*s,14*s,12*s,'#d9534f',4*s);cube(c,x,y-92*s,50*s,10*s,10*s,'#e0605c',3*s);cube(c,x,y-104*s,26*s,8*s,8*s,'#e8706c',3*s);
   c.fillStyle='#5a3a1a';c.fillRect(x-9*s,y-22*s,18*s,22*s);c.fillStyle='#8fd3ff';c.fillRect(x+13*s,y-38*s,12*s,12*s);c.fillRect(x-25*s,y-38*s,12*s,12*s);return}
  c.fillStyle='#f5e6c8';c.fillRect(p[0]-w/2,p[1]-hh,w,hh);tri(c,p[0]-w*.64,p[1]-hh+2*s,p[0]+w*.64,p[1]-hh+2*s,p[0],p[1]-hh-36*s,'#d9534f');
  c.fillStyle='#5a3a1a';c.fillRect(p[0]-9*s,p[1]-24*s,18*s,24*s);c.fillStyle='#8fd3ff';c.fillRect(p[0]+13*s,p[1]-32*s,12*s,12*s);c.fillRect(p[0]-25*s,p[1]-32*s,12*s,12*s)}
 function drawTree(t,s,T){const p=proj(t.x,t.y),sh=t.shake>0?Math.sin(T*60)*5*s:0;ell(c,p[0]+8*s,p[1],36*s,14*s,'rgba(0,0,0,.25)');
+ if(propThemes[G.land.deco]){themedSprite(c,G.land,2,p[0]+sh,p[1],s);return}
  if(BLOX){const x=p[0]+sh,y=p[1];cube(c,p[0],y-48*s,16*s,10*s,44*s,'#7a4a22',3*s);cube(c,x,y-104*s,80*s,28*s,36*s,'#2f9e3a',8*s);cube(c,x,y-128*s,50*s,18*s,26*s,'#3cb84a',7*s);
   for(const[a,b]of[[-26,-66],[20,-60],[0,-54],[14,-98],[-12,-94]])cube(c,x+a*s,y+b*s,10*s,5*s,6*s,'#e8203a',2*s);return}
  c.fillStyle='#7a4a22';c.fillRect(p[0]-7*s,p[1]-42*s,14*s,42*s);
@@ -818,13 +830,58 @@ function getVoxels(){
   inst.drawArraysInstancedANGLE(gl.TRIANGLES,0,36,used/stride);ctx.drawImage(surface,0,0,w,h)}
  return voxelRenderer={begin,box,finish};
 }
-function voxelTree(box,x,y,k,T=0){
+// Local boxes for a single prop, used by both the GPU scene and Canvas thumbnails.
+function themedModel(emit,kind,biome){
+ const t=propThemes[biome],{stone,trim,accent,leaf}=t;
+ if(kind===2){
+  if(biome==='cactus'){emit(0,0,0,19,18,70,leaf);for(const a of [-1,1]){emit(a*15,0,26+a*7,19,12,10,leaf);emit(a*22,0,26+a*7,10,12,25,leaf)}emit(0,0,70,13,12,8,accent);return}
+  emit(0,0,0,10,10,56,biome==='candy'?'#ffefd5':stone);
+  if(biome==='candy'){
+   for(let i=-2;i<=2;i++)emit(0,0,48+(i+2)*8,46-Math.abs(i)*8,15,8,leaf);
+   for(const [x,h,w,d] of [[0,77,23,4],[-10,65,4,12],[0,62,24,4],[10,64,4,9],[3,69,11,4]])emit(x,9,h,w,3,d,trim);
+  }else if(biome==='palm'){for(const [x,z,w,d] of [[-17,0,36,13],[17,0,36,13],[0,-17,13,36],[0,17,13,36]]){emit(x,z,54,w,d,7,leaf);emit(x*1.7,z*1.7,48,w*.52,d*.52,7,leaf)}emit(9,8,44,12,12,12,'#946539')}
+  else{for(let i=0;i<3;i++){const w=57-15*i;emit(0,0,33+16*i,w,w,16,biome==='rainbow'?[leaf,'#ffc857',accent][i]:leaf);
+    if(biome==='snow')emit(0,0,46+16*i,w+2,w+2,4,trim)}
+   if(biome!=='snow')emit(0,0,81,12,12,9,accent)}
+ }else if(kind===3){
+  if(biome==='snow'||biome==='moon'){
+   for(let i=0;i<4;i++){const w=60-i*i*4;emit(0,0,i*10,w,w,10,i%2?trim:stone)}
+   emit(0,30,0,24,22,18,trim);emit(0,42,0,14,2,12,'#30445b');
+  }else{emit(0,0,0,51,43,35,stone);
+   for(let i=0;i<3;i++)emit(0,0,35+i*6,62-i*16,51,6,i%2?trim:accent);
+   emit(0,22,0,14,2,22,'#543843');emit(-17,22,17,10,2,10,'#b7eeff')}
+ }else if(kind===5){
+  emit(0,0,0,2,2,11,leaf);
+  for(const [x,z] of [[-4,0],[4,0],[0,-4],[0,4]])emit(x,z,10,5,5,4,biome==='snow'?trim:accent);
+  emit(0,0,12,5,5,5,biome==='snow'?'#59a8ec':trim);
+ }else if(kind===6){
+  emit(0,0,0,35,35,50,stone);emit(0,0,50,42,42,9,trim);
+  if(biome==='candy'||biome==='rainbow'){for(let i=0;i<4;i++)emit(0,0,59+i*6,38-i*9,38-i*9,6,i%2?accent:'#fc76ad')}
+  else for(const a of [-1,1])for(const b of [-1,1])emit(a*15,b*15,59,9,9,9,stone);
+  emit(0,18,18,7,2,16,biome==='volcano'?accent:'#474358');
+  const y=biome==='candy'||biome==='rainbow'?83:59;emit(0,0,y,3,3,18,trim);emit(7,0,y+9,13,3,9,accent)
+ }}
+function themedVoxel(box,L,kind,x,y,k){themedModel((dx,dz,b,w,d,h,col)=>box(x+dx*k,y+dz*k,b*k,w*k,d*k,h*k,col),kind,L.deco)}
+const propSprites=new Map();
+function themedSprite(ctx,L,kind,x,y,k){
+ const key=L.deco+':'+kind;let cv=propSprites.get(key);
+ if(!cv){cv=document.createElement('canvas');cv.width=128;cv.height=144;const g=cv.getContext('2d'),pieces=[];
+  themedModel((dx,dz,b,w,d,h,col)=>pieces.push({dx,dz,b,w,d,h,col}),kind,L.deco);
+  pieces.sort((a,b)=>(a.dz*.86+a.b*.5)-(b.dz*.86+b.b*.5));
+  for(const p of pieces){const {dx,dz,b,w,d,h,col}=p,px=64+dx-w/2,py=110+(dz-d/2)*.5-(b+h)*.86;
+   g.fillStyle=col;g.fillRect(px,py,w,d*.5);g.fillRect(px,py+d*.5,w,h*.86);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(px,py+d*.5,w,h*.86)}
+  propSprites.set(key,cv)}
+ ctx.drawImage(cv,x-64*k,y-110*k,128*k,144*k)
+}
+function voxelTree(box,x,y,k,T=0,L){
+ if(L&&propThemes[L.deco]){themedVoxel(box,L,2,x+Math.sin(T)*2*k,y,k);return}
  const sway=Math.sin(T)*3*k;
  box(x,y,0,13*k,15*k,40*k,'#965934');box(x+sway,y,35*k,65*k,53*k,32*k,'#289451',.12);
  box(x+sway-6*k,y,66*k,43*k,39*k,24*k,'#52be65',-.09);
  for(const [a,b] of [[-18,20],[19,19],[3,-22]])box(x+sway+a*k,y+b*k,47*k,9*k,9*k,10*k,'#ff453b',.18)
 }
-function voxelHouse(box,x,y,k){
+function voxelHouse(box,x,y,k,L){
+ if(L&&propThemes[L.deco]){themedVoxel(box,L,3,x,y,k);return}
  box(x,y,0,51*k,45*k,39*k,'#ffe2af');box(x,y+23*k,0,13*k,3*k,24*k,'#644535');
  for(const a of [-17,17])box(x+a*k,y+23*k,18*k,10*k,3*k,12*k,'#68cdf1');
  for(let i=0;i<4;i++)box(x,y,(39+i*7)*k,(64-i*14)*k,55*k,7*k,'#e25f42');
@@ -851,6 +908,7 @@ function voxelBody(box,seen,a,n,r,cols,light){
   startCut=-endCut;i=j;j=k
  }}
 function voxelArena(v,L){
+ const theme=propThemes[L.deco];
  const {box}=v,T=G.t,s=cam.s,[w,h]=arenaHalfExtents(),hx=w+160,hy=h+210;
  const seen=(x,y)=>Math.abs(x-cam.x)<hx&&Math.abs(y-cam.y)<hy;
  v.begin(W,H,Math.min(DPR,1.5),cam.x,cam.y,s,TILT,L.out,arenaYaw());
@@ -868,14 +926,16 @@ function voxelArena(v,L){
    if(i%2===0)box(z.x+Math.sin(T+i)*w*.18,z.y+dz,1.1,w*.26,3,.6,cols[1])}}
  for(const f of G.flowers)if(seen(f.x,f.y))for(let i=0;i<9;i++){
   const x=f.x+Math.cos(i*2.4)*f.r*(1+i%3)/3.4,y=f.y+Math.sin(i*2.4)*f.r*(1+i%3)/3.4;
+  if(theme){themedVoxel(box,L,5,x,y,1);continue}
   box(x,y,0,3,3,10,'#27834c');box(x,y,10,9,9,4,['#ff79ad','#ffe553','#ac81ff'][i%3],.3)}
  for(const w of G.walls){const x=(w.x0+w.x1)/2,y=(w.y0+w.y1)/2,d=w.y1-w.y0,b=w.x1-w.x0;
-  box(x,y,0,b,d,29,'#9babc1');const n=Math.ceil(Math.max(b,d)/36);
-  for(let i=0;i<n;i++){const t=(i+.5)/n;box(b>d?w.x0+t*b:x,b>d?y:w.y0+t*d,29,b>d?17:b,b>d?d:17,8,'#c7d2df')}
+  box(x,y,0,b,d,29,theme?theme.stone:'#9babc1');const n=Math.ceil(Math.max(b,d)/36);
+  for(let i=0;i<n;i++){const t=(i+.5)/n;box(b>d?w.x0+t*b:x,b>d?y:w.y0+t*d,29,b>d?17:b,b>d?d:17,8,theme?theme.trim:'#c7d2df')}
   for(const a of [-1,1]){const xx=x+(b>d?a*(b/2-9):0),yy=y+(b>d?0:a*(d/2-9));
+   if(theme){themedVoxel(box,L,6,xx,yy,1);continue}
    box(xx,yy,0,35,35,50,'#8293ac');box(xx,yy,50,42,42,9,'#d7e0e7');box(xx,yy,59,3,3,26,'#735146');box(xx+8,yy,72,16,3,12,'#fc5561')}}
- for(const t of G.trees)if(seen(t.x,t.y))voxelTree(box,t.x,t.y,1,t.shake>0?T*60:0);
- for(const h of G.houses)if(seen(h.x,h.y))voxelHouse(box,h.x,h.y,1);
+ for(const t of G.trees)if(seen(t.x,t.y))voxelTree(box,t.x,t.y,1,t.shake>0?T*60:0,L);
+ for(const h of G.houses)if(seen(h.x,h.y))voxelHouse(box,h.x,h.y,1,L);
  for(const o of orbs)if(seen(o.x,o.y)){const r=o.gold?19:7+o.v;
   box(o.x,o.y,4+2*Math.sin(T*3+o.ph),r,r,r,o.c,T*(o.gold?2:1)+o.ph);
   if(o.gold)box(o.x,o.y,26,6,6,6,'#fff5b0',T*2)}
@@ -1006,8 +1066,12 @@ function deco(L,x,y,v,k){const x1=ic;x1.save();x1.translate(x,y);x1.scale(k,k);
  x1.restore()}
 const TOOLS=[[1,'🏝','Land'],[2,'🌳','Boom'],[3,'🏠','Huisje'],[4,'💧','Vijver'],[5,'🌸','Bloemen'],[6,'🏰','Kasteel']];
 let tool=1,pets=[],islLast=0,bubble=null;
-function buildTools(){const t=$('tools');t.innerHTML='';for(const[k,e,n]of TOOLS){const b=document.createElement('button');b.className='tool'+(k===tool?' on':'');b.textContent=e+' '+n;b.onclick=()=>{tool=k;SFX.click();buildTools()};t.appendChild(b)}}
+function buildTools(){const t=$('tools'),theme=propThemes[landOf(save.land).deco];t.innerHTML='';for(const[k,e,n]of TOOLS){const b=document.createElement('button');b.className='tool'+(k===tool?' on':'');const i=[2,3,5,6].indexOf(k);b.textContent=e+' '+(theme&&i>=0?theme.names[i]:n);b.onclick=()=>{tool=k;SFX.click();buildTools()};t.appendChild(b)}}
 function item(L,k,x,y,i,j){
+ if(propThemes[L.deco]&&[2,3,5,6].includes(k)){
+  if(k===5){for(let n=0;n<6;n++)themedSprite(ic,L,k,x+Math.sin(n*2)*18,y+Math.cos(n*2.7)*8,.8)}
+  else if(k===6){ic.fillStyle=propThemes[L.deco].stone;ic.fillRect(x-16,y-20,32,20);for(const a of [-1,1])themedSprite(ic,L,k,x+a*16,y,.47)}
+  else themedSprite(ic,L,k,x,y,k===2?.49:.62);return}
  if(k===1){const v=(i*5+j*3)%3;if(v!==2)deco(L,x,y,(i+j)%2,v?.7:1);return}
  if(k===2){deco({deco:'tree'},x,y,1,1);return}
  const z=ic;z.save();z.translate(x,y);
@@ -1051,13 +1115,15 @@ function voxelIsland(v,L){
   box(x,z,0,side-1,side-1,rise-4,L.side,yaw);
   box(x,z,rise-4,side-1,side-1,4,L.top,yaw);
   const onTile=(xx,zz,b,w,d,h,col,a=0)=>box(xx,zz,rise+b,w,d,h,col,a);
-  if(k===2||(k===1&&L.deco==='tree'))voxelTree(onTile,x,z,.49);
-  else if(k===3)voxelHouse(onTile,x,z,.62);
+  const theme=propThemes[L.deco];
+  if(k===2||(k===1&&L.deco==='tree'))voxelTree(onTile,x,z,.49,0,L);
+  else if(k===3)voxelHouse(onTile,x,z,.62,L);
   else if(k===4){onTile(x,z,0,44,41,2,'#439ddd',yaw);onTile(x+7,z,2,12,4,1,'#a2e8ff',yaw)}
   else if(k===5)for(let n=0;n<6;n++){const xx=x+Math.sin(n*2)*18,zz=z+Math.cos(n*2.7)*16;
+   if(theme){themedVoxel(onTile,L,5,xx,zz,.8);continue}
    onTile(xx,zz,0,2,2,8,'#349054');onTile(xx,zz,8,8,8,4,['#ff74ad','#ffe151','#a882ff'][n%3],yaw)}
-  else if(k===6){onTile(x,z,0,31,26,22,'#acb8ca',yaw);
-   for(const a of [-1,1]){onTile(x+a*16,z,0,13,13,36,'#8495ae',yaw);onTile(x+a*16,z,36,17,17,5,'#c7d4e4',yaw)}}
+  else if(k===6){onTile(x,z,0,31,26,22,theme?theme.stone:'#acb8ca',yaw);
+   for(const a of [-1,1]){if(theme){themedVoxel(onTile,L,6,x+a*16,z,.47);continue}onTile(x+a*16,z,0,13,13,36,'#8495ae',yaw);onTile(x+a*16,z,36,17,17,5,'#c7d4e4',yaw)}}
  }
  v.finish(ic,IW,IH);
  // Biome-specific decorations retain the same tile anchor as island taps and pets.
@@ -1101,7 +1167,7 @@ $('ic').addEventListener('pointerdown',e=>{
  if(save.tiles[idx]){if(save.tiles[idx]!==tool){save.tiles[idx]=tool;SFX.build();store()}return}
  if(save.blocks<100){SFX.hurt();flash('Nog niet genoeg blokjes! Win een gevecht!',1.8);return}
  save.blocks-=100;save.tiles[idx]=tool;SFX.build();
- if(save.tiles.every(v=>v)){save.past=(save.past||[]).concat([{l:save.land,t:save.tiles.slice()}]);save.done++;const old=landOf(save.land).name;save.land++;save.tiles=Array(25).fill(0);store();flash(`${old} af! Nieuw land: ${landOf(save.land).name}!`,3)}else store();
+ if(save.tiles.every(v=>v)){save.past=(save.past||[]).concat([{l:save.land,t:save.tiles.slice()}]);save.done++;const old=landOf(save.land).name;save.land++;save.tiles=Array(25).fill(0);store();buildTools();flash(`${old} af! Nieuw land: ${landOf(save.land).name}!`,3)}else store();
  drawIsland()});
 function flash(t,s){islMsg=t;islMsgT=s}
 function openIsland(){showScreen('island');makePets();buildTools();islLast=performance.now();drawIsland();requestAnimationFrame(islandLoop)}

@@ -76,6 +76,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Bewust niet gedaan: geen echte Roblox-logo's, assets of geluiden (merk/copyright).
 
 ## WebGL
+- `propThemes` en `themedModel` geven de bouwtegels 2, 3, 5 en 6 per land een uiterlijk en naam. Eiland en arena delen de modellen; `themedSprite` tekent ze zonder WebGL. Tegelcodes, kosten en effecten veranderen niet.
 - `voxelHeadCenter` en `headScreen` plaatsen het kopblok en het gezicht iets naar voren langs de speelrichting. Dit is alleen visueel: gebruik de echte slangenpositie voor botsingen en besturing.
 - De WebGL-arena heeft een vaste horizontale draaiing van 6° (`arenaYaw`); besturing en overlays gebruiken dezelfde transformatie. `voxelBody` tekent tussen ketenpunten met gedeelde schuine uiteinden, zodat lijfblokken in bochten geen overlappende bovenvlakken krijgen.
 - De Blox-arena kijkt vanaf 30° boven de grond (`BLOX_TILT`); Klassiek blijft op ongeveer 38°. Gebruik dezelfde `TILT` voor projectie en besturing. De eilandcamera heeft een eigen hoek voor het selecteren van bouwtegels.
