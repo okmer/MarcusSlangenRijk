@@ -168,8 +168,11 @@ const LANDS=[
  {n:'Maan',top:'#c9c9d6',side:'#7a7a90',g:'#8d8d9c',chk:'rgba(0,0,0,.10)',out:'#05050f',deco:'moon'},
  {n:'Regenboog',top:'#a98bff',side:'#5b3fc4',g:'#7d5fd0',chk:'rgba(255,255,255,.10)',out:'#1a1040',deco:'rainbow'}
 ];
-const landOf=i=>{const L=LANDS[i%LANDS.length];return {...L,name:L.n+(i>=LANDS.length?' '+(Math.floor(i/LANDS.length)+1):'')}};
+const JUNGLE={n:'Oerwoud',top:'#39ad66',side:'#66482e',g:'#28794e',chk:'rgba(8,41,33,.12)',out:'#0a3429',deco:'jungle'};
+const landOf=i=>{if(i===LANDS.length)return {...JUNGLE,name:JUNGLE.n};
+ const L=LANDS[i%LANDS.length];return {...L,name:L.n+(i>=LANDS.length?' '+(Math.floor(i/LANDS.length)+1):'')}};
 const propThemes={
+ jungle:{names:['Lianenboom','Bamboehut','Orchideeën','Jungletempel'],stone:'#667851',trim:'#c5aa69',accent:'#fa82ae',leaf:'#34834f'},
  palm:{names:['Kokospalm','Strandhut','Zeebloemen','Zandkasteel'],stone:'#dbaf6d',trim:'#ffe1a0',accent:'#fa8171',leaf:'#38ad77'},
  cactus:{names:['Vijgcactus','Leemhuis','Cactusbloemen','Woestijnfort'],stone:'#bd7748',trim:'#efbf79',accent:'#ff8cad',leaf:'#549957'},
  volcano:{names:['Vuurboom','Basalthut','Vuurbloemen','Obsidiaankasteel'],stone:'#292533',trim:'#504353',accent:'#ff8635',leaf:'#9d3e2d'},
@@ -844,6 +847,9 @@ function getVoxels(){
 function themedModel(emit,kind,biome){
  const t=propThemes[biome],{stone,trim,accent,leaf}=t;
  if(kind===2){
+  if(biome==='jungle'){emit(0,0,0,17,19,58,'#755235');
+   emit(-17,0,46,43,43,18,leaf);emit(17,-4,52,40,44,19,'#479657');emit(-2,0,65,47,38,19,'#65aa5a');
+   for(const [x,z,b] of [[-30,14,24],[25,10,31],[-17,-18,36]])emit(x,z,b,3,3,54-b,'#79ad46');return}
   if(biome==='cactus'){emit(0,0,0,19,18,70,leaf);for(const a of [-1,1]){emit(a*15,0,26+a*7,19,12,10,leaf);emit(a*22,0,26+a*7,10,12,25,leaf)}emit(0,0,70,13,12,8,accent);return}
   emit(0,0,0,10,10,56,biome==='candy'?'#ffefd5':stone);
   if(biome==='candy'){
@@ -854,6 +860,9 @@ function themedModel(emit,kind,biome){
     if(biome==='snow')emit(0,0,46+16*i,w+2,w+2,4,trim)}
    if(biome!=='snow')emit(0,0,81,12,12,9,accent)}
  }else if(kind===3){
+  if(biome==='jungle'){for(const x of [-21,21])for(const z of [-17,17])emit(x,z,0,5,5,17,trim);
+   emit(0,0,14,49,41,27,'#c59b57');emit(0,21,14,12,2,20,'#64452d');
+   for(let i=0;i<3;i++)emit(0,0,41+i*6,63-i*14,52-i*7,6,i%2?leaf:'#66a457');return}
   if(biome==='snow'||biome==='moon'){
    for(let i=0;i<4;i++){const w=60-i*i*4;emit(0,0,i*10,w,w,10,i%2?trim:stone)}
    emit(0,30,0,24,22,18,trim);emit(0,42,0,14,2,12,'#30445b');
@@ -865,6 +874,8 @@ function themedModel(emit,kind,biome){
   for(const [x,z] of [[-4,0],[4,0],[0,-4],[0,4]])emit(x,z,10,5,5,4,biome==='snow'?trim:accent);
   emit(0,0,12,5,5,5,biome==='snow'?'#59a8ec':trim);
  }else if(kind===6){
+  if(biome==='jungle'){for(let i=0;i<4;i++)emit(0,0,i*12,43-i*6,43-i*6,12,stone);
+   emit(0,0,48,20,20,12,trim);emit(0,20,0,10,4,12,'#33452f');return}
   emit(0,0,0,35,35,50,stone);emit(0,0,50,42,42,9,trim);
   if(biome==='candy'||biome==='rainbow'){for(let i=0;i<4;i++)emit(0,0,59+i*6,38-i*9,38-i*9,6,i%2?accent:'#fc76ad')}
   else for(const a of [-1,1])for(const b of [-1,1])emit(a*15,b*15,59,9,9,9,stone);
@@ -1064,6 +1075,7 @@ const tileXY=(i,j)=>[OX+(i-j)*TW/2,OY+(i+j)*TH/2];
 function diamond(x,y,w,h,col,stroke){ic.beginPath();ic.moveTo(x,y-h/2);ic.lineTo(x+w/2,y);ic.lineTo(x,y+h/2);ic.lineTo(x-w/2,y);ic.closePath();if(col){ic.fillStyle=col;ic.fill()}if(stroke){ic.strokeStyle=stroke;ic.lineWidth=2;ic.stroke()}}
 function deco(L,x,y,v,k){const x1=ic;x1.save();x1.translate(x,y);x1.scale(k,k);
  switch(L.deco){
+ case'jungle':themedSprite(x1,L,2,0,0,.48);break;
  case'tree':x1.fillStyle='#7a4a1e';x1.fillRect(-4,-28,8,28);dot(x1,0,-38,18,'#2e9e3a');dot(x1,-8,-30,11,'#3dbb4a');if(v)dot(x1,10,-42,4,'#ff4d6d');break;
  case'palm':x1.strokeStyle='#8a5a2b';x1.lineWidth=6;x1.beginPath();x1.moveTo(0,0);x1.quadraticCurveTo(10,-20,4,-38);x1.stroke();
   for(let a=0;a<5;a++){x1.strokeStyle='#2fae4e';x1.lineWidth=5;x1.beginPath();x1.moveTo(4,-38);x1.quadraticCurveTo(4+Math.cos(a*1.26)*16,-52,4+Math.cos(a*1.26)*28,-38+Math.sin(a*1.26)*12);x1.stroke()}break;
