@@ -729,8 +729,7 @@ function bossClash(){
  const rp=rad(p)*.85,rb=rad(b)*.85,lim=(rp+rb)*(rp+rb);
  let hit=-1;for(let i=0;i<b.segs.length;i++){const q=b.segs[i],dx=q.x-p.x,dy=q.y-p.y;if(dx*dx+dy*dy<lim){hit=i;break}}
  const bigger=combatLength(p)>combatLength(b);
- if(hit>=0){if(bigger)eatSnake(b,p);else if(hit>=8){if(!G.inBossBody&&G.biteCd<=0)bossBite(hit,lim);G.inBossBody=true}else hurtPlayer(hit===0&&combatLength(b)>combatLength(p));return}
- G.inBossBody=false;
+ if(hit>=0){if(bigger)eatSnake(b,p);else if(hit>=8){if(G.biteCd<=0)bossBite(hit,lim)}else hurtPlayer(hit===0&&combatLength(b)>combatLength(p));return}
  if(bigger)return;
  for(let i=3;i<p.segs.length;i+=2){const q=p.segs[i],dx=q.x-b.x,dy=q.y-b.y;if(dx*dx+dy*dy<lim){hurtPlayer();return}}}
 
@@ -1492,7 +1491,7 @@ const HELP={
 <p>👆 iPad: veeg met je vinger om te sturen. 🚀 = sneller (kost lengte). ⏸ = pauze.<br>💻 Computer: muis, pijltjes of WASD. Spatie = sneller, P = pauze.</p>
 <p>🍎 sneller · 🍉 dubbel zo groot · ⭐ super snel en onoverwinnelijk · 🧲 magneet · 🛡️ schild (1 keer niet af)<br>✨ Gouden bolletje = +20!</p>
 <p>🌋 Elk land heeft eigen plekken: water, drijfzand, lava, ijs, kauwgom, turbo...</p>
-<p>👑 Na 60 seconden komt de eindbaas. Hap in zijn lijf, draai weg en hap opnieuw! Alleen de geraakte stukjes tellen. Pas op voor zijn kop. Winnen = 1000 🧱, verliezen = 200 🧱.</p>
+<p>👑 Na 60 seconden komt de eindbaas. Zwem met je kop door zijn lijf: je blijft vanzelf happen zolang je lijfstukjes raakt. Pas op voor zijn kop! Winnen = 1000 🧱, verliezen = 200 🧱.</p>
 <p>🔒 Win een eindbaas voor een gratis nieuwe slang, of koop er een met blokjes.</p>`,
  island:`<p>🧱 Kies wat je bouwt en tik op een leeg stukje (100 blokjes).</p>
 <p>🔄 Tik op een gebouwd stukje om het gratis te veranderen.</p>
