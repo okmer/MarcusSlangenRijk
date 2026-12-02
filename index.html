@@ -33,6 +33,9 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .star b{display:block;font-size:clamp(48px,10vw,80px);line-height:1.1}
 .star.off b{filter:grayscale(1);opacity:.3}
 @keyframes pop{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+#tools{display:flex;flex-wrap:wrap;justify-content:center;margin:2px 0 6px}
+.tool{font-size:clamp(14px,2.4vw,20px);padding:6px 12px;margin:3px;background:#576574;border-bottom-color:#2f3640}
+.tool.on{background:#ffb020;border-bottom-color:#b86a00}
 #muteBtn{position:fixed;left:10px;bottom:10px;width:56px;height:56px;border-radius:50%;font-size:26px;padding:0;z-index:10;background:rgba(0,0,0,.35);border-bottom:0}
 #ic{width:min(900px,100%);height:auto;border-radius:18px;touch-action:manipulation}
 </style>
@@ -61,6 +64,7 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 <div id="island" class="screen">
   <h2 id="islTitle"></h2>
   <p id="islInfo"></p>
+  <div id="tools"></div>
   <canvas id="ic" width="900" height="480"></canvas>
   <div><button id="islBack">⬅ Terug</button></div>
 </div>
@@ -348,6 +352,7 @@ function finish(win,why){
  G.mode='result';win?SFX.win():SFX.lose();buzz(win?[60,40,60,40,200]:300);
  const lvl=save.boss,used=120-G.time,got=[win,win&&used<=60,win&&G.hits===0],n=got.filter(Boolean).length;
  if(!save.stars||typeof save.stars!=='object')save.stars={};save.stars[lvl]=Math.max(save.stars[lvl]||0,n);
+ if(win&&G.boss)save.bossHeads=(save.bossHeads||[]).concat([G.boss.skin.h]);
  const gain=(win?1000:200)+n*100;save.blocks+=gain;const gift=win?unlockRandom():-1;if(win)save.boss++;store();
  $('resGift').textContent=gift>=0?`🎁 Nieuwe slang vrijgespeeld: ${SK[gift].n}!`:'';$('resSkin').style.display=gift>=0?'inline-block':'none';
  if(gift>=0){const x=$('resSkin').getContext('2d');x.setTransform(1.375,0,0,1.375,0,0);drawSkinCard(x,SK[gift])}
@@ -560,8 +565,46 @@ function deco(L,x,y,v,k){const x1=ic;x1.save();x1.translate(x,y);x1.scale(k,k);
  case'moon':ell(x1,-10,-4,10,5,'rgba(0,0,0,.22)');ell(x1,12,4,7,3.5,'rgba(0,0,0,.22)');if(v){tri(x1,-6,0,6,0,0,-30,'#e84a4a');dot(x1,0,-22,3,'#9ee')}break;
  case'rainbow':['#ff4d4d','#ffb020','#ffe14d','#4dd96a','#4d9aff'].forEach((q,i)=>{x1.strokeStyle=q;x1.lineWidth=5;x1.beginPath();x1.arc(0,0,30-i*5,Math.PI,0);x1.stroke()});break}
  x1.restore()}
+const TOOLS=[[1,'🏝','Land'],[2,'🌳','Boom'],[3,'🏠','Huisje'],[4,'💧','Vijver'],[5,'🌸','Bloemen'],[6,'🏰','Kasteel']];
+let tool=1,pets=[],islLast=0,bubble=null;
+function buildTools(){const t=$('tools');t.innerHTML='';for(const[k,e,n]of TOOLS){const b=document.createElement('button');b.className='tool'+(k===tool?' on':'');b.textContent=e+' '+n;b.onclick=()=>{tool=k;SFX.click();buildTools()};t.appendChild(b)}}
+function item(L,k,x,y,i,j){
+ if(k===1){const v=(i*5+j*3)%3;if(v!==2)deco(L,x,y,(i+j)%2,v?.7:1);return}
+ if(k===2){deco({deco:'tree'},x,y,1,1);return}
+ const z=ic;z.save();z.translate(x,y);
+ if(k===3){z.fillStyle='#f5e6c8';z.fillRect(-16,-26,32,24);tri(z,-21,-24,21,-24,0,-44,'#d35400');z.fillStyle='#8e5a2b';z.fillRect(-5,-14,10,12);z.fillStyle='#7fd6ff';z.fillRect(7,-21,7,7);z.fillRect(-14,-21,7,7)}
+ else if(k===4){ell(z,0,0,34,16,'#1e6fb8');ell(z,-3,-1,27,12,'#54a0ff');ell(z,9,2,7,3.5,'#2ecc71');dot(z,-10,-3,2.5,'#ff9ff3');ell(z,-14,4,4,1.5,'rgba(255,255,255,.6)')}
+ else if(k===5){for(let n=0;n<7;n++){const px=-26+((n*37)%52),py=-6+((n*23)%14);ln(z,px,py,px,py-10,2,'#2e9e3a');dot(z,px,py-12,4,['#ff4d6d','#ffe14d','#c56cf0','#ff9f1a'][n%4]);dot(z,px,py-12,1.5,'#fff')}}
+ else if(k===6){z.fillStyle='#95a5a6';z.fillRect(-20,-34,40,30);z.fillRect(-26,-46,12,42);z.fillRect(14,-46,12,42);
+  z.fillStyle='#7f8c8d';for(let n=0;n<4;n++)z.fillRect(-20+n*11,-40,6,6);z.fillStyle='#5d3a1a';z.beginPath();z.arc(0,-4,7,Math.PI,0);z.lineTo(7,-4);z.fill();
+  ln(z,-20,-46,-20,-60,2,'#333');tri(z,-20,-60,-8,-56,-20,-52,'#e74c3c');ln(z,20,-46,20,-60,2,'#333');tri(z,20,-60,32,-56,20,-52,'#3498db')}
+ z.restore()}
+function makePets(){pets=[{sk:SK[save.skin],boss:false}].concat((save.bossHeads||[]).slice(-6).map(h=>({sk:{h,c:['#2a2233','#8a1230','#2a2233','#d4a017']},boss:true})));for(const p of pets){p.i=null;p.trail=[]}}
+const builtList=()=>{const r=[];for(let k=0;k<N*N;k++)if(save.tiles[k])r.push([Math.floor(k/N),k%N]);return r};
+function petStep(dt){
+ const B=builtList();if(!B.length)return;
+ for(const p of pets){
+  if(p.i===null||!save.tiles[Math.round(p.i)*N+Math.round(p.j)]){const t=B[Math.floor(rnd(0,B.length))];p.i=p.ti=t[0];p.j=p.tj=t[1];p.trail=[];p.wait=rnd(0,2)}
+  if(p.wait>0){p.wait-=dt;continue}
+  const di=p.ti-p.i,dj=p.tj-p.j,d=Math.hypot(di,dj);
+  if(d<.02){const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[p.ti+a,p.tj+b]).filter(([a,b])=>a>=0&&b>=0&&a<N&&b<N&&save.tiles[a*N+b]);
+   if(nb.length){const n=nb[Math.floor(rnd(0,nb.length))];p.ti=n[0];p.tj=n[1]}p.wait=rnd(.3,1.5);continue}
+  const sp=Math.min(d,dt*(p.boss?.6:.9));p.i+=di/d*sp;p.j+=dj/d*sp;
+  const q=tileXY(p.i,p.j);p.trail.unshift([q[0],q[1]-BH]);if(p.trail.length>40)p.trail.pop()}}
+function drawPets(){
+ for(const p of pets.filter(p=>p.i!==null).sort((a,b)=>(a.i+a.j)-(b.i+b.j))){
+  const q=tileXY(p.i,p.j),x=q[0],y=q[1]-BH-4,R=p.boss?11:9,c=p.sk.c;
+  for(let k=Math.min(p.trail.length,32)-1;k>=4;k-=4){const t=p.trail[k];ic.fillStyle=c[(k>>2)%c.length];circ(ic,t[0],t[1]-4,R*.7)}
+  const a=p.trail.length>4?Math.atan2(p.trail[0][1]-p.trail[4][1],p.trail[0][0]-p.trail[4][0]):0;
+  drawHead(ic,p.sk,x,y-R*.4,R,a);if(p.boss)tri(ic,x-R*.7,y-R*1.5,x+R*.7,y-R*1.5,x,y-R*2.4,'#ffd700');
+  p.sx=x;p.sy=y}
+ if(bubble){ic.font='bold 18px "Trebuchet MS",Arial';const w=ic.measureText(bubble.txt).width+20,bx=bubble.x-w/2,by=bubble.y-62;
+  ic.fillStyle='#fff';ic.fillRect(bx,by,w,30);tri(ic,bubble.x-8,by+30,bubble.x+8,by+30,bubble.x,by+40,'#fff');ic.fillStyle='#222';ic.textAlign='center';ic.fillText(bubble.txt,bubble.x,by+21)}}
+function islandLoop(now){
+ if(!$('island').classList.contains('on'))return;const dt=Math.min(.05,Math.max(0,(now-islLast)/1000));islLast=now;
+ petStep(dt);if(islMsgT>0)islMsgT-=dt;if(bubble&&(bubble.t-=dt)<=0)bubble=null;drawIsland();requestAnimationFrame(islandLoop)}
 function drawIsland(){
- const L=landOf(save.land),built=save.tiles.reduce((a,b)=>a+b,0);
+ const L=landOf(save.land),built=save.tiles.filter(v=>v).length;
  const g=ic.createLinearGradient(0,0,0,IH);g.addColorStop(0,'#7fd6ff');g.addColorStop(1,'#1d7fc4');ic.fillStyle=g;ic.fillRect(0,0,IW,IH);
  ic.strokeStyle='rgba(255,255,255,.35)';ic.lineWidth=3;for(let i=0;i<9;i++){ic.beginPath();const y=300+i*22;ic.moveTo(0,y);for(let x=0;x<=IW;x+=30)ic.lineTo(x,y+Math.sin(x/30+i)*4);ic.stroke()}
  for(let sum=0;sum<2*N-1;sum++)for(let i=0;i<N;i++){const j=sum-i;if(j<0||j>=N)continue;const[x,y]=tileXY(i,j),idx=i*N+j,top=y-BH;
@@ -569,29 +612,37 @@ function drawIsland(){
    ic.fillStyle=L.side;ic.beginPath();ic.moveTo(x-TW/2,top);ic.lineTo(x,top+TH/2);ic.lineTo(x,y+TH/2);ic.lineTo(x-TW/2,y);ic.closePath();ic.fill();
    ic.beginPath();ic.moveTo(x+TW/2,top);ic.lineTo(x,top+TH/2);ic.lineTo(x,y+TH/2);ic.lineTo(x+TW/2,y);ic.closePath();ic.fillStyle=L.side;ic.fill();ic.fillStyle='rgba(0,0,0,.25)';ic.fill();
    diamond(x,top,TW,TH,L.top,'rgba(0,0,0,.15)');
-   const v=(i*5+j*3)%3;if(v!==2)deco(L,x,top,(i+j)%2,v?.7:1);else if(L.deco==='tree'){dot(ic,x-10,top,3,'#ff4d6d');dot(ic,x+8,top+4,3,'#ffe14d')}
+   item(L,save.tiles[idx],x,top,i,j);
   }else{const hv=hover&&hover[0]===i&&hover[1]===j;
    diamond(x,y-2,TW-6,TH-3,hv?'rgba(255,255,255,.5)':'rgba(255,255,255,.14)','rgba(255,255,255,.6)');
    if(hv){ic.font='bold 22px Arial';ic.textAlign='center';ic.fillStyle='#fff';ic.fillText('+',x,y+6)}}}
+ drawPets();
  ic.font='bold 22px "Trebuchet MS",Arial';ic.textAlign='left';ic.fillStyle='#fff';ic.strokeStyle='rgba(0,0,0,.5)';ic.lineWidth=4;
  const t=`Land: ${L.name}  ${built}/25`;ic.strokeText(t,14,32);ic.fillText(t,14,32);
  const t2=`🧱 ${save.blocks}  (1 stukje = 100 blokjes)`;ic.textAlign='right';ic.strokeText(t2,IW-14,32);ic.fillText(t2,IW-14,32);
- for(let k=0;k<Math.min(save.done,20);k++){const q=landOf(k);ic.fillStyle=q.top;ic.fillRect(14+k*26,IH-34,22,22);ic.strokeStyle='#fff';ic.lineWidth=2;ic.strokeRect(14+k*26,IH-34,22,22)}
- if(save.done){ic.textAlign='left';ic.font='bold 16px Arial';ic.fillStyle='#fff';ic.fillText(`Klaar: ${save.done} landje${save.done>1?'s':''}`,14,IH-42)}
+ const past=(save.past||[]).slice(-8);
+ if(past.length)past.forEach((pz,k)=>{const q=landOf(pz.l),cx=50+k*92,cy=IH-50;for(let a=0;a<N;a++)for(let b=0;b<N;b++){const x=cx+(a-b)*8,y=cy+(a+b)*4;
+   ic.fillStyle=q.side;ic.fillRect(x-8,y,16,4);ic.beginPath();ic.moveTo(x,y-4);ic.lineTo(x+8,y);ic.lineTo(x,y+4);ic.lineTo(x-8,y);ic.closePath();ic.fillStyle=q.top;ic.fill();
+   const it=pz.t[a*N+b];if(it>1)dot(ic,x,y-1,2,['','','#2e9e3a','#d35400','#54a0ff','#ff4d6d','#95a5a6'][it])}});
+ else for(let k=0;k<Math.min(save.done,20);k++){const q=landOf(k);ic.fillStyle=q.top;ic.fillRect(14+k*26,IH-34,22,22);ic.strokeStyle='#fff';ic.lineWidth=2;ic.strokeRect(14+k*26,IH-34,22,22)}
+ if(save.done){ic.textAlign='left';ic.font='bold 16px Arial';ic.fillStyle='#fff';ic.fillText(`Klaar: ${save.done} landje${save.done>1?'s':''}`,14,IH-(past.length?78:42))}
  if(islMsgT>0){ic.textAlign='center';ic.font='bold 34px "Trebuchet MS",Arial';ic.strokeStyle='rgba(0,0,0,.6)';ic.lineWidth=7;ic.strokeText(islMsg,IW/2,IH/2-40);ic.fillStyle='#ffe14d';ic.fillText(islMsg,IW/2,IH/2-40)}
  $('islTitle').textContent='🏝 Mijn eiland: '+L.name;
- $('islInfo').textContent='Klik op een leeg stukje om te bouwen. Is het land vol, dan krijg je een nieuw soort land!'}
+ $('islInfo').textContent='Kies wat je bouwt en tik op een leeg stukje (100 🧱). Tik op een gebouwd stukje om het gratis te veranderen. Tik op een slang om hallo te zeggen!'}
 function islandPos(e){const r=$('ic').getBoundingClientRect();return [(e.clientX-r.left)*IW/r.width,(e.clientY-r.top)*IH/r.height]}
 function tileAt(mx,my){const a=(mx-OX)/(TW/2),b=(my-OY+BH)/(TH/2),i=Math.round((a+b)/2),j=Math.round((b-a)/2);return i>=0&&j>=0&&i<N&&j<N?[i,j]:null}
-$('ic').addEventListener('pointermove',e=>{hover=tileAt(...islandPos(e));drawIsland()});
+$('ic').addEventListener('pointermove',e=>{hover=tileAt(...islandPos(e))});
 $('ic').addEventListener('pointerdown',e=>{
- const t=tileAt(...islandPos(e));hover=t;if(!t)return;const idx=t[0]*N+t[1];if(save.tiles[idx])return;
+ const pos=islandPos(e);
+ for(const p of pets)if(p.sx!==undefined&&Math.hypot(pos[0]-p.sx,pos[1]-p.sy)<22){bubble={x:p.sx,y:p.sy,t:1.8,txt:p.boss?['Grrr...','Ik geef me over!','Mooi eiland, baas!'][Math.floor(rnd(0,3))]:['Hoi Marcus!','Ssssss!','Ik heb honger!','Wat een mooi eiland!'][Math.floor(rnd(0,4))]};SFX.plop(6);return}
+ const t=tileAt(...pos);hover=t;if(!t)return;const idx=t[0]*N+t[1];
+ if(save.tiles[idx]){if(save.tiles[idx]!==tool){save.tiles[idx]=tool;SFX.build();store()}return}
  if(save.blocks<100){SFX.hurt();flash('Nog niet genoeg blokjes! Win een gevecht!',1.8);return}
- save.blocks-=100;save.tiles[idx]=1;SFX.build();
- if(save.tiles.every(v=>v)){save.done++;const old=landOf(save.land).name;save.land++;save.tiles=Array(25).fill(0);store();flash(`${old} af! Nieuw land: ${landOf(save.land).name}!`,3)}else store();
+ save.blocks-=100;save.tiles[idx]=tool;SFX.build();
+ if(save.tiles.every(v=>v)){save.past=(save.past||[]).concat([{l:save.land,t:save.tiles.slice()}]);save.done++;const old=landOf(save.land).name;save.land++;save.tiles=Array(25).fill(0);store();flash(`${old} af! Nieuw land: ${landOf(save.land).name}!`,3)}else store();
  drawIsland()});
-function flash(t,s){islMsg=t;islMsgT=s;drawIsland();setTimeout(()=>{islMsgT=0;drawIsland()},s*1000)}
-function openIsland(){showScreen('island');drawIsland()}
+function flash(t,s){islMsg=t;islMsgT=s}
+function openIsland(){showScreen('island');makePets();buildTools();islLast=performance.now();drawIsland();requestAnimationFrame(islandLoop)}
 
 /* ---------- knoppen & hoofdlus ---------- */
 const muteBtn=$('muteBtn'),setMute=()=>{muteBtn.textContent=save.mute?'🔇':'🔊'};setMute();
