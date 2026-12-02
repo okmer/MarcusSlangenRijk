@@ -38,19 +38,32 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .tool.on{background:#ffb020;border-bottom-color:#b86a00}
 #muteBtn{position:fixed;left:10px;bottom:10px;width:56px;height:56px;border-radius:50%;font-size:26px;padding:0;z-index:10;background:rgba(0,0,0,.35);border-bottom:0}
 #ic{width:min(900px,100%);height:auto;border-radius:18px;touch-action:manipulation}
+#pauseBtn{position:fixed;left:10px;bottom:76px;width:56px;height:56px;border-radius:50%;font-size:24px;padding:0;display:none;z-index:5;background:rgba(0,0,0,.35);border-bottom:0}
+#pause{background:rgba(8,24,40,.8);justify-content:center}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;width:min(1000px,100%);margin:8px 0}
+.card{background:rgba(255,255,255,.12);border-radius:16px;padding:8px;font-size:clamp(15px,2.3vw,19px);font-weight:bold;line-height:1.3}
+.card canvas{width:100%;max-width:260px;display:block;margin:0 auto 4px;border-radius:12px}
+@media (pointer:coarse){
+ #boostBtn{width:112px;height:112px;font-size:50px;right:24px;bottom:28px}
+ #muteBtn{width:64px;height:64px}
+ #pauseBtn{width:64px;height:64px;font-size:28px;bottom:86px}
+ button{padding:14px 26px}
+ .tool{padding:10px 16px}
+}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <button id="boostBtn">🚀</button>
 <button id="muteBtn">🔊</button>
+<button id="pauseBtn">⏸</button>
 
 <div id="menu" class="screen on">
   <h1>🐍 Marcus' Slangen Rijk 🐍</h1>
   <p id="info"></p>
   <p>🔒 Win een eindbaas voor een gratis nieuwe slang, of koop er een met blokjes.<br>iPad: veeg met je vinger om de richting te kiezen, 🚀 = sneller (kost lengte). Computer: muis, pijltjes of WASD, spatie = sneller.<br>Eet bolletjes en kleinere slangen. De grootste slang wint!<br>🍎 sneller · 🍉 tijdelijk dubbel zo groot · ⭐ super snel en onoverwinnelijk</p>
   <div id="skins"></div>
-  <div><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button></div>
+  <div><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button><button id="howBtn">❓ Uitleg</button></div>
 </div>
 
 <div id="result" class="screen">
@@ -67,6 +80,18 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
   <div id="tools"></div>
   <canvas id="ic" width="900" height="480"></canvas>
   <div><button id="islBack">⬅ Terug</button></div>
+</div>
+
+<div id="pause" class="screen">
+  <h2>⏸ Pauze</h2>
+  <p>Even rust! Je slang wacht op je.</p>
+  <div><button id="resume" class="green">▶ Verder spelen</button><button id="quit">🏠 Stoppen</button></div>
+</div>
+
+<div id="tut" class="screen">
+  <h2>🐍 Zo speel je!</h2>
+  <div id="cards"></div>
+  <div><button id="tutGo" class="green">👍 Ik snap het!</button></div>
 </div>
 
 <script>
@@ -257,7 +282,7 @@ function buildMenu(){
  const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
  $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  ⭐ Sterren: ${st}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
 }
-function showScreen(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=id==='none'?'block':'none'}
+function showScreen(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=$('pauseBtn').style.display=id==='none'?'block':'none'}
 
 /* ---------- spel-toestand ---------- */
 const cv=$('game'),c=cv.getContext('2d');
@@ -322,7 +347,7 @@ function emerge(h){
  s.a=h.a;s.want=h.a;for(const g of s.segs){g.x=h.x;g.y=h.y}updBB(s);s.invuln=3;snakes.push(s)}
 function startRound(){
  G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(save.land),small:false};
- snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0};ptr.swipe=null;
+ paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0};ptr.swipe=null;
  player=mkSnake(G.w/2,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
  for(let i=0;i<G.aiCount;i++)spawnAI();
  for(let i=0;i<G.orbCount;i++)addOrb();
@@ -644,12 +669,58 @@ $('ic').addEventListener('pointerdown',e=>{
 function flash(t,s){islMsg=t;islMsgT=s}
 function openIsland(){showScreen('island');makePets();buildTools();islLast=performance.now();drawIsland();requestAnimationFrame(islandLoop)}
 
+/* ---------- pauze ---------- */
+let paused=false;
+const playing=()=>G.mode==='round'||G.mode==='intro'||G.mode==='boss';
+function setPause(on){
+ if(on&&(!playing()||paused))return;paused=on;
+ for(const k in keys)keys[k]=false;btnBoost=false;ptr.down=false;ptr.sx=null;
+ showScreen(on?'pause':'none')}
+function quitGame(){paused=false;G.mode='menu';buildMenu();showScreen('menu')}
+addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){if(paused)setPause(false);else setPause(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+
+/* ---------- uitleg ---------- */
+const TUT=[
+ ['steer','Veeg met je vinger om te sturen. Computer: pijltjes of muis.'],
+ ['orbs','Eet bolletjes en word steeds langer!'],
+ ['snakes','Eet kleinere slangen ✅ Pas op voor grotere ❌'],
+ ['fruit','🍎 snel · 🍉 reuze groot · ⭐ onoverwinnelijk'],
+ ['boss','Eindbaas: bijt in zijn lijf ✅ niet in zijn kop ❌'],
+ ['btns','🚀 = sneller (kost lengte) · ⏸ = pauze · 🔊 = geluid']];
+function wavy(x0,y0,a,n,sp,w){const p=[];for(let i=0;i<n;i++){const d=i*sp;p.push([x0-Math.cos(a)*d-Math.sin(a)*Math.sin(i*.35)*w,y0-Math.sin(a)*d+Math.cos(a)*Math.sin(i*.35)*w])}return p}
+function miniSnake(x,p,R,sk,a){for(let i=p.length-1;i>0;i--){x.fillStyle=sk.c[Math.floor(i/2)%sk.c.length];circ(x,p[i][0],p[i][1],R*.9)}drawHead(x,sk,p[0][0],p[0][1],R,a)}
+function emo(x,t,px,py,sz){x.fillStyle='#000';x.font=`${sz}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(t,px,py)}
+function drawCard(x,k){
+ const L=landOf(save.land);x.fillStyle=L.g;x.fillRect(0,0,260,180);x.fillStyle=L.chk;for(let i=0;i<7;i++)for(let j=0;j<5;j++)if((i+j)%2)x.fillRect(i*40,j*40,40,40);
+ const me=SK[save.skin]||SK[0];
+ if(k==='steer'){miniSnake(x,wavy(120,100,-.6,12,9,6),14,me,-.6);
+  x.setLineDash([8,8]);ln(x,150,150,225,70,5,'#fff');x.setLineDash([]);tri(x,232,62,214,68,226,82,'#fff');emo(x,'👆',150,155,38)}
+ if(k==='orbs'){miniSnake(x,wavy(90,95,0,10,9,4),14,me,0);
+  ['#ff4d6d','#ffe14d','#4dd2ff','#7dff4d','#c77dff'].forEach((col,i)=>{x.fillStyle=col;circ(x,125+i*27,95+Math.sin(i)*12,8)});
+  x.font='bold 22px sans-serif';x.fillStyle='#fff';x.textAlign='center';x.fillText('+1 +1 +1',180,50)}
+ if(k==='snakes'){miniSnake(x,wavy(95,120,0,13,9,5),16,me,0);miniSnake(x,wavy(150,122,Math.PI,5,7,2),8,SK[3],Math.PI);emo(x,'✅',150,92,28);
+  miniSnake(x,wavy(170,42,Math.PI,14,11,6),22,SK[7],Math.PI);emo(x,'❌',225,42,28)}
+ if(k==='fruit'){[['🍎',50],['🍉',130],['⭐',210]].forEach(([e,px])=>{x.fillStyle='rgba(255,255,255,.35)';circ(x,px,80,32);emo(x,e,px,82,42)});
+  x.font='bold 18px sans-serif';x.fillStyle='#fff';x.textAlign='center';[['snel',50],['groot',130],['super',210]].forEach(([t,px])=>x.fillText(t,px,145))}
+ if(k==='boss'){const b=wavy(60,70,Math.PI,22,9,10);miniSnake(x,b,20,SK[8],Math.PI);emo(x,'👑',60,36,26);emo(x,'❌',60,110,30);emo(x,'✅',200,120,30);
+  miniSnake(x,wavy(200,155,-Math.PI/2,6,8,2),11,me,-Math.PI/2)}
+ if(k==='btns'){[['🚀','#ff9f1a',60],['⏸','rgba(0,0,0,.4)',130],['🔊','rgba(0,0,0,.4)',200]].forEach(([e,col,px])=>{x.fillStyle=col;circ(x,px,90,30);emo(x,e,px,92,32)})}}
+let tutThen=null;
+function openTut(then){tutThen=then||null;const box=$('cards');box.innerHTML='';
+ for(const[k,t]of TUT){const d=document.createElement('div');d.className='card';const cv=document.createElement('canvas');cv.width=260;cv.height=180;
+  drawCard(cv.getContext('2d'),k);d.appendChild(cv);d.appendChild(document.createTextNode(t));box.appendChild(d)}
+ showScreen('tut')}
+function play(){if(!save.tut){openTut(startRound);return}startRound()}
+
 /* ---------- knoppen & hoofdlus ---------- */
 const muteBtn=$('muteBtn'),setMute=()=>{muteBtn.textContent=save.mute?'🔇':'🔊'};setMute();
 muteBtn.onclick=e=>{save.mute=!save.mute;store();setMute();audioInit();SFX.click()};
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioInit,{passive:true});
-for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn')b.addEventListener('click',()=>SFX.click());
-$('play').onclick=startRound;$('again').onclick=startRound;
+for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
+$('play').onclick=play;$('howBtn').onclick=()=>openTut();
+$('tutGo').onclick=()=>{save.tut=true;store();if(tutThen)tutThen();else{buildMenu();showScreen('menu')}};
+$('pauseBtn').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('quit').onclick=quitGame;$('again').onclick=startRound;
 $('toIsland').onclick=openIsland;$('resIsland').onclick=openIsland;
 $('islBack').onclick=()=>{buildMenu();showScreen('menu')};
 $('resMenu').onclick=()=>{G.mode='menu';buildMenu();showScreen('menu')};
@@ -657,7 +728,7 @@ buildMenu();
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
- if(G.mode==='round'||G.mode==='intro'||G.mode==='boss'){update(dt);if(G.mode==='round'||G.mode==='intro'||G.mode==='boss')render();music()}
+ if(!paused&&playing()){update(dt);if(G.mode==='round'||G.mode==='intro'||G.mode==='boss')render();music()}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script>
