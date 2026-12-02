@@ -78,7 +78,7 @@ try {
   const q=G.fieldQuestion,i=q.options.indexOf(q.value),len=player.len,blocks=save.blocks;
   const buttons=$('fieldAnswers').querySelectorAll('button');
   const icon=$('fieldIconShape');
-  if(icon.getAttribute('href')!==(chest?'#hintChest':'#hintOrb')||icon.getBoundingClientRect().width<28)
+  if(icon.getAttribute('href')!==(chest?'#hintChest':'#hintPlus')||icon.getBoundingClientRect().width<28)
    throw Error('missing pickup illustration on maths card');
   if(buttons.length!==3||!buttons[i].getBoundingClientRect().width)throw Error('missing answer controls');
   if(chest)buttons[i].click();else window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit'+(i+1)}));

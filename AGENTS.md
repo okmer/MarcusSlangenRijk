@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- De rekenbol is vervangen door de rekenplus: vijf zwevende turquoise blokjes, met dezelfde plusvorm in WebGL, de Canvas-terugval en op het somkaartje. De beloning blijft +20%.
 - Een kleinere slang bijt per aanval alleen aaneengesloten, geraakte baasdelen weg (begrensd door de bekbreedte). Eerst loskomen voor een volgende hap. De bolletjes vallen bij de beet, niet aan de staart.
 - De veldsom toont naast de beloning een inline SVG van de opgepakte rekenbol of de geopende schatkist. Het plaatje vangt geen stuurinvoer af.
 - Rekenen staat standaard uit. `save.mathGroup` onthoudt groep 4, 5 of 6; op het resultaatscherm geeft één optionele goede som 100 extra blokjes. De gewone beloning is dan al opgeslagen.
