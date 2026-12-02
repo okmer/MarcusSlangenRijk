@@ -16,7 +16,7 @@
 - Skins: `SK` entries (`h` = head type, `c` = body colours) with prices in `PRICE` (index-aligned). Heads are drawn procedurally by `HEADS[type]`. To add a skin, add a `HEADS` function, an `SK` entry and a `PRICE`.
 - Sound is synthesized with Web Audio (`SFX`, `music()`), unlocked on the first user gesture (iOS). Touch (iPad): swipes set `ptr.swipe`; mouse steers toward the pointer; keys override the pointer.
 
-- Visual style: `save.style` (`'classic'`/`'blox'`) → `BLOX` flag + `body.blox` CSS via `applyStyle()`. Blox (Roblox-like) only changes rendering: `SQ` makes `circ`/`ell` draw rounded squares (blocky heads), `cube()` draws blocks, plus `groundTile()` stud baseplate, `drawStuds()`, `nameOf()` name tags and `hudBlox()` leaderboard. Keep game logic style-independent.
+- Visual style: `save.style` (`'classic'`/`'blox'`, default Blox unless `'classic'`) → `BLOX` flag + `body.blox` CSS via `applyStyle()`. Blox (Roblox-like) only changes rendering: `SQ` makes `circ`/`ell` draw rounded squares (blocky heads), `cube()` draws blocks, plus `groundTile()` stud baseplate, `drawStuds()`, `nameOf()` name tags and `hudBlox()` leaderboard. Keep game logic style-independent.
 
 ## Testing without a browser
 No Node is installed. All tests: `sh tools/runall.sh` (macOS `jsc` with a Proxy-based fake canvas/DOM, ~2 min, each prints `ALL OK`). Single test: `python3 tools/run.py tools/tests/<name>.js`. Screenshots: `python3 tools/shot.py out/<name> "<js>" [virtual_ms]` (headless Chrome; virtual time skips frames).

@@ -148,7 +148,7 @@ const save={blocks:0,boss:0,land:0,tiles:[],done:0,skin:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem('slangenrijk')||'{}'))}catch(e){}
 if(!Array.isArray(save.tiles)||save.tiles.length!==25)save.tiles=Array(25).fill(0);
 const store=()=>{try{localStorage.setItem('slangenrijk',JSON.stringify(save))}catch(e){}};
-try{if(/blox/i.test(location.search+location.hash))save.style='blox'}catch(e){}
+try{const q=location.search+location.hash;if(/blox/i.test(q))save.style='blox';else if(/klassiek|classic/i.test(q))save.style='classic'}catch(e){}
 let BLOX=false,SQ=false;
 
 /* ---------- landen ---------- */
@@ -998,8 +998,8 @@ $('pauseBtn').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false)
 $('toIsland').onclick=openIsland;$('resIsland').onclick=openIsland;
 $('islBack').onclick=()=>{buildMenu();showScreen('menu')};
 $('resMenu').onclick=()=>{G.mode='menu';buildMenu();showScreen('menu')};
-function applyStyle(){BLOX=save.style==='blox';document.body.classList.toggle('blox',BLOX);$('styleBtn').textContent=BLOX?'🎨 Stijl: Blox':'🎨 Stijl: Klassiek'}
-$('styleBtn').onclick=()=>{save.style=save.style==='blox'?'classic':'blox';store();applyStyle();buildMenu()};
+function applyStyle(){BLOX=save.style!=='classic';document.body.classList.toggle('blox',BLOX);$('styleBtn').textContent=BLOX?'🎨 Stijl: Blox':'🎨 Stijl: Klassiek'}
+$('styleBtn').onclick=()=>{save.style=BLOX?'classic':'blox';store();applyStyle();buildMenu()};
 applyStyle();buildMenu();
 
 let last=performance.now();

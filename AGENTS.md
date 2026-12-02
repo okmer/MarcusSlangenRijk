@@ -56,7 +56,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 5. Daarna: de **Blox-stijl** (Roblox-achtig), plus `tools/` en dit bestand. Zie hieronder.
 
 ## Blox-stijl (Roblox-look)
-- Je schakelt over met de knop `#styleBtn` linksboven in het menu. Dit wordt opgeslagen in `save.style` (`'blox'` of `'classic'`). Met `?blox` in de URL forceer je de stijl.
+- Je schakelt over met de knop `#styleBtn` linksboven in het menu. Dit wordt opgeslagen in `save.style` (`'blox'` of `'classic'`). **Blox is de standaard** (ook voor oude saves zonder `style`); `?klassiek` of `?blox` in de URL forceert een stijl.
 - Het is **dezelfde spellogica en dezelfde save**; alleen de weergave verschilt. In de code:
   - `BLOX` is de vlag.
   - `applyStyle()` zet `body.blox` aan of uit.
