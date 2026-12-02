@@ -171,10 +171,32 @@ const LANDS=[
 const JUNGLE={n:'Oerwoud',top:'#39ad66',side:'#66482e',g:'#28794e',chk:'rgba(8,41,33,.12)',out:'#0a3429',deco:'jungle'};
 const FACTORY={n:'Fabriek',top:'#8198a5',side:'#44535e',g:'#617582',chk:'rgba(16,28,37,.14)',out:'#243742',deco:'factory'};
 const MUSHROOM={n:'Paddenstoelenbos',top:'#99bb73',side:'#75604d',g:'#64845f',chk:'rgba(53,45,68,.10)',out:'#38364b',deco:'mushroom'};
-const secondLap=[JUNGLE,FACTORY,MUSHROOM];
+const secondLap=[JUNGLE,FACTORY,MUSHROOM,
+ {n:'Worstenland',top:'#f1ba6d',side:'#ac6342',g:'#d59657',chk:'rgba(112,56,30,.12)',out:'#704030',deco:'sausage'},
+ {n:'Schaduwland',top:'#353952',side:'#242136',g:'#1c2033',chk:'rgba(155,148,229,.08)',out:'#090b17',deco:'shadow'},
+ {n:'Begraafplaats',top:'#718571',side:'#56515c',g:'#55665e',chk:'rgba(42,40,58,.12)',out:'#313441',deco:'grave'},
+ {n:'Discoland',top:'#8152bd',side:'#52347e',g:'#503372',chk:'rgba(243,138,248,.18)',out:'#281a43',deco:'disco'},
+ {n:'Snot- en Slijmland',top:'#acc950',side:'#53793e',g:'#779640',chk:'rgba(37,89,21,.14)',out:'#354d32',deco:'slime'},
+ {n:'Koekjesland',top:'#e7bd87',side:'#9d6546',g:'#c99b73',chk:'rgba(108,64,37,.12)',out:'#674638',deco:'cookie'},
+ {n:'Kerstland',top:'#ecf3eb',side:'#83a3a6',g:'#bbd8ce',chk:'rgba(41,105,90,.10)',out:'#24514b',deco:'xmas'},
+ {n:'Paaseierenland',top:'#d8ebac',side:'#98b697',g:'#b2ce98',chk:'rgba(133,94,152,.12)',out:'#6d8279',deco:'easter'},
+ {n:'Muziekland',top:'#dcb974',side:'#8b5a41',g:'#ad835e',chk:'rgba(71,44,32,.12)',out:'#523e41',deco:'music'},
+ {n:'Piratenland',top:'#e1bc77',side:'#925f3b',g:'#cea977',chk:'rgba(91,62,38,.14)',out:'#195669',deco:'pirate'}
+];
+const discoFloor=['#503372','#39697c','#824773','#56528b'];
 const landOf=i=>{const special=secondLap[i-LANDS.length];if(special)return {...special,name:special.n};
  const L=LANDS[i%LANDS.length];return {...L,name:L.n+(i>=LANDS.length?' '+(Math.floor(i/LANDS.length)+1):'')}};
 const propThemes={
+ pirate:{names:['Scheepsmast','Schatkist','Goudstukken','Havenfort'],stone:'#77503e',trim:'#f1c15e',accent:'#bf4845',leaf:'#ece0bc'},
+ slime:{names:['Druppelboom','Slijmhut','Snotbellen','Slijmfort'],stone:'#567438',trim:'#cced55',accent:'#8bf66a',leaf:'#50a44e'},
+ cookie:{names:['Koekjesboom','Koekhuisje','Chocoladestukjes','Wafeltoren'],stone:'#965f43',trim:'#f5d399',accent:'#613d33',leaf:'#da9f61'},
+ xmas:{names:['Kerstboom','Cadeauhuis','Kerststerren','Kerstkasteel'],stone:'#aa4547',trim:'#fff1d2',accent:'#ffd34e',leaf:'#287750'},
+ easter:{names:['Paastak','Eierhuis','Lentebloemen','Paaspaleis'],stone:'#a582bd',trim:'#fff2bb',accent:'#dd7ba7',leaf:'#70ac89'},
+ music:{names:['Notenboom','Pianohuis','Muzieknootjes','Orgeltoren'],stone:'#755145',trim:'#fff1d0',accent:'#ebb957',leaf:'#505474'},
+ sausage:{names:['Worstenboom','Hotdogkraam','Mosterdbloemen','Grillfort'],stone:'#9e4d35',trim:'#f1bd76',accent:'#ffcf43',leaf:'#87a347'},
+ shadow:{names:['Lantaarnboom','Nachthut','Maanbloemen','Schaduwburcht'],stone:'#464157',trim:'#8c87bf',accent:'#a6faef',leaf:'#5e6189'},
+ grave:{names:['Treurwilg','Grafkapel','Kaarsen','Kerkhofpoort'],stone:'#747586',trim:'#cbc4af',accent:'#ffc779',leaf:'#477363'},
+ disco:{names:['Discobol','Dj-booth','Neonlampen','Speakertoren'],stone:'#38354e',trim:'#9acbf1',accent:'#ff6ed8',leaf:'#6cf0dd'},
  mushroom:{names:['Reuzenzwam','Kabouterhuis','Lichtzwammen','Sporenburcht'],stone:'#82697b',trim:'#ffe5b6',accent:'#83ecdb',leaf:'#91ae77'},
  factory:{names:['Fruitkraan','Machinehal','Signaallampen','Staalpoort'],stone:'#455969',trim:'#f5bc46',accent:'#55e1dc',leaf:'#687f8c'},
  jungle:{names:['Lianenboom','Bamboehut','Orchideeën','Jungletempel'],stone:'#667851',trim:'#c5aa69',accent:'#fa82ae',leaf:'#34834f'},
@@ -427,7 +449,7 @@ const FR={a:{e:'🍎',t:'Snel!'},b:{e:'🍉',t:'Reuze groot!'},m:{e:'🧲',t:'Ma
 function addFruit(){const r=Math.random();let x,y;for(let k=0;k<8;k++){x=rnd(100,G.w-100);y=rnd(100,G.h-100);if(!wallHit(x,y,40))break}fruits.push({k:r<.3?'a':r<.55?'b':r<.75?'m':r<.9?'h':'s',x,y,ph:rnd(0,TAU)})}
 function applyFruit(s,k){if(k==='a')s.fast=6;else if(k==='b')s.big=8;else if(k==='m')s.mag=8;else if(k==='h')s.shield=true;else s.star=7}
 /* ---------- plekken op de grond (per land) ---------- */
-const ZONES={factory:{k:'water',tip:'Plons! Koelwater maakt je traag'},palm:{k:'water',tip:'Plons! Water maakt je traag'},cactus:{k:'zand',tip:'Drijfzand! Langzaam...'},volcano:{k:'lava',tip:'Au heet! 🔥 Lava maakt je korter'},
+const ZONES={pirate:{k:'water',tip:'Ondiep water! Hier zwem je langzamer.'},slime:{k:'gom',tip:'Snotpoel! Lekker glibberig, maar wel traag!'},factory:{k:'water',tip:'Plons! Koelwater maakt je traag'},palm:{k:'water',tip:'Plons! Water maakt je traag'},cactus:{k:'zand',tip:'Drijfzand! Langzaam...'},volcano:{k:'lava',tip:'Au heet! 🔥 Lava maakt je korter'},
  snow:{k:'ijs',tip:'Glad ijs! Wiiii!'},candy:{k:'gom',tip:'Kauwgom! Plakkerig!'},moon:{k:'ijs',tip:'Maankrater! Glad!'},rainbow:{k:'turbo',tip:'Turbo! Zoem!'}};
 /* ---------- je eiland in het speelveld: 🌳 fruitboom · 🏠 slangetjes · 💧 vijver · 🌸 bolletjes · 🏰 muur ---------- */
 function islandCounts(){const n=[0,0,0,0,0,0,0];for(const v of save.tiles)if(v)n[v]++;return n}
@@ -855,6 +877,17 @@ function spottedCap(emit,y,w,col){
 }
 function themedModel(emit,kind,biome){
  const t=propThemes[biome],{stone,trim,accent,leaf}=t;
+ if(biome==='pirate'&&kind!==6){
+  if(kind===2){emit(0,0,0,8,9,83,stone);emit(0,0,58,49,6,5,trim);emit(0,4,27,42,4,31,leaf);
+   emit(11,0,71,22,3,12,'#33313e');emit(11,2,75,6,2,5,leaf)}
+  else if(kind===3){emit(0,0,0,51,35,25,stone);emit(0,0,25,51,33,8,accent);emit(0,0,33,47,25,6,stone);
+   for(const x of [-16,16])emit(x,0,0,5,37,35,trim);emit(0,18,19,9,3,9,trim)}
+  else if(kind===5){emit(0,0,0,14,10,3,trim);emit(3,0,3,11,8,3,trim)}
+  return}
+ if(biome==='easter'&&(kind===2||kind===3)){
+  if(kind===2){emit(0,0,0,9,10,57,'#997349');emit(0,0,46,46,8,7,'#997349')}
+  const egg=(x,y,k,col)=>{for(const [i,w] of [16,22,22,18,12].entries())emit(x,0,y+i*6*k,w*k,w*.8*k,6*k,i===2?trim:col)};
+  if(kind===2){egg(-18,20,.85,accent);egg(18,27,.7,stone)}else{egg(0,0,1.8,accent);emit(0,16,0,10,3,17,stone)}return}
  if(biome==='mushroom'){
   if(kind===2){emit(0,0,0,18,18,49,trim);spottedCap(emit,49,60,'#d75651')}
   else if(kind===3){emit(0,0,0,38,34,32,trim);emit(0,18,0,13,3,20,'#684d50');emit(-13,18,15,7,3,7,accent);spottedCap(emit,32,62,'#ce5659')}
@@ -862,6 +895,21 @@ function themedModel(emit,kind,biome){
   else if(kind===6){emit(0,0,0,30,30,46,stone);emit(0,16,22,8,2,12,accent);spottedCap(emit,46,45,'#a271c0')}
   return}
  if(kind===2){
+  if(biome==='cookie'){emit(0,0,0,11,11,56,stone);emit(0,0,45,43,17,32,leaf);emit(0,0,39,30,15,44,leaf);
+   for(const [x,y] of [[-12,54],[9,64],[-6,72]])emit(x,9,y,6,3,6,accent);return}
+  if(biome==='xmas'){emit(0,0,0,13,13,22,'#895d43');for(let i=0;i<4;i++){const w=57-i*12;emit(0,0,20+i*13,w,w,13,leaf);emit(i%2?7:-7,w/2,24+i*13,5,4,5,i%2?accent:stone)}emit(0,0,72,8,8,10,accent);return}
+  if(biome==='slime'){emit(0,0,0,16,16,49,stone);emit(0,0,43,56,41,20,leaf);emit(-2,0,63,38,33,12,trim);
+   for(const [x,h] of [[-19,19],[15,26]])emit(x,15,44-h,8,8,h,accent);return}
+  if(biome==='music'){emit(-9,0,12,7,9,56,stone);emit(11,0,24,7,9,44,stone);emit(1,0,61,27,9,9,accent);emit(-18,0,4,24,19,14,leaf);emit(2,0,17,24,19,14,leaf);return}
+  if(biome==='sausage'){
+   emit(0,0,0,12,12,58,stone);emit(0,0,55,56,12,8,trim);
+   for(const x of [-21,18]){emit(x,0,47,2,2,8,trim);emit(x,0,23,11,11,24,'#c95339');emit(x,0,20,7,7,3,stone)}return}
+  if(biome==='shadow'){emit(0,0,0,12,12,57,stone);emit(10,0,55,33,8,6,trim);
+   emit(22,0,31,14,14,22,accent);emit(22,0,28,18,18,4,stone);return}
+  if(biome==='grave'){emit(0,0,0,12,14,47,'#79624f');emit(0,0,44,55,41,20,leaf);
+   for(const x of [-22,-13,15,23])emit(x,12,23+Math.abs(x)%11,6,8,22,leaf);return}
+  if(biome==='disco'){emit(0,0,0,8,8,46,stone);emit(0,0,42,27,26,34,trim);emit(0,0,50,42,37,18,trim);
+   for(let i=0;i<4;i++)emit(i*9-14,19,53,7,2,8,[accent,leaf,'#ccb0ff','#ffe785'][i]);return}
   if(biome==='factory'){
    emit(-10,0,0,28,28,8,stone);emit(-10,0,8,11,12,57,trim);emit(1,0,65,58,12,8,trim);
    emit(-22,0,59,15,16,12,stone);emit(23,0,44,3,3,21,stone);
@@ -879,6 +927,18 @@ function themedModel(emit,kind,biome){
     if(biome==='snow')emit(0,0,46+16*i,w+2,w+2,4,trim)}
    if(biome!=='snow')emit(0,0,81,12,12,9,accent)}
  }else if(kind===3){
+  if(biome==='music'){emit(0,0,0,52,36,32,stone);emit(0,18,17,54,10,6,trim);
+   for(const x of [-19,-11,2,10,18])emit(x,19,23,4,6,4,'#393541');emit(0,0,32,55,38,4,leaf);return}
+  if(biome==='xmas'){emit(0,0,0,47,37,35,stone);emit(0,0,35,51,41,7,trim);emit(0,19,0,8,3,39,accent);
+   for(const a of [-1,1])emit(a*8,0,42,13,8,8,accent);return}
+  if(biome==='sausage'){emit(0,0,0,48,31,25,stone);
+   for(const x of [-20,20])emit(x,0,25,4,4,20,trim);
+   for(let i=0;i<5;i++)emit(i*11-22,0,45,11,43,6,i%2?trim:'#bf5040');
+   emit(0,16,15,31,5,8,accent);return}
+  if(biome==='disco'){emit(0,0,0,48,32,28,stone);emit(0,0,28,54,38,5,leaf);
+   for(const x of [-17,17]){emit(x,0,33,12,12,3,trim);emit(x,17,6,9,3,15,accent)}return}
+  if(biome==='grave'){emit(0,0,0,40,36,31,stone);for(let i=0;i<4;i++)emit(0,0,31+i*5,49-10*i,43,5,trim);
+   emit(0,19,0,12,2,21,'#45404c');emit(0,0,51,3,3,12,stone);emit(0,0,57,10,3,3,stone);return}
   if(biome==='factory'){
    emit(0,0,0,55,43,33,leaf);emit(0,0,33,59,47,5,stone);emit(0,22,0,17,3,23,stone);
    for(const a of [-1,1]){emit(a*18,22,18,11,2,8,accent);emit(a*17,-9,38,10,11,25,stone);emit(a*17,-9,58,12,13,4,trim)}return}
@@ -892,11 +952,18 @@ function themedModel(emit,kind,biome){
    for(let i=0;i<3;i++)emit(0,0,35+i*6,62-i*16,51,6,i%2?trim:accent);
    emit(0,22,0,14,2,22,'#543843');emit(-17,22,17,10,2,10,'#b7eeff')}
  }else if(kind===5){
+  if(biome==='music'){emit(0,0,0,9,7,5,leaf);emit(3,0,4,3,3,13,leaf);emit(6,0,14,5,3,3,accent);return}
+  if(biome==='slime'||biome==='cookie'){emit(0,0,0,12,11,6,biome==='slime'?leaf:stone);emit(0,0,6,8,8,5,accent);return}
+  if(biome==='grave'||biome==='disco'){emit(0,0,0,8,8,3,stone);emit(0,0,3,5,5,11,biome==='grave'?trim:leaf);emit(0,0,14,4,4,5,accent);return}
   if(biome==='factory'){emit(0,0,0,9,9,3,stone);emit(0,0,3,4,4,9,leaf);emit(0,0,12,7,7,7,accent);return}
   emit(0,0,0,2,2,11,leaf);
   for(const [x,z] of [[-4,0],[4,0],[0,-4],[0,4]])emit(x,z,10,5,5,4,biome==='snow'?trim:accent);
   emit(0,0,12,5,5,5,biome==='snow'?'#59a8ec':trim);
  }else if(kind===6){
+  if(biome==='music'){emit(0,0,0,38,31,20,stone);for(let i=-2;i<=2;i++){const h=51-Math.abs(i)*10;emit(i*7,0,20,6,12,h,accent);emit(i*7,0,19+h,7,14,4,trim)}return}
+  if(biome==='disco'){emit(0,0,0,36,30,61,stone);for(const y of [8,34]){emit(0,16,y,23,4,22,trim);emit(0,19,y+5,13,3,12,stone)}
+   emit(0,0,61,38,31,4,accent);return}
+  if(biome==='grave'){emit(0,0,0,33,30,7,trim);emit(0,0,7,23,23,49,stone);emit(0,0,56,31,30,6,trim);emit(0,0,62,11,11,9,accent);return}
   if(biome==='factory'){emit(0,0,0,41,38,8,stone);emit(0,0,8,28,25,48,leaf);
    for(const y of [15,30,45])emit(0,0,y,31,28,5,trim);
    emit(0,0,56,35,32,6,stone);emit(0,0,62,10,10,7,accent);return}
@@ -962,7 +1029,7 @@ function voxelArena(v,L){
  for(let x=Math.max(0,Math.floor((cam.x-hx)/100)*100);x<Math.min(G.w,cam.x+hx);x+=100)
  for(let y=Math.max(0,Math.floor((cam.y-hy)/100)*100);y<Math.min(G.h,cam.y+hy);y+=100){
   const w=Math.min(100,G.w-x),d=Math.min(100,G.h-y),k=Math.abs((x/100*31+y/100*17)%7);
-  box(x+w/2,y+d/2,-24,w,d,24,L.g,0,.91+k*.018);
+  box(x+w/2,y+d/2,-24,w,d,24,L.deco==='disco'?discoFloor[(x/100+3*y/100)%4]:L.g,0,.91+k*.018);
   if(L.deco==='factory'&&w>60&&d>60){
    for(const a of [-1,0,1])box(x+50+a*12,y+50,0,4,26,.6,k===0?theme.trim:theme.stone,.38)}
   else if(w>60&&d>60)box(x+21+k*5,y+47,-.1,9,4,1,L.top,0,.86)}
@@ -1007,7 +1074,8 @@ function render(){
  const tl=proj(0,0),br=proj(G.w,G.h);c.fillStyle=L.g;c.fillRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1]);
  c.fillStyle=L.chk;const CELL=150;
  for(let gx=Math.max(0,Math.floor(x0/CELL));gx*CELL<Math.min(G.w,x1);gx++)for(let gy=Math.max(0,Math.floor(y0/CELL));gy*CELL<Math.min(G.h,y1);gy++){
-  if(BLOX){const p=proj(gx*CELL,gy*CELL),w=Math.min(CELL,G.w-gx*CELL),h=Math.min(CELL,G.h-gy*CELL);c.drawImage(groundTile(L,(gx+gy)&1),0,0,w,h,p[0],p[1],w*s+.6,h*s*TILT+.6)}
+  if(L.deco==='disco'){const p=proj(gx*CELL,gy*CELL);c.fillStyle=discoFloor[(gx+3*gy)%4];c.fillRect(p[0],p[1],Math.min(CELL,G.w-gx*CELL)*s,Math.min(CELL,G.h-gy*CELL)*s*TILT)}
+  else if(BLOX){const p=proj(gx*CELL,gy*CELL),w=Math.min(CELL,G.w-gx*CELL),h=Math.min(CELL,G.h-gy*CELL);c.drawImage(groundTile(L,(gx+gy)&1),0,0,w,h,p[0],p[1],w*s+.6,h*s*TILT+.6)}
   else if((gx+gy)&1){const p=proj(gx*CELL,gy*CELL);c.fillRect(p[0],p[1],Math.min(CELL,G.w-gx*CELL)*s,Math.min(CELL,G.h-gy*CELL)*s*TILT)}}
  if(BLOX){c.lineWidth=12*s;c.strokeStyle='#e2231a';c.strokeRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1]);c.setLineDash([30*s,30*s]);c.strokeStyle='#fff';c.strokeRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1]);c.setLineDash([])}
  else{c.strokeStyle='rgba(255,60,60,.8)';c.lineWidth=8*s;c.strokeRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1])}
@@ -1103,6 +1171,8 @@ const tileXY=(i,j)=>[OX+(i-j)*TW/2,OY+(i+j)*TH/2];
 function diamond(x,y,w,h,col,stroke){ic.beginPath();ic.moveTo(x,y-h/2);ic.lineTo(x+w/2,y);ic.lineTo(x,y+h/2);ic.lineTo(x-w/2,y);ic.closePath();if(col){ic.fillStyle=col;ic.fill()}if(stroke){ic.strokeStyle=stroke;ic.lineWidth=2;ic.stroke()}}
 function deco(L,x,y,v,k){const x1=ic;x1.save();x1.translate(x,y);x1.scale(k,k);
  switch(L.deco){
+ case'sausage':case'shadow':case'disco':case'slime':case'cookie':case'xmas':case'easter':case'music':case'pirate':themedSprite(x1,L,2,0,0,.46);break;
+ case'grave':x1.fillStyle='#777989';x1.fillRect(-10,-24,20,24);x1.fillRect(-7,-28,14,5);ln(x1,-5,-16,5,-16,2,'#bdb9ac');break;
  case'mushroom':themedSprite(x1,L,2,0,0,.4);themedSprite(x1,L,5,16,4,.65);break;
  case'factory':themedSprite(x1,L,3,0,0,.42);break;
  case'jungle':themedSprite(x1,L,2,0,0,.48);break;

@@ -62,9 +62,15 @@ try {
   if(i===9&&(G.land.name!=='Fabriek'||!$('tools').textContent.includes('Fruitkraan')||
     !G.zones.some(z=>!z.pond&&z.k==='water')))
    throw Error('factory progression, cooling water or build choices');
-  if(i===10&&(G.land.name!=='Paddenstoelenbos'||!$('tools').textContent.includes('Kabouterhuis')||landOf(i+1).name!=='Lava 2'))
+  if(i===10&&(G.land.name!=='Paddenstoelenbos'||!$('tools').textContent.includes('Kabouterhuis')))
    throw Error('mushroom progression or build choices');
+  if(i>=11){const [name,prop]=[['Worstenland','Hotdogkraam'],['Schaduwland','Lantaarnboom'],['Begraafplaats','Grafkapel'],['Discoland','Discobol'],
+   ['Snot- en Slijmland','Slijmhut'],['Koekjesland','Koekjesboom'],['Kerstland','Kerstboom'],['Paaseierenland','Eierhuis'],
+   ['Muziekland','Pianohuis'],['Piratenland','Schatkist']][i-11];
+   if(G.land.name!==name||!$('tools').textContent.includes(prop))throw Error('wrong theme: '+name);
+   setupBoss();render();if(G.land.name!==name)throw Error('boss theme: '+name)}
  }
+ if(landOf(21).name!=='Snoep 3')throw Error('later land numbering changed');
  document.title='probe passed';
 }catch(e){document.title='probe failed: '+e.message}
 """
