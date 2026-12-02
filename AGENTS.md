@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- Rekenen staat standaard uit. `save.mathGroup` onthoudt groep 4, 5 of 6; op het resultaatscherm geeft één optionele goede som 100 extra blokjes. De gewone beloning is dan al opgeslagen.
 1. `af6ce8c`: het basisspel.
    - 22 skins (kat, Pac-Man, creeper, …).
    - Rondes van 60s, daarna een eindbaas (500, 800, 1000, +300 per level).

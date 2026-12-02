@@ -56,6 +56,10 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #helpClose{position:absolute;top:8px;right:8px;width:46px;height:46px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#e74c3c;border-bottom-color:#922}
 #nameField{margin:8px 0 0;font-weight:bold}
 #playerName{width:12ch;max-width:48vw;padding:6px 10px;border:2px solid #7693a8;border-radius:8px;font:inherit;font-size:16px}
+#mathGroup{font:inherit;margin:5px;padding:5px;border-radius:8px}
+.mathBox{color:white;background:#202936;border-radius:12px;padding:8px;text-align:center;font-weight:bold}
+.mathBox button{min-width:44px;min-height:44px;padding:6px;margin:3px}
+#result{justify-content:safe center}
 /* ---- Blox-stijl ---- */
 body.blox,body.blox button{font-family:"Avenir Next","Segoe UI",Arial,sans-serif}
 body.blox .screen{background:radial-gradient(circle,rgba(255,255,255,.06) 3px,transparent 4px) 0 0/22px 22px,linear-gradient(180deg,#24344d,#0d1117)}
@@ -104,6 +108,7 @@ body.blox #ic{border-radius:10px}
   <h1><span class="tb"><small>MARCUS'</small>SLANGEN RIJK<em>BLOX</em></span></h1>
   <p id="info"></p>
   <label id="nameField" for="playerName">Spelersnaam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+  <label>Rekenen <select id="mathGroup"><option value="0">Uit · vrij spelen</option><option value="4">Groep 4</option><option value="5">Groep 5</option><option value="6">Groep 6</option></select></label>
   <div id="skins"></div>
   <div class="menuActions"><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button></div>
 </div>
@@ -112,6 +117,8 @@ body.blox #ic{border-radius:10px}
   <h2 id="resTitle"></h2>
   <div id="resStars"></div>
   <p id="resText"></p>
+  <button id="mathOffer" class="blue" hidden>Reken voor 1 extra eilandstukje 🧱</button>
+  <div id="resultMath" class="mathBox" aria-live="polite" hidden></div>
   <p id="resGift"></p><canvas id="resSkin" width="220" height="220"></canvas>
   <div><button id="again" class="green">▶ Nog een ronde</button><button id="resIsland" class="blue">🏝 Bouw mijn eiland</button><button id="resMenu">Kies slang</button></div>
 </div>
@@ -153,6 +160,20 @@ const cleanName=value=>(typeof value==='string'&&value.trim().slice(0,16).trim()
 save.playerName=cleanName(save.playerName);
 if(!Array.isArray(save.tiles)||save.tiles.length!==25)save.tiles=Array(25).fill(0);
 const store=()=>{try{localStorage.setItem('slangenrijk',JSON.stringify(save))}catch(e){}};
+save.mathGroup=[4,5,6].includes(save.mathGroup)?save.mathGroup:0;
+$('mathGroup').value=String(save.mathGroup);
+$('mathGroup').onchange=()=>{save.mathGroup=Number($('mathGroup').value);store()};
+function mathQuestion(group){
+ const int=(lo,hi)=>Math.floor(rnd(lo,hi+1)),kind=int(0,2);
+ let a,b,text,value;
+ if(group===6&&kind!==0){b=kind===1?4:2;a=int(3,24);value=a;text=`${kind===1?'Een kwart':'De helft'} van ${a*b} = ?`}
+ else if(group===5&&kind!==0){a=int(2,10);b=int(2,10);value=kind===1?a*b:a;text=kind===1?`${a} × ${b} = ?`:`${a*b} : ${b} = ?`}
+ else{const max=group===4?100:group===5?1000:5000;a=int(12,max/2);b=int(2,Math.min(a-1,max/2));const minus=Math.random()<.5;value=minus?a-b:a+b;text=`${a} ${minus?'−':'+'} ${b} = ?`}
+ const options=[value+int(1,4),value>5?value-int(1,5):value+int(5,9)];options.splice(int(0,2),0,value);
+ return {text,value,options}}
+function showQuestion(box,q,answer){
+ box.innerHTML='';const title=document.createElement('p');title.textContent=q.text;box.appendChild(title);
+ for(const v of q.options){const b=document.createElement('button');b.textContent=String(v);b.className='blue';b.onclick=()=>answer(v);box.appendChild(b)}box.hidden=false}
 let SQ=false;
 
 /* ---------- landen ---------- */
@@ -554,8 +575,16 @@ function finish(win,why,quiet){
  $('resTitle').textContent=win?'🏆 Je hebt de eindbaas verslagen!':'😵 '+(why||'De eindbaas was te sterk...');
  $('resStars').innerHTML=G.hits===undefined?'':['Baas verslagen','Binnen 60 seconden','Niet gebeten'].map((t,i)=>`<span class="star${got[i]?'':' off'}" style="animation-delay:${.3+i*.35}s"><b>⭐</b>${t}</span>`).join('');
  if(win)got.forEach((g,i)=>{if(g)tone(880+i*220,.25,'triangle',.18,0,.3+i*.35+1.3)});
- $('resText').textContent=`Je krijgt ${gain} blokjes${n?` (incl. ${n*100} sterren-bonus)`:''}! Totaal: ${save.blocks} 🧱. Grootste combo: ${run.best}. ${win?'Volgende baas':'Probeer opnieuw, baas'}: ${bossLen(save.boss)} bolletjes lang.`;
+ G.rewardText=`Je krijgt ${gain} blokjes${n?` (incl. ${n*100} sterren-bonus)`:''}! Grootste combo: ${run.best}. ${win?'Volgende baas':'Probeer opnieuw, baas'}: ${bossLen(save.boss)} bolletjes lang.`;
+ $('resText').textContent=`${G.rewardText} Totaal: ${save.blocks} 🧱.`;
+ G.mathOffer=!!(save.mathGroup&&G.boss);$('mathOffer').hidden=!G.mathOffer;$('resultMath').hidden=true;
  showScreen('result');buildMenu()}
+$('mathOffer').onclick=()=>{
+ if(!G.mathOffer||G.mode!=='result')return;G.mathOffer=false;$('mathOffer').hidden=true;
+ const q=G.question=mathQuestion(save.mathGroup),box=$('resultMath');
+ showQuestion(box,q,v=>{if(G.question!==q||G.mode!=='result')return;G.question=null;
+  if(v===q.value){save.blocks+=100;store();buildMenu();$('resText').textContent=`${G.rewardText} Totaal: ${save.blocks} 🧱.`}
+  box.textContent=v===q.value?'Goed! +100 🧱 voor één eilandstukje!':`${q.text.replace('?',q.value)}. Je houdt je blokjes!`})};
 
 /* ---------- invoer ---------- */
 const keys={},ptr={x:0,y:0,on:false,down:false,mouse:false,sx:null,sy:0,swipe:null};let btnBoost=false;
