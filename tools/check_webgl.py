@@ -32,6 +32,14 @@ try {
  }
  save.tiles=[2,3,4,5,6,...Array(20).fill(0)];startRound();
  render();
+ if(v)for(let i=0;i<16;i++){
+  const a=i*Math.PI/8,r=rad(player),[cx,cy]=voxelHeadCenter(player.x,player.y,a,r);
+  const [x,y]=proj(cx,cy),[fx,fy]=headScreen(player.x,player.y,a,r,true);
+  const [tx,ty]=proj(cx+Math.cos(a)*r,cy+Math.sin(a)*r);
+  const dx=fx-x,dy=fy-y+(1+1.06*r)*cam.s*Math.sqrt(1-TILT*TILT);
+  if(dx*(tx-x)+dy*(ty-y)<=0||Math.abs(dx*(ty-y)-dy*(tx-x))>.001)
+   throw Error('face does not lead the head block in its projected heading');
+ }
  for(const [type,y] of [['pointerdown',100],['pointermove',170]])
   cv.dispatchEvent(new PointerEvent(type,{pointerType:'touch',clientX:100,clientY:y}));
  const yaw=v?Math.PI/30:0;
