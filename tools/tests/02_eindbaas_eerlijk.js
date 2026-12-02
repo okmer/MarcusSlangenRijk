@@ -1,10 +1,24 @@
 function toBoss(){save.boss=save.boss||0;startRound();step(60*64);assert(G.mode==='boss','boss')}
+startRound();setupBoss();
+{
+ const b=G.boss;player.len=30;player.x=100;player.y=100;b.len=b.maxHp=500;
+ b.segs=Array.from({length:500},(_,i)=>({x:1000+i,y:100}));
+ b.segs[11]={x:100,y:100};b.segs[13]={x:101,y:100};
+ const untouched=b.segs[13];orbs=[];bossClash();
+ assert(b.len===499&&b.segs.length===499&&b.segs.includes(untouched),'alleen het geraakte aaneengesloten deel');
+ assert(orbs.length===1&&Math.hypot(orbs[0].x-100,orbs[0].y-100)<10,'buit op de bijtplek');
+ G.biteCd=0;bossClash();assert(b.len===499,'geen extra schade door in het lijf te blijven');
+ player.y=400;bossClash();player.y=100;bossClash();assert(b.len===498,'nieuwe hap na loskomen');
+ player.y=400;bossClash();player.y=100;G.biteCd=0;
+ b.len=351;b.segs.length=351;for(let i=8;i<100;i++)b.segs[i]={x:100,y:100};
+ bossClash();assert(b.len<350&&b.len>=348&&b.angry,'kleine bek bijt geen hele opgerolde baas weg; boze fase blijft');
+}
 // a) speler die in de staart bijt
 for(const lvl of [0,4]){
  save.boss=lvl;toBoss();const b=G.boss;let angry=false,t=0;
  while(G.mode==='boss'&&t<60*120){const tgt=b.segs[Math.floor(b.segs.length*.75)];player.want=Math.atan2(tgt.y-player.y,tgt.x-player.x);step(1);t++;if(b.angry)angry=true}
  print('lvl',lvl,'mode',G.mode,'bites',G.bites,'hits',G.hits,'angry',angry,'tijd',(t/60).toFixed(1),'boss',b.len|0,'player',player.len|0,'alive',b.alive);
- assert(G.bites>0,'bites happen');assert(angry,'boss became angry');
+ assert(G.bites>0,'bites happen');
 }
 // b) stilstaande speler wordt gebeten
 save.boss=0;toBoss();let t=0;while(G.mode==='boss'&&t<60*120){player.want=player.a;step(1);t++}

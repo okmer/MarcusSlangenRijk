@@ -27,9 +27,10 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- Een kleinere slang bijt per aanval alleen aaneengesloten, geraakte baasdelen weg (begrensd door de bekbreedte). Eerst loskomen voor een volgende hap. De bolletjes vallen bij de beet, niet aan de staart.
 - De veldsom toont naast de beloning een inline SVG van de opgepakte rekenbol of de geopende schatkist. Het plaatje vangt geen stuurinvoer af.
 - Rekenen staat standaard uit. `save.mathGroup` onthoudt groep 4, 5 of 6; op het resultaatscherm geeft één optionele goede som 100 extra blokjes. De gewone beloning is dan al opgeslagen.
-- In rekenmodus wisselt vanaf seconde 4 elke 7 seconden de vondst in de buurt van de speler: vijf vraagtekenbollen (+20 echte lengte) en drie schatkisten (+100 blokjes) per verzamelronde. Bij de baas verschijnt elke 8 seconden alleen een bol. Er staat nooit meer dan één som open; de kaart verdwijnt na 12 speelseconden zonder pauze of straf. De eindbaassom op het resultaatscherm heeft geen tijdslimiet.
+- In rekenmodus wisselt vanaf seconde 4 elke 7 seconden de vondst in de buurt van de speler: vijf vraagtekenbollen (+20% van je echte lengte bij goed antwoorden) en drie schatkisten (+100 blokjes) per verzamelronde. Bij de baas verschijnt elke 8 seconden alleen een bol. Er staat nooit meer dan één som open; de kaart verdwijnt na 12 speelseconden zonder pauze of straf. De eindbaassom op het resultaatscherm heeft geen tijdslimiet.
 1. `af6ce8c`: het basisspel.
    - 22 skins (kat, Pac-Man, creeper, …).
    - Rondes van 60s, daarna een eindbaas (500, 800, 1000, +300 per level).
