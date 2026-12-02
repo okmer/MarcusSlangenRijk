@@ -23,6 +23,7 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .sk.sel{border-color:#ffe14d;background:rgba(255,225,77,.25)}
 .sk canvas{width:80px;height:80px}
 .sk.lock canvas{filter:grayscale(1) brightness(.6)}
+.sk.lock[data-head="worm"] canvas{filter:none}
 .sk.lock{background:rgba(0,0,0,.25)}
 .sk.buy{border-color:#2ecc71;background:rgba(46,204,113,.3)}
 .sk small{display:block;font-weight:bold;color:#ffe14d}
@@ -333,7 +334,7 @@ const SK=[
  {n:'Creeper',h:'creeper',c:['#3a9d3a','#1e6b1e']},{n:'Vampier',h:'vampier',c:['#dfe4ea','#c0392b']},
  {n:'Pet-held',h:'pet',c:['#e52521','#2d62d1']},{n:'Ninja',h:'ninja',c:['#2b2b35','#e11d48']},
  {n:'Nevelridder',h:'nevel',c:['#373346','#9483cd','#55e9e3']},
- {n:'Regenworm',h:'worm',c:['#ec9c9b','#bc707a','#efaaa1']}
+ {n:'Regenworm',h:'worm',c:['#ff85b4','#d95089','#ffb1cf']}
 ];
 const PRICE=[0,0,0,300,0,300,300,900,600,300,300,900,300,0,600,900,600,600,600,900,600,900,600,300];
 if(!Array.isArray(save.unlocked))save.unlocked=[...new Set([0,1,2,4,13,save.skin])];
@@ -395,6 +396,7 @@ nameField.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&
 function buildMenu(){
  const box=$('skins');box.innerHTML='';
  SK.forEach((s,i)=>{const open=isOpen(i),d=document.createElement('div');
+  d.dataset.head=s.h;
   d.className='sk'+(i===save.skin?' sel':'')+(open?'':' lock')+(i===buying?' buy':'');
   const cv=document.createElement('canvas');cv.width=cv.height=160;drawSkinCard(cv.getContext('2d'),s);
   d.appendChild(cv);d.appendChild(document.createTextNode(s.n));
