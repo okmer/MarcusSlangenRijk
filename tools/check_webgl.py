@@ -17,18 +17,31 @@ try {
   v.finish(ctx,80,80);
   const pixel=x=>ctx.getImageData(x,38,1,1).data;
   if(pixel(40)[0]<140||pixel(65)[1]<140)throw Error('depth or geometry mismatch');
+  const segs=Array.from({length:28},(_,i)=>({x:30*Math.sin(i*.15),y:30*Math.cos(i*.15)}));
+  segs.push(...Array(12).fill(segs[27]));
+  const blocks=[];
+  voxelBody((...args)=>blocks.push(args),()=>true,{segs},segs.length,10,['#f00','#0f0'],1);
+  if(!blocks.length)throw Error('missing body geometry');
+  for(const shift of [0,.37,.81]){
+   function sample(order){v.begin(80,80,1,shift,0,1,.5,'#000',BLOX_YAW);
+    for(const args of order)v.box(...args);v.finish(ctx,80,80);return ctx.getImageData(0,0,80,80).data}
+   const first=sample(blocks),last=sample([...blocks].reverse());
+   if(!first.some((n,i)=>i%4!==3&&n>140)||first.some((n,i)=>Math.abs(n-last[i])>4))
+    throw Error('unstable body seams');
+  }
  }
  save.tiles=[2,3,4,5,6,...Array(20).fill(0)];startRound();
  render();
  for(const [type,y] of [['pointerdown',100],['pointermove',170]])
   cv.dispatchEvent(new PointerEvent(type,{pointerType:'touch',clientX:100,clientY:y}));
- playerControl();if(Math.abs(player.want-Math.PI/2)>.001)throw Error('swipe heading');
+ const yaw=v?Math.PI/30:0;
+ playerControl();if(Math.abs(player.want+yaw-Math.PI/2)>.001)throw Error('swipe heading');
  const [sx,sy]=proj(player.x,player.y),[tx,ty]=proj(player.x+100,player.y-100);
  cv.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:tx,clientY:ty}));
- playerControl();if(Math.abs(player.want+Math.PI/4)>.02||Math.abs((sy-ty)/(tx-sx)-.5)>.001)
+ playerControl();if(Math.abs(player.want+Math.PI/4)>.02||Math.abs((ty-sy)/(tx-sx)-.5*Math.tan(yaw-Math.PI/4))>.001)
   throw Error('angled camera and steering disagree');
  window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowLeft'}));playerControl();
- if(Math.abs(player.want-Math.PI)>.001)throw Error('keyboard heading');
+ if(Math.abs(player.want+yaw-Math.PI)>.001)throw Error('keyboard heading');
  setPause(true);setPause(false);setupBoss();render();
  G.boss.alive=false;startVictory();victoryUpdate(.5);render();
  openIsland();drawIsland();document.title='probe passed';

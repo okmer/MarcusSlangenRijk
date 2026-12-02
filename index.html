@@ -351,7 +351,15 @@ window.addEventListener('resize',()=>{resize();if($('island').classList.contains
 let G={mode:'menu',w:2200,h:1800,t:0},snakes=[],orbs=[],parts=[],fruits=[],holes=[],pops=[],run={best:0},player=null,cam={x:0,y:0,s:1};
 const bossLen=l=>l<3?[500,800,1000][l]:1000+(l-2)*300;
 const rad=s=>Math.min(20,8+.5*Math.sqrt(s.len))*(s.boss?1.3:1)*(s.big>0?2:1);
-const proj=(x,y)=>[(x-cam.x)*cam.s+W/2,(y-cam.y)*cam.s*TILT+H/2];
+const BLOX_YAW=Math.PI/30;
+const arenaYaw=()=>BLOX&&voxelRenderer?BLOX_YAW:0;
+function proj(x,y){const a=arenaYaw(),cs=Math.cos(a),sn=Math.sin(a),dx=x-cam.x,dy=y-cam.y;
+ return [W/2+(cs*dx-sn*dy)*cam.s,H/2+(sn*dx+cs*dy)*cam.s*TILT]}
+function unproject(x,y){const a=arenaYaw(),cs=Math.cos(a),sn=Math.sin(a),dx=(x-W/2)/cam.s,dy=(y-H/2)/(cam.s*TILT);
+ return [cam.x+cs*dx+sn*dy,cam.y-sn*dx+cs*dy]}
+function arenaHalfExtents(){const a=arenaYaw(),cs=Math.cos(a),sn=Math.sin(a),w=W/(2*cam.s),h=H/(2*cam.s*TILT);
+ return [cs*w+sn*h,cs*h+sn*w]}
+function faceAngle(heading){const a=heading+arenaYaw();return Math.atan2(Math.sin(a)*TILT,Math.cos(a))}
 
 function updBB(s){let a=1e9,b=1e9,e=-1e9,f=-1e9;for(const p of s.segs){if(p.x<a)a=p.x;if(p.x>e)e=p.x;if(p.y<b)b=p.y;if(p.y>f)f=p.y}s.bb={x0:a,y0:b,x1:e,y1:f}}
 function mkSnake(x,y,len,skin,o){o=o||{};const s={x,y,a:rnd(0,TAU),want:0,len,skin,segs:[],alive:true,boost:false,ai:!!o.ai,boss:!!o.boss,base:o.base||140,turn:o.turn||4.2,invuln:0,t:0,bb:null,fast:0,big:0,star:0};s.want=s.a;place(s,x,y);return s}
@@ -492,9 +500,9 @@ addEventListener('pointerup',()=>{btnBoost=false});
 
 function playerControl(){
  const p=player;let kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
- if(kx||ky)p.want=Math.atan2(ky,kx);
- else if(!ptr.mouse&&ptr.swipe!==null)p.want=ptr.swipe;
- else if(ptr.on&&ptr.mouse){const h=proj(p.x,p.y),dx=ptr.x-h[0],dy=(ptr.y-h[1])/TILT;if(Math.hypot(dx,dy*TILT)>18)p.want=Math.atan2(dy,dx)}
+ if(kx||ky)p.want=Math.atan2(ky,kx)-arenaYaw();
+ else if(!ptr.mouse&&ptr.swipe!==null)p.want=ptr.swipe-arenaYaw();
+ else if(ptr.on&&ptr.mouse){const h=proj(p.x,p.y),dx=ptr.x-h[0],dy=(ptr.y-h[1])/TILT;if(Math.hypot(dx,dy*TILT)>18)p.want=Math.atan2(dy,dx)-arenaYaw()}
  p.boost=!!(keys.Space||keys.ShiftLeft||keys.ShiftRight||btnBoost||ptr.down)}
 
 /* ---------- slimme tegenstanders ---------- */
@@ -658,7 +666,7 @@ function drawDead(s,body=true){
  const d=G.dead,n=d.segs.length,rr=d.r*s;
  if(body)for(let i=n-1-d.popped;i>=1;i--)drawSeg(d,i,rr,d.cols[Math.floor(i/3)%d.cols.length]);
  if(!d.boomed){const p=proj(d.segs[0].x,d.segs[0].y),R=rr*1.3,hy=p[1]-rr*.8,w=Math.sin(G.vic*40)*3;
-  drawHead(c,{h:d.skin.h,c:d.cols},p[0]+w,hy,R,Math.atan2(Math.sin(d.a)*TILT,Math.cos(d.a)));drawCrown(p[0]+w,hy-R*.9,R)}}
+  drawHead(c,{h:d.skin.h,c:d.cols},p[0]+w,hy,R,faceAngle(d.a));drawCrown(p[0]+w,hy-R*.9,R)}}
 function drawVictory(){
  const v=G.vic;if(!G.crown)return;const t=v-1.35,cr=G.crown,ez=x=>1-Math.pow(1-clamp(x,0,1),3);
  const big=Math.min(W,H)*.2,tx=W/2,ty=H*.4;let x,y,k,rot;
@@ -667,7 +675,7 @@ function drawVictory(){
  if(t>.6){const a=clamp((t-.6)*1.5,0,.45);c.fillStyle=`rgba(10,20,40,${a})`;c.fillRect(0,0,W,H)}
  if(t>1.2){c.save();c.translate(x,y-k*.4);c.rotate(v*.6);c.globalAlpha=clamp((t-1.2)*2,0,.35);c.fillStyle='#ffe14d';
   for(let i=0;i<12;i++){c.rotate(TAU/12);c.beginPath();c.moveTo(0,0);c.lineTo(-k*.25,-k*3.2);c.lineTo(k*.25,-k*3.2);c.closePath();c.fill()}c.restore();c.globalAlpha=1}
- if(t>.45&&t<1.5&&Math.random()<.8)parts.push({x:cam.x+(x-W/2)/cam.s+rnd(-10,10),y:cam.y+(y-H/2)/(cam.s*TILT)+rnd(-10,10)+8,vx:rnd(-30,30),vy:rnd(-30,30),l:.6,m:.6,r:rnd(3,6),c:'#ffe14d'});
+ if(t>.45&&t<1.5&&Math.random()<.8){const [wx,wy]=unproject(x,y);parts.push({x:wx+rnd(-10,10),y:wy+rnd(-10,10)+8,vx:rnd(-30,30),vy:rnd(-30,30),l:.6,m:.6,r:rnd(3,6),c:'#ffe14d'})}
  c.save();c.translate(x,y+(t>1.5?Math.sin(v*3)*6:0));c.rotate(rot);drawCrown(0,k*.45,k,true);c.restore();
  if(t>.9){const e=clamp((t-.9)/.35,0,1),sc=e<1?e*1.25:1+.04*Math.sin(v*6);c.save();c.translate(W/2,H*.68);c.scale(sc,sc);
   txt('🏆 GEWONNEN! 🏆',0,0,clamp(W/12,30,84),'#ffe14d');txt('Jij bent nu de koning!',0,clamp(W/14,30,64),clamp(W/26,18,36),'#fff');c.restore()}
@@ -751,12 +759,14 @@ function getVoxels(){
  try{
   gl.attachShader(prog,shader(gl.VERTEX_SHADER,`
    attribute vec3 corner,norm,center,extent,tint;
-   attribute vec2 spin; uniform vec4 view; uniform vec2 pitch;
+   attribute vec2 spin,cut; uniform vec4 view; uniform vec2 pitch,orbit;
    varying lowp vec3 color; varying mediump vec3 uv;
    void main(){
     vec3 p=corner*extent;
+    p.x+=p.z*mix(cut.x,cut.y,corner.x+.5);
     mat2 rot=mat2(spin.x,spin.y,-spin.y,spin.x);
     p.xz=rot*p.xz;p+=center;p.xz-=view.xy;
+    p.xz=mat2(orbit.x,orbit.y,-orbit.y,orbit.x)*p.xz;
     vec3 n=norm;n.xz=rot*n.xz;
     color=tint*(0.64+0.42*max(0.,dot(n,normalize(vec3(-0.45,0.9,0.25)))));
     uv=corner;
@@ -777,27 +787,29 @@ function getVoxels(){
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.STATIC_DRAW);
  attrib('corner',3,6,0,0);attrib('norm',3,6,3,0);
  const stream=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,stream);
- attrib('center',3,11,0,1);attrib('extent',3,11,3,1);attrib('tint',3,11,6,1);attrib('spin',2,11,9,1);
- const view=gl.getUniformLocation(prog,'view'),pitch=gl.getUniformLocation(prog,'pitch');
- let data=new Float32Array(11*2048),used=0;
+ const stride=13;
+ attrib('center',3,stride,0,1);attrib('extent',3,stride,3,1);attrib('tint',3,stride,6,1);attrib('spin',2,stride,9,1);attrib('cut',2,stride,11,1);
+ const view=gl.getUniformLocation(prog,'view'),pitch=gl.getUniformLocation(prog,'pitch'),orbit=gl.getUniformLocation(prog,'orbit');
+ let data=new Float32Array(stride*2048),used=0;
  const colors=new Map();
  function rgb(css){let val=colors.get(css);if(val)return val;
   if(css[0]==='#'){const hex=css.length===4?css.slice(1).split('').map(v=>v+v).join(''):css.slice(1),n=parseInt(hex,16);val=[(n>>16)/255,(n>>8&255)/255,(n&255)/255]}
   else{const [h,s,l]=css.match(/[\d.]+/g).map(Number),a=s/100*Math.min(l/100,1-l/100);
    val=[0,8,4].map(n=>{const k=(n+h/30)%12;return l/100-a*Math.max(-1,Math.min(k-3,9-k,1))})}
   if(colors.size>8192)colors.clear();colors.set(css,val);return val}
- function begin(w,h,d,x,z,s,tilt,sky){
+ function begin(w,h,d,x,z,s,tilt,sky,yaw=0){
   const pw=Math.max(1,Math.round(w*d)),ph=Math.max(1,Math.round(h*d));
   if(surface.width!==pw||surface.height!==ph){surface.width=pw;surface.height=ph}
   used=0;gl.viewport(0,0,pw,ph);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   const bg=rgb(sky);gl.clearColor(bg[0],bg[1],bg[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.uniform4f(view,x,z,2*s/w,2*s/h);gl.uniform2f(pitch,tilt,Math.sqrt(1-tilt*tilt))}
- function box(x,z,base,w,d,h,col,yaw=0,light=1){
-  if(used+11>data.length){const next=new Float32Array(data.length*2);next.set(data);data=next}
+  gl.uniform4f(view,x,z,2*s/w,2*s/h);gl.uniform2f(pitch,tilt,Math.sqrt(1-tilt*tilt));gl.uniform2f(orbit,Math.cos(yaw),Math.sin(yaw))}
+ function box(x,z,base,w,d,h,col,yaw=0,light=1,startCut=0,endCut=0){
+  if(used+stride>data.length){const next=new Float32Array(data.length*2);next.set(data);data=next}
   const co=rgb(col);data[used++]=x;data[used++]=base+h/2;data[used++]=z;data[used++]=w;data[used++]=h;data[used++]=d;
-  data[used++]=co[0]*light;data[used++]=co[1]*light;data[used++]=co[2]*light;data[used++]=Math.cos(yaw);data[used++]=Math.sin(yaw)}
+  data[used++]=co[0]*light;data[used++]=co[1]*light;data[used++]=co[2]*light;data[used++]=Math.cos(yaw);data[used++]=Math.sin(yaw);
+  data[used++]=startCut;data[used++]=endCut}
  function finish(ctx,w,h){gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,used),gl.DYNAMIC_DRAW);
-  inst.drawArraysInstancedANGLE(gl.TRIANGLES,0,36,used/11);ctx.drawImage(surface,0,0,w,h)}
+  inst.drawArraysInstancedANGLE(gl.TRIANGLES,0,36,used/stride);ctx.drawImage(surface,0,0,w,h)}
  return voxelRenderer={begin,box,finish};
 }
 function voxelTree(box,x,y,k,T=0){
@@ -812,10 +824,30 @@ function voxelHouse(box,x,y,k){
  for(let i=0;i<4;i++)box(x,y,(39+i*7)*k,(64-i*14)*k,55*k,7*k,'#e25f42');
  box(x+16*k,y-12*k,45*k,8*k,10*k,21*k,'#84564b')
 }
+function voxelBody(box,seen,a,n,r,cols,light){
+ const pts=a.segs;
+ // Skip collapsed samples (new growth or a tail pressed against the arena edge).
+ function next(i){for(let j=i+1;j<n;j++){
+  if((j%3===0||j===n-1)&&Math.hypot(pts[j].x-pts[i].x,pts[j].y-pts[i].y)>=r*.65)return j}
+  return n}
+ let i=0,j=next(0),startCut=0;
+ while(j<n){
+  const k=next(j),p=pts[i],q=pts[j],dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy),yaw=Math.atan2(dy,dx);
+  // Neighbours share the turn bisector, not overlapping square ends.
+  const turn=k<n?normA(Math.atan2(pts[k].y-q.y,pts[k].x-q.x)-yaw):0;
+  const endCut=-Math.tan(turn/2),x=(p.x+q.x)/2,y=(p.y+q.y)/2;
+  if(seen(x,y)){
+   const col=a.star>0?`hsl(${Math.floor((i*12+G.t*300)%360)},90%,60%)`:cols[Math.floor(i/3)%cols.length];
+   const width=Math.min(r*1.85,len*.94/Math.max(.01,Math.abs(startCut),Math.abs(endCut)));
+   box(x,y,1,len*.98,width,r*1.65,col,yaw,light,startCut,endCut);
+   const stud=Math.min(r*.7,width*.75,len*.4/(1+Math.max(Math.abs(startCut),Math.abs(endCut))));
+   if(stud>1)box(x,y,r*1.55+1,stud,stud,r*.34,col,yaw,light*1.09)}
+  startCut=-endCut;i=j;j=k
+ }}
 function voxelArena(v,L){
- const {box}=v,T=G.t,s=cam.s,hx=W/(2*s)+160,hy=H/(2*s*TILT)+210;
+ const {box}=v,T=G.t,s=cam.s,[w,h]=arenaHalfExtents(),hx=w+160,hy=h+210;
  const seen=(x,y)=>Math.abs(x-cam.x)<hx&&Math.abs(y-cam.y)<hy;
- v.begin(W,H,Math.min(DPR,1.5),cam.x,cam.y,s,TILT,L.out);
+ v.begin(W,H,Math.min(DPR,1.5),cam.x,cam.y,s,TILT,L.out,arenaYaw());
  for(let x=Math.max(0,Math.floor((cam.x-hx)/100)*100);x<Math.min(G.w,cam.x+hx);x+=100)
  for(let y=Math.max(0,Math.floor((cam.y-hy)/100)*100);y<Math.min(G.h,cam.y+hy);y+=100){
   const w=Math.min(100,G.w-x),d=Math.min(100,G.h-y),k=Math.abs((x/100*31+y/100*17)%7);
@@ -841,15 +873,10 @@ function voxelArena(v,L){
  for(const o of orbs)if(seen(o.x,o.y)){const r=o.gold?19:7+o.v;
   box(o.x,o.y,4+2*Math.sin(T*3+o.ph),r,r,r,o.c,T*(o.gold?2:1)+o.ph);
   if(o.gold)box(o.x,o.y,26,6,6,6,'#fff5b0',T*2)}
- function body(a,n,r,cols,light){
-  for(let i=1;i<n;i+=3){const p=a.segs[i];if(!seen(p.x,p.y))continue;
-   const q=a.segs[i-1],yaw=Math.atan2(q.y-p.y,q.x-p.x),col=a.star>0?`hsl(${Math.floor((i*12+T*300)%360)},90%,60%)`:cols[Math.floor(i/3)%cols.length];
-   box(p.x,p.y,1,r*2,r*1.85,r*1.65,col,yaw,light);
-   box(p.x,p.y,r*1.65+1,r*.7,r*.7,r*.24,col,yaw,light*1.09)}}
- if(G.mode==='victory'){const d=G.dead;body(d,d.segs.length-d.popped,d.r,d.cols,1)}
+ if(G.mode==='victory'){const d=G.dead;voxelBody(box,seen,d,d.segs.length-d.popped,d.r,d.cols,1)}
  for(const a of snakes)if(a.alive){
   const r=rad(a),cols=a.angry?['#82223b','#ff6139']:a.skin.c;
-  body(a,a.segs.length,r,cols,a.invuln>0&&Math.floor(T*10)%2?.75:1);
+  voxelBody(box,seen,a,a.segs.length,r,cols,a.invuln>0&&Math.floor(T*10)%2?.75:1);
   box(a.x,a.y,1,r*2.55,r*2.4,r*2.12,cols[0],a.a)}
  v.finish(c,W,H)
 }
@@ -858,7 +885,7 @@ function render(){
  const vox=BLOX&&getVoxels();
  c.fillStyle=L.out;c.fillRect(0,0,W,H);
  c.save();if(G.shake>0)c.translate(rnd(-G.shake,G.shake),rnd(-G.shake,G.shake));
- const x0=cam.x-W/2/s,x1=cam.x+W/2/s,y0=cam.y-H/2/(s*TILT),y1=cam.y+H/2/(s*TILT);
+ const [hx,hy]=arenaHalfExtents(),x0=cam.x-hx,x1=cam.x+hx,y0=cam.y-hy,y1=cam.y+hy;
  const T=G.t,vis=(x,y,m)=>x>x0-m&&x<x1+m&&y>y0-m&&y<y1+m*2;
  if(vox)voxelArena(vox,L);else{
  const tl=proj(0,0),br=proj(G.w,G.h);c.fillStyle=L.g;c.fillRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1]);
@@ -907,7 +934,7 @@ function render(){
   if(a.star>0){c.globalAlpha=.45;c.fillStyle=`hsl(${(G.t*400)%360},100%,60%)`;circ(c,p[0],hy,R*1.5);c.globalAlpha=1}
   if(a.shield){c.globalAlpha=.18;c.fillStyle='#7cd3ff';circ(c,p[0],hy,R*1.7);c.globalAlpha=.85;c.strokeStyle='#bfeaff';c.lineWidth=3;c.beginPath();c.arc(p[0],hy,R*1.7,0,TAU);c.stroke();c.globalAlpha=1}
   if(a.mag>0){c.globalAlpha=.25+.15*Math.sin(G.t*8);c.strokeStyle='#ff4d6d';c.lineWidth=2;c.beginPath();c.arc(p[0],hy,R*2.4+6*Math.sin(G.t*5),0,TAU);c.stroke();c.globalAlpha=1}
-  drawHead(c,{h:a.skin.h,c:cols},p[0],hy,R,Math.atan2(Math.sin(a.a)*TILT,Math.cos(a.a)));c.globalAlpha=1;
+  drawHead(c,{h:a.skin.h,c:cols},p[0],hy,R,faceAngle(a.a));c.globalAlpha=1;
   if(BLOX&&G.mode!=='victory'){const big=a===player||a.boss;txt(nameOf(a),p[0],hy-R*(a.boss?2.3:1.75),big?16:13,a.boss?'#ff6b6b':a===player?'#7dffb5':'#fff')}}
  for(const p of parts){const q=proj(p.x,p.y),r=p.r*s+1;c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;if(BLOX)c.fillRect(q[0]-r,q[1]-8-r,r*2,r*2);else circ(c,q[0],q[1]-8,r)}c.globalAlpha=1;
  for(const q of pops){const p=proj(q.x,q.y);c.globalAlpha=Math.min(1,q.t*2);txt(q.txt,p[0],p[1],q.size,q.col);c.globalAlpha=1}
