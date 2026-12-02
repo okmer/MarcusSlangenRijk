@@ -28,6 +28,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 
 ## Geschiedenis (commits)
 - Rekenen staat standaard uit. `save.mathGroup` onthoudt groep 4, 5 of 6; op het resultaatscherm geeft één optionele goede som 100 extra blokjes. De gewone beloning is dan al opgeslagen.
+- Alleen tijdens de verzamelronde: één zwevende vraagtekenbol (+20 echte lengte) en één schatkist (+100 opgeslagen blokjes). Alleen de speler opent de vraag; antwoorden met tik of 1/2/3, overslaan zonder straf. De kaart verdwijnt na 12 speelseconden en pauzeert de ronde niet. De eindbaassom heeft geen tijdslimiet.
 1. `af6ce8c`: het basisspel.
    - 22 skins (kat, Pac-Man, creeper, …).
    - Rondes van 60s, daarna een eindbaas (500, 800, 1000, +300 per level).

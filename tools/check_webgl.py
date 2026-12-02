@@ -71,6 +71,16 @@ try {
    setupBoss();render();if(G.land.name!==name)throw Error('boss theme: '+name)}
  }
  if(landOf(23).name!=='Regenboog 3')throw Error('later land numbering changed');
+ save.mathGroup=4;startRound();G.walls=[];G.zones=[];
+ for(const chest of [false,true]){
+  G.t=chest?36:11;fieldMathStep();render();
+  player.x=G.mathPickup.x;player.y=G.mathPickup.y;fieldMathStep();
+  const q=G.fieldQuestion,i=q.options.indexOf(q.value),len=player.len,blocks=save.blocks;
+  const buttons=$('fieldAnswers').querySelectorAll('button');
+  if(buttons.length!==3||!buttons[i].getBoundingClientRect().width)throw Error('missing answer controls');
+  if(chest)buttons[i].click();else window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit'+(i+1)}));
+  if(!$('fieldMath').hidden||(chest?save.blocks!==blocks+100:player.len!==len+20))throw Error('field reward');
+ }
  document.title='probe passed';
 }catch(e){document.title='probe failed: '+e.message}
 """
