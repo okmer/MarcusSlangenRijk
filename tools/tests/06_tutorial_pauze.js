@@ -14,3 +14,9 @@ setPause(true);els.quit.onclick();assert(G.mode==='menu'&&els.menu.classList.con
 els.play.onclick();assert(G.mode==='round','second play skips tutorial');
 G.mode='menu';setPause(true);assert(!paused,'no pause in menu');
 els.howBtn.onclick();assert(els.tut.classList.contains('on'),'uitleg from menu');els.tutGo.onclick();assert(els.menu.classList.contains('on'),'back to menu');
+// Older iPad Safari exposes prefixed methods and reports completion via an event.
+document.documentElement=els.menu;
+document.documentElement.webkitRequestFullscreen=function(){assert(this===els.menu,'request target');document.webkitFullscreenElement=this};
+document.webkitExitFullscreen=function(){assert(this===document,'exit target');document.webkitFullscreenElement=null};
+els.fullBtn.onclick();syncFullScreen();assert(inFullScreen()&&els.fullBtn.textContent==='↙','WebKit enters fullscreen');
+els.fullBtn.onclick();syncFullScreen();assert(!inFullScreen()&&els.fullBtn.textContent==='⛶','WebKit exits fullscreen');

@@ -37,6 +37,8 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .tool{font-size:clamp(14px,2.4vw,20px);padding:6px 12px;margin:3px;background:#576574;border-bottom-color:#2f3640}
 .tool.on{background:#ffb020;border-bottom-color:#b86a00}
 #muteBtn{position:fixed;left:10px;bottom:10px;width:56px;height:56px;border-radius:50%;font-size:26px;padding:0;z-index:10;background:rgba(0,0,0,.35);border-bottom:0}
+#fullBtn{position:fixed;left:calc(82px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));width:54px;height:54px;padding:0;z-index:10;font-size:30px;background:#345065;border-radius:14px}
+#fullHint{position:fixed;bottom:calc(82px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:21;max-width:90vw;width:max-content;background:#163343;color:white;border-radius:10px;padding:10px 16px;box-sizing:border-box;pointer-events:none}
 #ic{width:min(900px,100%);height:auto;border-radius:18px;touch-action:manipulation}
 #pauseBtn{position:fixed;left:10px;bottom:76px;width:56px;height:56px;border-radius:50%;font-size:24px;padding:0;display:none;z-index:5;background:rgba(0,0,0,.35);border-bottom:0}
 #pause{background:rgba(8,24,40,.8);justify-content:center}
@@ -96,6 +98,8 @@ body.blox #ic{border-radius:10px}
 <canvas id="game"></canvas>
 <button id="boostBtn">🚀</button>
 <button id="muteBtn">🔊</button>
+<button id="fullBtn" type="button" aria-label="Volledig scherm" aria-pressed="false" title="Volledig scherm">⛶</button>
+<div id="fullHint" role="status" hidden></div>
 <button id="pauseBtn">⏸</button>
 
 <div id="menu" class="screen on">
@@ -1339,6 +1343,32 @@ function openTut(then){tutThen=then||null;const box=$('cards');box.innerHTML='';
 function play(){if(!save.tut){openTut(startRound);return}startRound()}
 
 /* ---------- knoppen & hoofdlus ---------- */
+const fullBtn=$('fullBtn'),fullHint=$('fullHint');
+const inFullScreen=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+let fullHintTimer;
+function syncFullScreen(){
+ const active=inFullScreen();
+ fullBtn.setAttribute('aria-pressed',String(active));fullBtn.textContent=active?'↙':'⛶';
+ fullBtn.title=active?'Volledig scherm verlaten':'Volledig scherm';
+ fullHint.hidden=true;
+}
+function showFullHint(text){
+ fullHint.textContent=text;fullHint.hidden=false;clearTimeout(fullHintTimer);
+ fullHintTimer=setTimeout(()=>{fullHint.hidden=true},8000)
+}
+const ipadHint='Op de iPad: open de spelpagina in Safari en kies Deel → Zet op beginscherm. Start het spel daarna via dat icoon.';
+fullBtn.onclick=async()=>{
+ const exiting=inFullScreen(),target=exiting?document:document.documentElement;
+ const action=exiting?(document.exitFullscreen||document.webkitExitFullscreen):(target.requestFullscreen||target.webkitRequestFullscreen);
+ if(!action||(!exiting&&(document.fullscreenEnabled??document.webkitFullscreenEnabled)===false)){
+  showFullHint('Volledig scherm is hier niet beschikbaar. '+ipadHint);return}
+ try{await action.call(target);syncFullScreen()}
+ catch{showFullHint(exiting?'Verlaten van volledig scherm is niet gelukt.':'De browser staat volledig scherm hier niet toe. '+ipadHint)}
+};
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,syncFullScreen);
+document.addEventListener('webkitfullscreenerror',()=>showFullHint('Volledig scherm is hier niet beschikbaar. '+ipadHint));
+if(navigator.standalone)fullBtn.hidden=true;
+syncFullScreen();
 const muteBtn=$('muteBtn'),setMute=()=>{muteBtn.textContent=save.mute?'🔇':'🔊'};setMute();
 muteBtn.onclick=e=>{save.mute=!save.mute;store();setMute();audioInit();SFX.click()};
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioInit,{passive:true});
