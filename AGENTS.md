@@ -69,7 +69,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
   - Lijfsegmenten zijn blokjes. `drawStuds()` zet noppen op de rug, op elk 4e segment, in een tweede tekenronde.
   - De grond is een noppenplaat: een gecachete 150px-tegel (`groundTile`), getekend met `drawImage`. De rand is rood met wit gestreept.
   - Bolletjes zijn blokjes. Bomen, huisjes en deeltjes zijn blokkig, muren hebben noppen. Fruit krijgt een lichtstraal.
-  - Elke slang heeft een naamkaartje (`nameOf()`). De speler heet "Marcus"; AI-slangen krijgen gamer-namen zoals "xXNinjaXx".
+  - Elke slang heeft een naamkaartje (`nameOf()`). Het menu bewaart `save.playerName` lokaal; leeg of afwezig betekent "Marcus". Dit is een weergavenaam, geen apart spelersprofiel. AI-slangen houden hun gamer-namen.
   - `hudBlox()`: pillen voor lengte, tijd, blokjes en combo, een **ranglijst (SPELERS/LENGTE)** en een afgeronde balk voor de eindbaas.
   - In het menu: een gekanteld titellogo met een rood "BLOX"-label, donkere kaarten en platte knoppen (groen `#00b06f`, blauw `#335fff`).
   - Op het eiland: noppen op de tegels en blokkige huisdieren.
@@ -89,4 +89,3 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Blox: eigen geluiden, blokkige kroon of trofee, een "laadscherm", emotes.
 - Andere ideeën:
   - Mogelijk laten meetellen van eilanden die al af zijn.
-  - Een spelersnaam die je zelf instelt, in plaats van de vaste naam "Marcus".

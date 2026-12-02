@@ -52,6 +52,8 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #helpCard #howBtn{display:block;margin:10px auto 2px}
 #helpClose{position:absolute;top:8px;right:8px;width:46px;height:46px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#e74c3c;border-bottom-color:#922}
 #styleBtn{position:absolute;top:10px;left:10px;margin:0;padding:8px 14px;font-size:16px;background:#576574;border-bottom-color:#2f3640;z-index:2}
+#nameField{margin:8px 0 0;font-weight:bold}
+#playerName{width:12ch;max-width:48vw;padding:6px 10px;border:2px solid #7693a8;border-radius:8px;font:inherit;font-size:16px}
 h1 .tb{display:none}
 /* ---- Blox-stijl ---- */
 body.blox,body.blox button{font-family:"Avenir Next","Segoe UI",Arial,sans-serif}
@@ -101,6 +103,7 @@ body.blox #ic{border-radius:10px}
   <button class="infoBtn" id="menuHelp">ℹ️</button>
   <h1><span class="tc">🐍 Marcus' Slangen Rijk 🐍</span><span class="tb"><small>MARCUS'</small>SLANGEN RIJK<em>BLOX</em></span></h1>
   <p id="info"></p>
+  <label id="nameField" for="playerName">Spelersnaam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
   <div id="skins"></div>
   <div><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button></div>
 </div>
@@ -147,6 +150,8 @@ const normA=a=>{while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a};
 /* ---------- opslaan ---------- */
 const save={blocks:0,boss:0,land:0,tiles:[],done:0,skin:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem('slangenrijk')||'{}'))}catch(e){}
+const cleanName=value=>(typeof value==='string'&&value.trim().slice(0,16).trim())||'Marcus';
+save.playerName=cleanName(save.playerName);
 if(!Array.isArray(save.tiles)||save.tiles.length!==25)save.tiles=Array(25).fill(0);
 const store=()=>{try{localStorage.setItem('slangenrijk',JSON.stringify(save))}catch(e){}};
 try{const q=location.search+location.hash;if(/blox/i.test(q))save.style='blox';else if(/klassiek|classic/i.test(q))save.style='classic'}catch(e){}
@@ -332,6 +337,11 @@ function shake(a){G.shake=Math.max(G.shake||0,a)}
 
 /* ---------- menu ---------- */
 let buying=-1,needI=-1;
+const nameField=$('playerName');
+nameField.value=save.playerName;
+nameField.addEventListener('input',()=>{save.playerName=cleanName(nameField.value);store()});
+nameField.addEventListener('blur',()=>{nameField.value=save.playerName});
+nameField.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)nameField.blur()});
 function buildMenu(){
  const box=$('skins');box.innerHTML='';
  SK.forEach((s,i)=>{const open=isOpen(i),d=document.createElement('div');
@@ -705,7 +715,7 @@ function drawStuds(s,rr){for(let i=s.segs.length-1;i>=2;i-=4){const sg=s.segs[i]
  const y=p[1]-rr*1.07;ell(c,p[0],y+rr*.07,rr*.45,rr*.28,'rgba(0,0,0,.28)');ell(c,p[0],y-rr*.05,rr*.45,rr*.28,'rgba(255,255,255,.3)')}}
 const NAMEA=['xX','Super','Pro','Mega','Turbo','Mr','','',''],NAMEB=['Xx','99','King','_YT','2016','Gamer','Boss','_NL','','7'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function nameOf(s){if(s===player)return'Marcus';if(s.boss)return'👑 EINDBAAS';if(!s.nm)s.nm=pick(NAMEA)+s.skin.n.replace(/[^A-Za-z]/g,'')+pick(NAMEB);return s.nm}
+function nameOf(s){if(s===player)return save.playerName;if(s.boss)return'👑 EINDBAAS';if(!s.nm)s.nm=pick(NAMEA)+s.skin.n.replace(/[^A-Za-z]/g,'')+pick(NAMEB);return s.nm}
 function drawSeg(s,i,rr,col){const sg=s.segs[i],p=proj(sg.x,sg.y);if(p[0]<-rr*2||p[0]>W+rr*2||p[1]<-rr*3||p[1]>H+rr*3)return;
  if(BLOX){if(i%3===0){c.fillStyle='rgba(0,0,0,.2)';rrect(c,p[0]-rr*.8,p[1]-rr*.1,rr*2,rr*.9,rr*.3);c.fill()}cube(c,p[0],p[1]-rr*1.69,rr*2,rr*1.24,rr*.95,col,rr*.3);return}
  if(i%3===0){ell(c,p[0]+rr*.2,p[1]+rr*.1,rr*1.05,rr*.55,'rgba(0,0,0,.22)')}
@@ -1162,7 +1172,7 @@ function tileAt(mx,my){const a=(mx-OX)/(TW/2),b=(my-OY+BH)/(TH/2),i=Math.round((
 $('ic').addEventListener('pointermove',e=>{hover=tileAt(...islandPos(e))});
 $('ic').addEventListener('pointerdown',e=>{
  const pos=islandPos(e);
- for(const p of pets)if(p.sx!==undefined&&Math.hypot(pos[0]-p.sx,pos[1]-p.sy)<22){bubble={x:p.sx,y:p.sy,t:1.8,txt:p.boss?['Grrr...','Ik geef me over!','Mooi eiland, baas!'][Math.floor(rnd(0,3))]:['Hoi Marcus!','Ssssss!','Ik heb honger!','Wat een mooi eiland!'][Math.floor(rnd(0,4))]};SFX.plop(6);return}
+ for(const p of pets)if(p.sx!==undefined&&Math.hypot(pos[0]-p.sx,pos[1]-p.sy)<22){bubble={x:p.sx,y:p.sy,t:1.8,txt:p.boss?['Grrr...','Ik geef me over!','Mooi eiland, baas!'][Math.floor(rnd(0,3))]:[`Hoi ${save.playerName}!`,'Ssssss!','Ik heb honger!','Wat een mooi eiland!'][Math.floor(rnd(0,4))]};SFX.plop(6);return}
  const t=tileAt(...pos);hover=t;if(!t)return;const idx=t[0]*N+t[1];
  if(save.tiles[idx]){if(save.tiles[idx]!==tool){save.tiles[idx]=tool;SFX.build();store()}return}
  if(save.blocks<100){SFX.hurt();flash('Nog niet genoeg blokjes! Win een gevecht!',1.8);return}

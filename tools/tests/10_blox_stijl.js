@@ -6,4 +6,8 @@ const b=G.boss;b.len=b.maxHp*.05;bossCheck(b);step(60*6);print('mode',G.mode);
 openIsland();drawIsland();openTut();buildMenu();
 for(const sk of SK){drawSkinCard(document.createElement('canvas').getContext('2d'),sk)}
 const s0=mkSnake(10,10,20,SK[3],{ai:true});const n=nameOf(s0);print('naam',n);assert(n===nameOf(s0)&&/Spookje/.test(n),'stable name');
+const field=els.playerName;assert(field.value==='Marcus','default player name');
+field.value='  Zoë  ';field.fire('input');field.fire('blur');
+assert(field.value==='Zoë'&&nameOf(player)==='Zoë'&&JSON.parse(localStorage.getItem('slangenrijk')).playerName==='Zoë','saved display name');
+field.value=' ';field.fire('input');field.fire('blur');assert(field.value==='Marcus'&&nameOf(player)==='Marcus','reset name');
 $('styleBtn').onclick();assert(!BLOX&&save.style==='classic','toggle back');
