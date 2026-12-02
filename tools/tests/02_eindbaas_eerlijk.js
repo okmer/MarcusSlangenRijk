@@ -14,11 +14,18 @@ startRound();setupBoss();
  bossClash();assert(b.len<350&&b.len>=348&&b.angry,'kleine bek bijt geen hele opgerolde baas weg; boze fase blijft');
 }
 // a) speler die in de staart bijt
+{
+ startRound();setupBoss();const b=G.boss;player.x=b.x;player.y=b.y;player.invuln=0;player.shield=true;
+ bossClash();assert(player.alive&&!player.shield,'schild vangt fatale kopbeet op');
+ bossClash();assert(player.alive,'korte bescherming na schild');
+ player.invuln=0;player.star=1;bossClash();assert(player.alive,'ster beschermt');
+ player.star=0;bossClash();assert(!player.alive&&G.mode==='result'&&G.hits===1,'directe kopbeet eindigt gevecht');
+}
 for(const lvl of [0,4]){
  save.boss=lvl;toBoss();const b=G.boss;let angry=false,t=0;
  while(G.mode==='boss'&&t<60*120){const tgt=b.segs[Math.floor(b.segs.length*.75)];player.want=Math.atan2(tgt.y-player.y,tgt.x-player.x);step(1);t++;if(b.angry)angry=true}
  print('lvl',lvl,'mode',G.mode,'bites',G.bites,'hits',G.hits,'angry',angry,'tijd',(t/60).toFixed(1),'boss',b.len|0,'player',player.len|0,'alive',b.alive);
- assert(G.bites>0,'bites happen');
+ assert(G.bites>0||G.hits>0,'staartaanval leidt tot een hap of een tegenaanval');
 }
 // b) stilstaande speler wordt gebeten
 save.boss=0;toBoss();let t=0;while(G.mode==='boss'&&t<60*120){player.want=player.a;step(1);t++}

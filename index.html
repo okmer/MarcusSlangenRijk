@@ -506,7 +506,7 @@ const SPEED=1.5; // global game speed: all snakes move and turn this much faster
 function moveSnake(s,dt){
  const r=rad(s),sp=r*.5;let spd=s.base*SPEED*(1-Math.min(.3,s.len/3500));
  if(s.star>0)spd*=1.8;else if(s.fast>0)spd*=1.5;
- if(s.boss){if(s.tired)spd*=.7;else if(s.dash>0)spd*=1.6;else if(!s.angry&&Math.hypot(player.x-s.x,player.y-s.y)>900)spd*=.75}
+ if(s.boss){if(s.tired)spd*=.7;else if(s.dash>0)spd*=1.6}
  let tr=s.turn*SPEED;const z=zoneAt(s.x,s.y);
  if(z){if(z.k==='water'||z.k==='zand')spd*=.6;else if(z.k==='gom')spd*=.5;else if(z.k==='turbo')spd*=1.6;else if(z.k==='ijs')tr*=.25}
  if(s.boost&&s.len>14){spd*=1.7;s.len-=7*dt;if(Math.random()<.5)parts.push({x:s.x,y:s.y,vx:rnd(-30,30),vy:rnd(-30,30),l:.4,m:.4,r:4,c:'#fff'})}
@@ -591,7 +591,7 @@ function setupBoss(){
  snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];ptr.swipe=null;makeField(9,[[500,G.h/2,350],[G.w*.7,G.h/2,620]]);
  player=mkSnake(500,G.h/2,pl,SK[save.skin],{base:150,turn:4.6});player.a=0;player.want=0;place(player,500,G.h/2);player.invuln=3;snakes.push(player);
  const bs={n:'Baas',h:SK[Math.floor(rnd(0,SK.length))].h,c:['#2a2233','#8a1230','#2a2233','#d4a017']};
- const boss=mkSnake(G.w*.7,G.h/2,L,bs,{boss:true,base:Math.min(140,110+5*save.boss),turn:1.7});place(boss,G.w*.7,G.h/2,true);boss.invuln=0;boss.ai=true;
+ const boss=mkSnake(G.w*.7,G.h/2,L,bs,{boss:true,base:Math.min(205,185+5*save.boss),turn:2.1});place(boss,G.w*.7,G.h/2,true);boss.invuln=0;boss.ai=true;
  // Elk lijfdeel telt als één lengte.
  boss.maxHp=L;boss.angry=false;boss.dash=0;boss.dashT=4;
  G.boss=boss;snakes.push(boss);
@@ -695,19 +695,19 @@ function bossThink(s,dt){
  if(s.angry&&!s.tired){s.dashT-=dt;if(s.dashT<=0){s.dashT=rnd(3.5,5);s.dash=.8;SFX.warn()}}
  s.t-=dt;if(s.t>0)return;s.t=.25;const p=player;let ang=s.a;
  s.tired=p.alive&&combatLength(p)>combatLength(s);
- if(p.alive){const d=Math.hypot(p.x-s.x,p.y-s.y),lead=s.angry?.6:.3;
+ if(p.alive){const d=Math.hypot(p.x-s.x,p.y-s.y),lead=Math.min(d*.45,s.angry?165:125);
   if(s.tired)ang=Math.atan2(s.y-p.y,s.x-p.x);
-  else if(s.angry||d<900)ang=Math.atan2(p.y+Math.sin(p.a)*160*lead-s.y,p.x+Math.cos(p.a)*160*lead-s.x);
-  else ang=Math.atan2(p.y-s.y,p.x-s.x)+rnd(-.9,.9)}
- const m=300;if(s.x<m||s.x>G.w-m||s.y<m||s.y>G.h-m)ang=Math.atan2(G.h/2-s.y,G.w/2-s.x);
+  else ang=Math.atan2(p.y+Math.sin(p.a)*lead-s.y,p.x+Math.cos(p.a)*lead-s.x)}
+ const m=90;if((s.tired||!p.alive)&&(s.x<m||s.x>G.w-m||s.y<m||s.y>G.h-m))ang=Math.atan2(G.h/2-s.y,G.w/2-s.x);
  s.want=clearDir(s,ang)}
 
 /* ---------- baasgevecht ---------- */
-function hurtPlayer(){
+function hurtPlayer(headBite=false){
  const p=player;if(p.invuln>0||p.star>0)return;
  if(p.shield){breakShield(p);setMsg('Je schild heeft je gered! 🛡️',1.6);return}
- G.hits++;p.len-=Math.max(6,p.len*.25);p.invuln=2;SFX.hurt();shake(14);buzz(200);boom(p.x,p.y,'#ff3b3b',22);
- if(p.len<10){p.alive=false;boom(p.x,p.y,p.skin.c[0],30);finish(false,'De eindbaas heeft je opgegeten!')}
+ G.hits++;p.invuln=2;SFX.hurt();shake(14);buzz(200);boom(p.x,p.y,'#ff3b3b',22);
+ if(!headBite)p.len-=Math.max(6,p.len*.25);
+ if(headBite||p.len<10){p.alive=false;boom(p.x,p.y,p.skin.c[0],30);finish(false,headBite?'De eindbaas pakte je kop!':'De eindbaas heeft je opgegeten!')}
  else setMsg('Au! De baas beet je!',1.5)}
 function bossBite(hit,lim){
  const b=G.boss,reach=rad(player),q=b.segs[hit];
@@ -723,13 +723,13 @@ function bossBite(hit,lim){
  bossCheck(b,false)}
 function bossCheck(b,environment=true){
  if(environment&&b.len<=b.maxHp*.06){if(player.alive)eatSnake(b,player);return}
- if(!b.angry&&b.len<=b.maxHp*.7){b.angry=true;b.base=Math.min(160,b.base*1.3);b.turn=2.6;setMsg('DE BAAS WORDT BOOS! 😡',2.5);SFX.boss();shake(18);buzz([100,50,100])}}
+ if(!b.angry&&b.len<=b.maxHp*.7){b.angry=true;b.base*=1.15;b.turn=2.6;setMsg('DE BAAS WORDT BOOS! 😡',2.5);SFX.boss();shake(18);buzz([100,50,100])}}
 function bossClash(){
  const p=player,b=G.boss;if(!p.alive||!b.alive)return;
  const rp=rad(p)*.85,rb=rad(b)*.85,lim=(rp+rb)*(rp+rb);
  let hit=-1;for(let i=0;i<b.segs.length;i++){const q=b.segs[i],dx=q.x-p.x,dy=q.y-p.y;if(dx*dx+dy*dy<lim){hit=i;break}}
  const bigger=combatLength(p)>combatLength(b);
- if(hit>=0){if(bigger)eatSnake(b,p);else if(hit>=8){if(!G.inBossBody&&G.biteCd<=0)bossBite(hit,lim);G.inBossBody=true}else hurtPlayer();return}
+ if(hit>=0){if(bigger)eatSnake(b,p);else if(hit>=8){if(!G.inBossBody&&G.biteCd<=0)bossBite(hit,lim);G.inBossBody=true}else hurtPlayer(hit===0&&combatLength(b)>combatLength(p));return}
  G.inBossBody=false;
  if(bigger)return;
  for(let i=3;i<p.segs.length;i+=2){const q=p.segs[i],dx=q.x-b.x,dy=q.y-b.y;if(dx*dx+dy*dy<lim){hurtPlayer();return}}}
@@ -1427,7 +1427,7 @@ const TUT=[
  ['orbs','Eet bolletjes en word langer! ✨ Goud = +20'],
  ['snakes','Eet kleinere slangen ✅ Pas op voor grotere ❌'],
  ['fruit','🍎 snel · 🍉 groot · ⭐ onoverwinnelijk · 🧲 magneet · 🛡️ schild'],
- ['boss','Eindbaas: bijt in zijn lijf ✅ niet in zijn kop ❌'],
+ ['boss','Hap in zijn lijf ✅ Is de baas langer? Kop tegen kop ben je af! ❌'],
  ['btns','🚀 = sneller (kost lengte) · ⏸ = pauze · 🔊 = geluid']];
 function wavy(x0,y0,a,n,sp,w){const p=[];for(let i=0;i<n;i++){const d=i*sp;p.push([x0-Math.cos(a)*d-Math.sin(a)*Math.sin(i*.35)*w,y0-Math.sin(a)*d+Math.cos(a)*Math.sin(i*.35)*w])}return p}
 function miniSnake(x,p,R,sk,a){SQ=true;for(let i=p.length-1;i>0;i--){x.fillStyle=sk.c[Math.floor(i/2)%sk.c.length];circ(x,p[i][0],p[i][1],R*.9)}SQ=false;drawHead(x,sk,p[0][0],p[0][1],R,a)}
