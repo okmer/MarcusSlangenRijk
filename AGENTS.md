@@ -27,7 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
-- De baas snijdt de route af en jaagt ook langs de rand. Direct kopcontact met een langere baas is fataal zonder bescherming; contact met nek of lijf houdt de gewone bijtschade.
+- De baas snijdt de route af en jaagt ook langs de rand, maar gaat nooit sneller dan de kruissnelheid van de speler (ook niet boos of op turbo). Een spelersboost kan afstand opbouwen. Direct kopcontact met een langere baas is fataal zonder bescherming; contact met nek of lijf houdt de gewone bijtschade.
 - De rekenbol is vervangen door de rekenplus: vijf zwevende turquoise blokjes, met dezelfde plusvorm in WebGL, de Canvas-terugval en op het somkaartje. De beloning blijft +20%.
 - Een kleinere slang bijt alleen geraakte baasdelen weg. Happen volgt de afgelegde afstand vanaf de vorige beet, niet een timer. Overlap van de eerste 16 eigen lijfstukjes rond de bijtplek verkort de benodigde afstand tot een derde. De kop moet steeds raak zijn; stilstaan levert geen nieuwe hap op.
 - De veldsom toont naast de beloning een inline SVG van de opgepakte rekenbol of de geopende schatkist. Het plaatje vangt geen stuurinvoer af.

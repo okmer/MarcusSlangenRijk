@@ -1,6 +1,18 @@
 function toBoss(){save.boss=save.boss||0;startRound();step(60*64);assert(G.mode==='boss','boss')}
 startRound();setupBoss();
 {
+ const b=G.boss;G.walls=[];G.zones=[];
+ function pace(s,x){s.a=s.want=0;s.x=x;s.y=600;moveSnake(s,.05);return s.x-x}
+ for(const len of [30,600,1200]){
+  player.len=len;b.angry=len>30;
+  assert(Math.abs(pace(player,500)-pace(b,900))<1e-8,'gelijke kruissnelheid bij elke lengte');
+ }
+ G.zones=[{x:500,y:600,r:40,k:'water'},{x:900,y:600,r:40,k:'turbo'}];
+ assert(Math.abs(pace(player,500)-pace(b,900))<1e-8,'turbo haalt een vertraagde speler niet in');
+ player.boost=true;assert(pace(player,500)>pace(b,900),'met boost bouw je afstand op');
+ startRound();setupBoss();
+}
+{
  const b=G.boss;player.len=30;player.x=100;player.y=100;b.len=b.maxHp=500;
  b.segs=Array.from({length:500},(_,i)=>({x:1000+i,y:100}));
  b.segs[11]={x:100,y:100};b.segs[13]={x:101,y:100};
