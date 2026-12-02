@@ -70,7 +70,9 @@ body.blox button{font-weight:800;border:0;border-radius:10px;background:#393b3d;
 body.blox button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.5)}
 body.blox button.green{background:#00b06f}
 body.blox button.blue{background:#335fff}
-body.blox #play{font-size:clamp(22px,4vw,34px);padding:14px 44px}
+.menuActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(560px,100%);margin:6px 0}
+.menuActions button{margin:0;padding:12px 8px;min-height:48px}
+body.blox .menuActions button{font-size:clamp(22px,4vw,34px)}
 body.blox #info{background:rgba(0,0,0,.4);border-radius:10px;padding:6px 14px;font-weight:700}
 body.blox .sk{background:#232527;border:3px solid #2f3236;border-radius:10px;font-weight:800}
 body.blox .sk canvas{background:linear-gradient(#3b5272,#232527);border-radius:7px}
@@ -108,7 +110,7 @@ body.blox #ic{border-radius:10px}
   <p id="info"></p>
   <label id="nameField" for="playerName">Spelersnaam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
   <div id="skins"></div>
-  <div><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button></div>
+  <div class="menuActions"><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button></div>
 </div>
 
 <div id="result" class="screen">
