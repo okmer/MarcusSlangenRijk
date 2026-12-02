@@ -53,6 +53,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
    - 🏠 Huisjes: daar kruipen kleine slangetjes uit.
 
    Alleen het land waar je nu aan bouwt telt.
+6. Blox als standaardstijl. Daarna: snelheid ×1,5 voor alle slangen (`SPEED` in `moveSnake`; de draaisnelheid gaat mee, zodat bochten even krap blijven). De baasbot wint nu in ongeveer 20–28s.
 5. Daarna: de **Blox-stijl** (Roblox-achtig), plus `tools/` en dit bestand. Zie hieronder.
 
 ## Blox-stijl (Roblox-look)

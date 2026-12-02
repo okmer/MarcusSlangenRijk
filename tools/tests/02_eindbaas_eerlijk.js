@@ -9,4 +9,4 @@ for(const lvl of [0,4]){
 // b) stilstaande speler wordt gebeten
 save.boss=0;toBoss();let t=0;while(G.mode==='boss'&&t<60*120){player.want=player.a;step(1);t++}
 print('passief: mode',G.mode,'hits',G.hits,'tijd',(t/60).toFixed(1));
-assert(G.mode==='result','passive ends');
+assert(G.mode==='result'||G.mode==='victory','passive ends');

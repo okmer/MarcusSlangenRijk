@@ -362,11 +362,12 @@ function place(s,x,y,coil){
   const q=pts[1];s.a=Math.atan2(s.y-q.y,s.x-q.x);s.want=s.a;
  }else{for(let i=0;i<n;i++)s.segs.push({x:clamp(x-Math.cos(s.a)*sp*i,5,G.w-5),y:clamp(y-Math.sin(s.a)*sp*i,5,G.h-5)})}
  updBB(s)}
+const SPEED=1.5; // global game speed: all snakes move and turn this much faster
 function moveSnake(s,dt){
- const r=rad(s),sp=r*.5;let spd=s.base*(1-Math.min(.3,s.len/3500));
+ const r=rad(s),sp=r*.5;let spd=s.base*SPEED*(1-Math.min(.3,s.len/3500));
  if(s.star>0)spd*=1.8;else if(s.fast>0)spd*=1.5;
  if(s.boss){if(s.tired)spd*=.7;else if(s.dash>0)spd*=1.6;else if(!s.angry&&Math.hypot(player.x-s.x,player.y-s.y)>900)spd*=.75}
- let tr=s.turn;const z=zoneAt(s.x,s.y);
+ let tr=s.turn*SPEED;const z=zoneAt(s.x,s.y);
  if(z){if(z.k==='water'||z.k==='zand')spd*=.6;else if(z.k==='gom')spd*=.5;else if(z.k==='turbo')spd*=1.6;else if(z.k==='ijs')tr*=.25}
  if(s.boost&&s.len>14){spd*=1.7;s.len-=7*dt;if(Math.random()<.5)parts.push({x:s.x,y:s.y,vx:rnd(-30,30),vy:rnd(-30,30),l:.4,m:.4,r:4,c:'#fff'})}
  s.a+=clamp(normA(s.want-s.a),-tr*dt,tr*dt);
