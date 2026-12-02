@@ -62,6 +62,8 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #fieldMath{position:fixed;right:max(6px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:6;border:2px solid #68dfed;pointer-events:none}
 #fieldMath button{font-size:16px;pointer-events:auto}
 #fieldMath p{margin:2px}
+#fieldSource{display:flex;align-items:center;justify-content:center;gap:6px}
+#fieldIcon{width:44px;height:40px;flex:none}
 #skipMath{font-size:14px}
 #result{justify-content:safe center}
 /* ---- Blox-stijl ---- */
@@ -102,7 +104,29 @@ body.blox #ic{border-radius:10px}
 <body class="blox">
 <canvas id="game"></canvas>
 <aside id="fieldMath" class="mathBox" hidden aria-label="Rekenbonus">
-  <small id="fieldPrize"></small><div id="fieldAnswers" aria-live="polite"></div><button id="skipMath">Overslaan</button>
+  <div id="fieldSource">
+    <svg id="fieldIcon" viewBox="0 0 52 46" aria-hidden="true" focusable="false">
+      <defs>
+        <g id="hintOrb">
+          <circle cx="26" cy="23" r="19" fill="#159eb3" stroke="#90f4ff" stroke-width="2"/>
+          <path d="M12 17q2-6 8-8" fill="none" stroke="#baf8ff" stroke-width="3" stroke-linecap="round"/>
+          <text x="26" y="33" text-anchor="middle" fill="white" stroke="#144b60" stroke-width="3" paint-order="stroke" font-size="29" font-weight="900">?</text>
+        </g>
+        <g id="hintChest" stroke-linejoin="round">
+          <path d="M8 21 5 7 39 4 44 17Z" fill="#ab612c" stroke="#ffcb48" stroke-width="3"/>
+          <path d="m11 16-1-6 26-2 2 6Z" fill="#492913"/>
+          <path d="m6 24 11-7 29 1-7 10Z" fill="#50301f" stroke="#ffcb48" stroke-width="2"/>
+          <path d="M14 24v-7l10-2 4 7 2-9 8 2 1 8Z" fill="#ed9764" stroke="#ffcf90" stroke-width="2"/>
+          <path d="m6 24 33 2v16L7 39Z" fill="#ab612c" stroke="#ffcb48" stroke-width="2"/>
+          <path d="m39 26 7-8v16l-7 8Z" fill="#784019" stroke="#ffcb48" stroke-width="2"/>
+          <path d="M20 26h7v8h-7z" fill="#ffcb48"/>
+        </g>
+      </defs>
+      <use id="fieldIconShape" href="#hintOrb"></use>
+    </svg>
+    <small id="fieldPrize"></small>
+  </div>
+  <div id="fieldAnswers" aria-live="polite"></div><button id="skipMath">Overslaan</button>
 </aside>
 <button id="boostBtn">🚀</button>
 <button id="muteBtn" class="cornerBtn">🔊</button>
@@ -620,6 +644,7 @@ function fieldMathStep(){
  const f=G.mathPickup;if(!f||Math.hypot(player.x-f.x,player.y-f.y)>rad(player)+24)return;
  G.mathPickup=null;const q=G.fieldQuestion=mathQuestion(save.mathGroup);q.chest=f.chest;q.until=G.t+12;
  $('fieldPrize').textContent=f.chest?'Schatkist · +100 🧱':'Rekenbol · +20 lengte';
+ $('fieldIconShape').setAttribute('href',f.chest?'#hintChest':'#hintOrb');
  showQuestion($('fieldAnswers'),q,v=>answerField(q,v));$('fieldMath').hidden=false}
 
 /* ---------- invoer ---------- */
