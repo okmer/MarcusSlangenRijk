@@ -187,12 +187,14 @@ const secondLap=[JUNGLE,FACTORY,MUSHROOM,
  {n:'Paaseierenland',top:'#d8ebac',side:'#98b697',g:'#b2ce98',chk:'rgba(133,94,152,.12)',out:'#6d8279',deco:'easter'},
  {n:'Muziekland',top:'#dcb974',side:'#8b5a41',g:'#ad835e',chk:'rgba(71,44,32,.12)',out:'#523e41',deco:'music'},
  {n:'Piratenland',top:'#e1bc77',side:'#925f3b',g:'#cea977',chk:'rgba(91,62,38,.14)',out:'#195669',deco:'pirate'},
- {n:'Sterrenhaven',top:'#7285bc',side:'#393653',g:'#494865',chk:'rgba(135,195,255,.14)',out:'#18192f',deco:'nebula'}
+ {n:'Sterrenhaven',top:'#7285bc',side:'#393653',g:'#494865',chk:'rgba(135,195,255,.14)',out:'#18192f',deco:'nebula'},
+ {n:'Moddereiland',top:'#a07a54',side:'#664831',g:'#886647',chk:'rgba(53,34,19,.14)',out:'#493e31',deco:'mud'}
 ];
 const discoFloor=['#503372','#39697c','#824773','#56528b'];
 const landOf=i=>{const special=secondLap[i-LANDS.length];if(special)return {...special,name:special.n};
  const L=LANDS[i%LANDS.length];return {...L,name:L.n+(i>=LANDS.length?' '+(Math.floor(i/LANDS.length)+1):'')}};
 const propThemes={
+ mud:{names:['Moerasboom','Molshoop','Dotterbloemen','Leemburcht'],stone:'#826044',trim:'#c19868',accent:'#ffd34e',leaf:'#61804a'},
  nebula:{names:['Zonnemast','Sterrenkoepel','Lichtbakens','Orbitaalpoort'],stone:'#434358',trim:'#bccbe9',accent:'#55e9e3',leaf:'#746bc4'},
  pirate:{names:['Scheepsmast','Schatkist','Goudstukken','Havenfort'],stone:'#77503e',trim:'#f1c15e',accent:'#bf4845',leaf:'#ece0bc'},
  slime:{names:['Druppelboom','Slijmhut','Snotbellen','Slijmfort'],stone:'#567438',trim:'#cced55',accent:'#8bf66a',leaf:'#50a44e'},
@@ -303,6 +305,10 @@ vampier(c,x,y,R,a,col,c2){dot(c,x,y,R,col);c.fillStyle='#16161d';c.beginPath();c
 pet(c,x,y,R,a,col,c2){dot(c,x,y,R,'#f5c9a0');c.fillStyle=col;c.beginPath();c.arc(x,y-.2*R,R*1.02,Math.PI,0);c.fill();c.fillRect(x-.2*R,y-.35*R,1.3*R,.2*R);
  dot(c,x,y-.65*R,.3*R,'#fff');dot(c,x,y-.65*R,.2*R,col);eye(c,x-.35*R,y-.02*R,.2*R,a,c2);eye(c,x+.35*R,y-.02*R,.2*R,a,c2);
  dot(c,x,y+.25*R,.25*R,'#e8a27a');c.strokeStyle='#4a2a10';c.lineWidth=R*.18;c.beginPath();c.arc(x,y+.5*R,.45*R,Math.PI+.4,TAU-.4);c.stroke()},
+worm(c,x,y,R,a,col,c2){ell(c,x,y,.83*R,R,col);
+ for(const dy of [.4,.68])ell(c,x,y+dy*R,(.78-dy*.18)*R,.09*R,c2);
+ for(const s of [-1,1])eye(c,x+s*.33*R,y-.28*R,.18*R,a,'#4e3240');
+ c.strokeStyle='#85455a';c.lineWidth=.07*R;c.beginPath();c.arc(x,y-.05*R,.26*R,.2,Math.PI-.2);c.stroke()},
 nevel(c,x,y,R,a,col,c2){dot(c,x,y,R,col);ell(c,x,y-.13*R,.84*R,.56*R,c2);
  ell(c,x,y-.13*R,.75*R,.46*R,'#231d42');const dx=Math.cos(a)*.12*R,dy=Math.sin(a)*.09*R;
  for(const s of [-1,1])ell(c,x+dx+s*.33*R,y+dy-.13*R,.17*R,.12*R,'#82fff3');
@@ -326,9 +332,10 @@ const SK=[
  {n:'Alien',h:'alien',c:['#a3e635','#7c3aed']},{n:'Piraat',h:'piraat',c:['#e84118','#2f3640']},
  {n:'Creeper',h:'creeper',c:['#3a9d3a','#1e6b1e']},{n:'Vampier',h:'vampier',c:['#dfe4ea','#c0392b']},
  {n:'Pet-held',h:'pet',c:['#e52521','#2d62d1']},{n:'Ninja',h:'ninja',c:['#2b2b35','#e11d48']},
- {n:'Nevelridder',h:'nevel',c:['#373346','#9483cd','#55e9e3']}
+ {n:'Nevelridder',h:'nevel',c:['#373346','#9483cd','#55e9e3']},
+ {n:'Regenworm',h:'worm',c:['#ec9c9b','#bc707a','#efaaa1']}
 ];
-const PRICE=[0,0,0,300,0,300,300,900,600,300,300,900,300,0,600,900,600,600,600,900,600,900,600];
+const PRICE=[0,0,0,300,0,300,300,900,600,300,300,900,300,0,600,900,600,600,600,900,600,900,600,300];
 if(!Array.isArray(save.unlocked))save.unlocked=[...new Set([0,1,2,4,13,save.skin])];
 const isOpen=i=>save.unlocked.includes(i);
 function unlockRandom(){const l=SK.map((_,i)=>i).filter(i=>!isOpen(i));if(!l.length)return -1;const i=l[Math.floor(rnd(0,l.length))];save.unlocked.push(i);return i}
@@ -463,7 +470,7 @@ function addFruit(){const r=Math.random();let x,y;for(let k=0;k<8;k++){x=rnd(100
 function applyFruit(s,k){if(k==='a')s.fast=6;else if(k==='b')s.big=8;else if(k==='m')s.mag=8;else if(k==='h')s.shield=true;else s.star=7}
 /* ---------- plekken op de grond (per land) ---------- */
 const ZONES={pirate:{k:'water',tip:'Ondiep water! Hier zwem je langzamer.'},slime:{k:'gom',tip:'Snotpoel! Lekker glibberig, maar wel traag!'},factory:{k:'water',tip:'Plons! Koelwater maakt je traag'},palm:{k:'water',tip:'Plons! Water maakt je traag'},cactus:{k:'zand',tip:'Drijfzand! Langzaam...'},volcano:{k:'lava',tip:'Au heet! 🔥 Lava maakt je korter'},
- snow:{k:'ijs',tip:'Glad ijs! Wiiii!'},candy:{k:'gom',tip:'Kauwgom! Plakkerig!'},moon:{k:'ijs',tip:'Maankrater! Glad!'},rainbow:{k:'turbo',tip:'Turbo! Zoem!'}};
+ mud:{k:'zand',tip:'Sop! In de modder kruip je langzamer.'},snow:{k:'ijs',tip:'Glad ijs! Wiiii!'},candy:{k:'gom',tip:'Kauwgom! Plakkerig!'},moon:{k:'ijs',tip:'Maankrater! Glad!'},rainbow:{k:'turbo',tip:'Turbo! Zoem!'}};
 /* ---------- je eiland in het speelveld: 🌳 fruitboom · 🏠 slangetjes · 💧 vijver · 🌸 bolletjes · 🏰 muur ---------- */
 function islandCounts(){const n=[0,0,0,0,0,0,0];for(const v of save.tiles)if(v)n[v]++;return n}
 function placeSpot(r,A){for(let k=0;k<200;k++){const x=rnd(r+80,G.w-r-80),y=rnd(r+80,G.h-r-80);if(A.every(([ax,ay,ad])=>Math.hypot(x-ax,y-ay)>ad+r))return[x,y]}return null}
@@ -890,6 +897,10 @@ function spottedCap(emit,y,w,col){
 }
 function themedModel(emit,kind,biome){
  const t=propThemes[biome],{stone,trim,accent,leaf}=t;
+ if(biome==='mud'&&kind===3){
+  emit(0,0,0,64,50,10,stone);emit(-2,-2,10,48,38,10,'#987150');emit(1,-4,20,30,26,8,trim);
+  emit(0,25,0,23,17,13,'#976e4d');emit(0,34,0,15,2,9,'#3d2c21');
+  emit(-25,13,9,7,6,5,trim);emit(19,-4,19,6,5,4,stone);return}
  if(biome==='nebula'){
   if(kind===2){emit(0,0,0,22,22,7,stone);emit(0,0,7,6,6,56,trim);
    for(const side of [-1,1]){emit(side*15,0,52,27,6,19,leaf);for(const h of [56,65])emit(side*15,4,h,24,2,2,accent)}}
@@ -1192,6 +1203,7 @@ const tileXY=(i,j)=>[OX+(i-j)*TW/2,OY+(i+j)*TH/2];
 function diamond(x,y,w,h,col,stroke){ic.beginPath();ic.moveTo(x,y-h/2);ic.lineTo(x+w/2,y);ic.lineTo(x,y+h/2);ic.lineTo(x-w/2,y);ic.closePath();if(col){ic.fillStyle=col;ic.fill()}if(stroke){ic.strokeStyle=stroke;ic.lineWidth=2;ic.stroke()}}
 function deco(L,x,y,v,k){const x1=ic;x1.save();x1.translate(x,y);x1.scale(k,k);
  switch(L.deco){
+ case'mud':themedSprite(x1,L,3,0,0,.43);break;
  case'sausage':case'shadow':case'disco':case'slime':case'cookie':case'xmas':case'easter':case'music':case'pirate':case'nebula':themedSprite(x1,L,2,0,0,.46);break;
  case'grave':x1.fillStyle='#777989';x1.fillRect(-10,-24,20,24);x1.fillRect(-7,-28,14,5);ln(x1,-5,-16,5,-16,2,'#bdb9ac');break;
  case'mushroom':themedSprite(x1,L,2,0,0,.4);themedSprite(x1,L,5,16,4,.65);break;
