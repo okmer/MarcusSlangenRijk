@@ -3,7 +3,7 @@
 `Marcus' Slangen Rijk` is a standalone, dependency-free game for a 7-year-old, in a single file: `index.html` (HTML + CSS + JS, Dutch UI). Open it directly in a browser; there is no build or lint. Session history, user preferences and handoff notes live in `AGENTS.md` (keep it updated).
 
 ## Architecture
-- Canvas 2D with a fake 3D tilt: world coords `(x,y)` are projected by `proj()` using `cam` (scale `s`) and `TILT` (y is squashed); circles are lifted by `r*.7` and given shadows to look like spheres.
+- Default Blox draws depth-tested WebGL voxels (`voxelArena` / `voxelIsland`), then composites the scene below the Canvas 2D overlays. Match the orthographic ground projection to `proj()` and `tileXY()` for steering and island picking. Classic and unavailable/lost WebGL use the Canvas renderer.
 - Snakes are chains of `segs`; `segs[0]` is the head. Length `len` (float) = segment count; `rad(s)` derives size from length, spacing is `rad*.5`. Bigger `len` wins a head-vs-body collision (`collisions()` / `eatSnake()`); `star` and `shield` override that.
 - Game flow via `G.mode`: `menu → round (60s, orbs + AI snakes) → intro → boss → victory (crown/fireworks, then `finish(true,null,true)`) → result`. `G` is replaced in `startRound()` / `setupBoss()`, so per-round state lives on `G`. The frame loop skips `update()` while `paused`.
 - Boss fight: the boss has `maxHp = bossLen(level)`. Biting its body (segment ≥ 8) calls `bossBite()` (cuts 8% of `maxHp` into orbs); touching its head hurts the player (`hurtPlayer()`, −25%). `bossCheck()` handles the angry phase (≤70%) and defeat (≤6%). Lava zones also damage the boss.

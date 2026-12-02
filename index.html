@@ -653,9 +653,9 @@ function victoryUpdate(dt){
  const f=v<2.2?d.segs[0]:player;cam.x+=(f.x-cam.x)*Math.min(1,3*dt);cam.y+=(f.y-cam.y)*Math.min(1,3*dt);
  stepParts(dt);
  if(v>=5.5||(G.skip&&v>3)){parts=[];finish(true,null,true)}}
-function drawDead(s){
+function drawDead(s,body=true){
  const d=G.dead,n=d.segs.length,rr=d.r*s;
- for(let i=n-1-d.popped;i>=1;i--)drawSeg(d,i,rr,d.cols[Math.floor(i/3)%d.cols.length]);
+ if(body)for(let i=n-1-d.popped;i>=1;i--)drawSeg(d,i,rr,d.cols[Math.floor(i/3)%d.cols.length]);
  if(!d.boomed){const p=proj(d.segs[0].x,d.segs[0].y),R=rr*1.3,hy=p[1]-rr*.8,w=Math.sin(G.vic*40)*3;
   drawHead(c,{h:d.skin.h,c:d.cols},p[0]+w,hy,R,Math.atan2(Math.sin(d.a)*TILT,Math.cos(d.a)));drawCrown(p[0]+w,hy-R*.9,R)}}
 function drawVictory(){
@@ -733,11 +733,133 @@ function groundTile(L,k){const key=L.g+L.chk+k;if(GT[key])return GT[key];const c
  for(let i=0;i<3;i++)for(let j=0;j<3;j++){const px=25+i*50,py=25+j*50;x.fillStyle='rgba(0,0,0,.18)';circ(x,px+2,py+4,13);x.fillStyle=L.g;circ(x,px,py,13);if(k){x.fillStyle=L.chk;circ(x,px,py,13)}
   x.fillStyle='rgba(255,255,255,.16)';circ(x,px-2,py-2,10)}
  return GT[key]=cv}
+/* One cube mesh, one instance stream. World axes: x, height, map y. */
+let voxelRenderer;
+function getVoxels(){
+ if(voxelRenderer!==undefined)return voxelRenderer;
+ voxelRenderer=null;
+ if(typeof WebGLRenderingContext==='undefined')return null;
+ const surface=document.createElement('canvas'),gl=surface.getContext('webgl',{alpha:false,antialias:true,depth:true,powerPreference:'low-power'});
+ if(!gl)return null;
+ const inst=gl.getExtension('ANGLE_instanced_arrays');if(!inst)return null;
+ surface.addEventListener('webglcontextlost',e=>{e.preventDefault();voxelRenderer=null});
+ surface.addEventListener('webglcontextrestored',()=>{voxelRenderer=undefined});
+ function shader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh}
+ const prog=gl.createProgram();
+ try{
+  gl.attachShader(prog,shader(gl.VERTEX_SHADER,`
+   attribute vec3 corner,norm,center,extent,tint;
+   attribute vec2 spin; uniform vec4 view; uniform vec2 pitch;
+   varying lowp vec3 color; varying mediump vec3 uv;
+   void main(){
+    vec3 p=corner*extent;
+    mat2 rot=mat2(spin.x,spin.y,-spin.y,spin.x);
+    p.xz=rot*p.xz;p+=center;p.xz-=view.xy;
+    vec3 n=norm;n.xz=rot*n.xz;
+    color=tint*(0.72+0.32*max(0.,dot(n,normalize(vec3(-0.45,0.9,0.4)))));
+    uv=corner;
+    gl_Position=vec4(p.x*view.z,(p.y*pitch.y-p.z*pitch.x)*view.w,
+      -(p.z*pitch.y+p.y*pitch.x)/16000.,1.);
+   }`));
+  gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`
+   precision mediump float; varying lowp vec3 color; varying mediump vec3 uv;
+   void main(){vec3 e=abs(uv);float edge=max(min(e.x,e.y),max(min(e.x,e.z),min(e.y,e.z)));
+    gl_FragColor=vec4(color*(1.+0.065*smoothstep(.43,.5,edge)),1.);}`));
+  gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+ }catch(e){console.warn('WebGL renderer unavailable:',e);return null}
+ gl.useProgram(prog);
+ const mesh=[];
+ for(let axis=0;axis<3;axis++)for(const side of [-1,1])for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
+  const p=[0,0,0],n=[0,0,0];p[axis]=side*.5;n[axis]=side;p[(axis+1)%3]=u*.5;p[(axis+2)%3]=v*.5;mesh.push(...p,...n)}
+ function attrib(name,n,stride,offset,div){const a=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,stride*4,offset*4);inst.vertexAttribDivisorANGLE(a,div)}
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.STATIC_DRAW);
+ attrib('corner',3,6,0,0);attrib('norm',3,6,3,0);
+ const stream=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,stream);
+ attrib('center',3,11,0,1);attrib('extent',3,11,3,1);attrib('tint',3,11,6,1);attrib('spin',2,11,9,1);
+ const view=gl.getUniformLocation(prog,'view'),pitch=gl.getUniformLocation(prog,'pitch');
+ let data=new Float32Array(11*2048),used=0;
+ const colors=new Map();
+ function rgb(css){let val=colors.get(css);if(val)return val;
+  if(css[0]==='#'){const hex=css.length===4?css.slice(1).split('').map(v=>v+v).join(''):css.slice(1),n=parseInt(hex,16);val=[(n>>16)/255,(n>>8&255)/255,(n&255)/255]}
+  else{const [h,s,l]=css.match(/[\d.]+/g).map(Number),a=s/100*Math.min(l/100,1-l/100);
+   val=[0,8,4].map(n=>{const k=(n+h/30)%12;return l/100-a*Math.max(-1,Math.min(k-3,9-k,1))})}
+  if(colors.size>8192)colors.clear();colors.set(css,val);return val}
+ function begin(w,h,d,x,z,s,tilt,sky){
+  const pw=Math.max(1,Math.round(w*d)),ph=Math.max(1,Math.round(h*d));
+  if(surface.width!==pw||surface.height!==ph){surface.width=pw;surface.height=ph}
+  used=0;gl.viewport(0,0,pw,ph);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  const bg=rgb(sky);gl.clearColor(bg[0],bg[1],bg[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform4f(view,x,z,2*s/w,2*s/h);gl.uniform2f(pitch,tilt,Math.sqrt(1-tilt*tilt))}
+ function box(x,z,base,w,d,h,col,yaw=0,light=1){
+  if(used+11>data.length){const next=new Float32Array(data.length*2);next.set(data);data=next}
+  const co=rgb(col);data[used++]=x;data[used++]=base+h/2;data[used++]=z;data[used++]=w;data[used++]=h;data[used++]=d;
+  data[used++]=co[0]*light;data[used++]=co[1]*light;data[used++]=co[2]*light;data[used++]=Math.cos(yaw);data[used++]=Math.sin(yaw)}
+ function finish(ctx,w,h){gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,used),gl.DYNAMIC_DRAW);
+  inst.drawArraysInstancedANGLE(gl.TRIANGLES,0,36,used/11);ctx.drawImage(surface,0,0,w,h)}
+ return voxelRenderer={begin,box,finish};
+}
+function voxelTree(box,x,y,k,T=0){
+ const sway=Math.sin(T)*3*k;
+ box(x,y,0,13*k,15*k,40*k,'#965934');box(x+sway,y,35*k,65*k,53*k,32*k,'#289451',.12);
+ box(x+sway-6*k,y,66*k,43*k,39*k,24*k,'#52be65',-.09);
+ for(const [a,b] of [[-18,20],[19,19],[3,-22]])box(x+sway+a*k,y+b*k,47*k,9*k,9*k,10*k,'#ff453b',.18)
+}
+function voxelHouse(box,x,y,k){
+ box(x,y,0,51*k,45*k,39*k,'#ffe2af');box(x,y+23*k,0,13*k,3*k,24*k,'#644535');
+ for(const a of [-17,17])box(x+a*k,y+23*k,18*k,10*k,3*k,12*k,'#68cdf1');
+ for(let i=0;i<4;i++)box(x,y,(39+i*7)*k,(64-i*14)*k,55*k,7*k,'#e25f42');
+ box(x+16*k,y-12*k,45*k,8*k,10*k,21*k,'#84564b')
+}
+function voxelArena(v,L){
+ const {box}=v,T=G.t,s=cam.s,hx=W/(2*s)+160,hy=H/(2*s*TILT)+210;
+ const seen=(x,y)=>Math.abs(x-cam.x)<hx&&Math.abs(y-cam.y)<hy;
+ v.begin(W,H,Math.min(DPR,1.5),cam.x,cam.y,s,TILT,L.out);
+ for(let x=Math.max(0,Math.floor((cam.x-hx)/100)*100);x<Math.min(G.w,cam.x+hx);x+=100)
+ for(let y=Math.max(0,Math.floor((cam.y-hy)/100)*100);y<Math.min(G.h,cam.y+hy);y+=100){
+  const w=Math.min(100,G.w-x),d=Math.min(100,G.h-y),k=Math.abs((x/100*31+y/100*17)%7);
+  box(x+w/2,y+d/2,-24,w,d,24,L.g,0,.91+k*.018);
+  if(w>60&&d>60)box(x+21+k*5,y+47,-.1,9,4,1,L.top,0,.86)}
+ for(const x of [0,G.w])box(x,G.h/2,0,6,G.h,4,'#ff6354');
+ for(const y of [0,G.h])box(G.w/2,y,0,G.w,6,4,'#ff6354');
+ for(const z of G.zones)if(seen(z.x,z.y)){
+  const cols=L.deco==='moon'&&!z.pond?['#737489','#9698ae']:ZC[z.k];
+  for(let i=-5;i<=5;i++){const dz=i*z.r/5.5,w=2*Math.sqrt(z.r*z.r-dz*dz);
+   box(z.x,z.y+dz,.1,w,z.r/5.5+.2,.9,cols[0],0,1+(i%2)*.05);
+   if(i%2===0)box(z.x+Math.sin(T+i)*w*.18,z.y+dz,1.1,w*.26,3,.6,cols[1])}}
+ for(const f of G.flowers)if(seen(f.x,f.y))for(let i=0;i<9;i++){
+  const x=f.x+Math.cos(i*2.4)*f.r*(1+i%3)/3.4,y=f.y+Math.sin(i*2.4)*f.r*(1+i%3)/3.4;
+  box(x,y,0,3,3,10,'#27834c');box(x,y,10,9,9,4,['#ff79ad','#ffe553','#ac81ff'][i%3],.3)}
+ for(const w of G.walls){const x=(w.x0+w.x1)/2,y=(w.y0+w.y1)/2,d=w.y1-w.y0,b=w.x1-w.x0;
+  box(x,y,0,b,d,29,'#9babc1');const n=Math.ceil(Math.max(b,d)/36);
+  for(let i=0;i<n;i++){const t=(i+.5)/n;box(b>d?w.x0+t*b:x,b>d?y:w.y0+t*d,29,b>d?17:b,b>d?d:17,8,'#c7d2df')}
+  for(const a of [-1,1]){const xx=x+(b>d?a*(b/2-9):0),yy=y+(b>d?0:a*(d/2-9));
+   box(xx,yy,0,35,35,50,'#8293ac');box(xx,yy,50,42,42,9,'#d7e0e7');box(xx,yy,59,3,3,26,'#735146');box(xx+8,yy,72,16,3,12,'#fc5561')}}
+ for(const t of G.trees)if(seen(t.x,t.y))voxelTree(box,t.x,t.y,1,t.shake>0?T*60:0);
+ for(const h of G.houses)if(seen(h.x,h.y))voxelHouse(box,h.x,h.y,1);
+ for(const o of orbs)if(seen(o.x,o.y)){const r=o.gold?19:7+o.v;
+  box(o.x,o.y,4+2*Math.sin(T*3+o.ph),r,r,r,o.c,T*(o.gold?2:1)+o.ph);
+  if(o.gold)box(o.x,o.y,26,6,6,6,'#fff5b0',T*2)}
+ function body(a,n,r,cols,light){
+  for(let i=1;i<n;i+=3){const p=a.segs[i];if(!seen(p.x,p.y))continue;
+   const q=a.segs[i-1],yaw=Math.atan2(q.y-p.y,q.x-p.x),col=a.star>0?`hsl(${Math.floor((i*12+T*300)%360)},90%,60%)`:cols[Math.floor(i/3)%cols.length];
+   box(p.x,p.y,1,r*2,r*1.85,r*1.65,col,yaw,light);
+   box(p.x,p.y,r*1.65+1,r*.7,r*.7,r*.24,col,yaw,light*1.09)}}
+ if(G.mode==='victory'){const d=G.dead;body(d,d.segs.length-d.popped,d.r,d.cols,1)}
+ for(const a of snakes)if(a.alive){
+  const r=rad(a),cols=a.angry?['#82223b','#ff6139']:a.skin.c;
+  body(a,a.segs.length,r,cols,a.invuln>0&&Math.floor(T*10)%2?.75:1);
+  box(a.x,a.y,1,r*2.55,r*2.4,r*2.12,cols[0],a.a)}
+ v.finish(c,W,H)
+}
 function render(){
  const L=G.land||landOf(save.land),s=cam.s;
+ const vox=BLOX&&getVoxels();
  c.fillStyle=L.out;c.fillRect(0,0,W,H);
  c.save();if(G.shake>0)c.translate(rnd(-G.shake,G.shake),rnd(-G.shake,G.shake));
  const x0=cam.x-W/2/s,x1=cam.x+W/2/s,y0=cam.y-H/2/(s*TILT),y1=cam.y+H/2/(s*TILT);
+ const T=G.t,vis=(x,y,m)=>x>x0-m&&x<x1+m&&y>y0-m&&y<y1+m*2;
+ if(vox)voxelArena(vox,L);else{
  const tl=proj(0,0),br=proj(G.w,G.h);c.fillStyle=L.g;c.fillRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1]);
  c.fillStyle=L.chk;const CELL=150;
  for(let gx=Math.max(0,Math.floor(x0/CELL));gx*CELL<Math.min(G.w,x1);gx++)for(let gy=Math.max(0,Math.floor(y0/CELL));gy*CELL<Math.min(G.h,y1);gy++){
@@ -745,8 +867,6 @@ function render(){
   else if((gx+gy)&1){const p=proj(gx*CELL,gy*CELL);c.fillRect(p[0],p[1],Math.min(CELL,G.w-gx*CELL)*s,Math.min(CELL,G.h-gy*CELL)*s*TILT)}}
  if(BLOX){c.lineWidth=12*s;c.strokeStyle='#e2231a';c.strokeRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1]);c.setLineDash([30*s,30*s]);c.strokeStyle='#fff';c.strokeRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1]);c.setLineDash([])}
  else{c.strokeStyle='rgba(255,60,60,.8)';c.lineWidth=8*s;c.strokeRect(tl[0],tl[1],br[0]-tl[0],br[1]-tl[1])}
- const T=G.t;
- const vis=(x,y,m)=>x>x0-m&&x<x1+m&&y>y0-m&&y<y1+m*2;
  for(const z of G.zones||[]){if(z.x+z.r<x0||z.x-z.r>x1||z.y+z.r<y0||z.y-z.r>y1)continue;drawZone(z,T,s)}
  for(const f of G.flowers||[])if(vis(f.x,f.y,f.r))drawFlowers(f,s,T);
  // bolletjes
@@ -762,6 +882,7 @@ function render(){
  for(const w of G.walls||[])if(w.x1>x0-60&&w.x0<x1+60&&w.y1>y0-60&&w.y0<y1+200)drawWall(w,s);
  for(const h of G.houses||[])if(vis(h.x,h.y,80))drawHouse(h,s);
  for(const t of G.trees||[])if(vis(t.x,t.y,80))drawTree(t,s,T);
+ }
  for(const f of fruits){if(f.x<x0-30||f.x>x1+30||f.y<y0-30||f.y>y1+30)continue;const p=proj(f.x,f.y),sz=Math.max(24,34*s),bob=Math.sin(T*3+f.ph)*4;
   if(BLOX){const g=c.createLinearGradient(0,p[1]-sz*3.2,0,p[1]);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,f.k==='s'?'rgba(255,225,77,.55)':'rgba(255,255,255,.45)');c.fillStyle=g;c.fillRect(p[0]-sz*.45,p[1]-sz*3.2,sz*.9,sz*3.2)}
   ell(c,p[0],p[1],sz*.4,sz*.2,'rgba(0,0,0,.25)');c.globalAlpha=.35;c.fillStyle=f.k==='s'?'#ffe14d':'#fff';circ(c,p[0],p[1]-sz*.6,sz*.7);c.globalAlpha=1;
@@ -770,15 +891,15 @@ function render(){
   ell(c,p[0],p[1],34*k,34*k*TILT,'#5a3a1a');ell(c,p[0],p[1],27*k,27*k*TILT,'#100703');
   c.strokeStyle=`rgba(255,60,60,${.4+.5*pulse})`;c.lineWidth=4*k;c.beginPath();c.ellipse(p[0],p[1],38*k,38*k*TILT,0,0,TAU);c.stroke();
   txt('⚠️ '+Math.ceil(h.t),p[0],p[1]-44*k,Math.max(16,22*k),'#ffe14d')}
- if(G.mode==='victory')drawDead(s);
+ if(G.mode==='victory')drawDead(s,!vox);
  // slangen
  const list=snakes.filter(a=>a.alive).sort((a,b)=>a.y-b.y);
  const ANGRY=['#5a0f1a','#e74c3c','#5a0f1a','#ff9f1a'];
- for(const a of list){const rr=rad(a)*s,cols=a.angry?ANGRY:a.skin.c;if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
+ if(!vox)for(const a of list){const rr=rad(a)*s,cols=a.angry?ANGRY:a.skin.c;if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
   for(let i=a.segs.length-1;i>=1;i--)drawSeg(a,i,rr,a.star>0?`hsl(${(i*12+G.t*300)%360},90%,60%)`:cols[Math.floor(i/3)%cols.length]);if(BLOX)drawStuds(a,rr);c.globalAlpha=1}
  for(const a of list){const rr=rad(a)*s,p=proj(a.x,a.y),cols=a.angry?ANGRY:a.skin.c;if(p[0]<-rr*4||p[0]>W+rr*4||p[1]<-rr*5||p[1]>H+rr*4)continue;
   if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
-  ell(c,p[0]+rr*.2,p[1]+rr*.1,rr*1.2,rr*.65,'rgba(0,0,0,.25)');
+  if(!vox)ell(c,p[0]+rr*.2,p[1]+rr*.1,rr*1.2,rr*.65,'rgba(0,0,0,.25)');
   const R=rr*1.3,hy=p[1]-rr*.7-rr*.1;
   if(a.boss)drawCrown(p[0],hy-R*.9,R)
   if(a.angry){c.globalAlpha=.3+.2*Math.sin(G.t*12);c.fillStyle='#ff2020';circ(c,p[0],hy,R*1.7);c.globalAlpha=1}
@@ -886,8 +1007,30 @@ function drawPets(){
 function islandLoop(now){
  if(!$('island').classList.contains('on'))return;const dt=Math.min(.05,Math.max(0,(now-islLast)/1000));islLast=now;
  petStep(dt);if(islMsgT>0)islMsgT-=dt;if(bubble&&(bubble.t-=dt)<=0)bubble=null;drawIsland();requestAnimationFrame(islandLoop)}
+function voxelIsland(v,L){
+ const {box}=v,tilt=TH/TW,side=TW/Math.SQRT2,rise=BH/Math.sqrt(1-tilt*tilt),yaw=Math.PI/4;
+ v.begin(IW,IH,1,IW/2,IH/(2*tilt),1,tilt,'#328ac2');
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+  const [x,sy]=tileXY(i,j),z=sy/tilt,k=save.tiles[i*N+j];
+  if(!k){box(x,z,-2,side-4,side-4,2,hover&&hover[0]===i&&hover[1]===j?'#bceeff':'#5fadd4',yaw);continue}
+  box(x,z,0,side-1,side-1,rise-4,L.side,yaw);
+  box(x,z,rise-4,side-1,side-1,4,L.top,yaw);
+  const onTile=(xx,zz,b,w,d,h,col,a=0)=>box(xx,zz,rise+b,w,d,h,col,a);
+  if(k===2||(k===1&&L.deco==='tree'))voxelTree(onTile,x,z,.49);
+  else if(k===3)voxelHouse(onTile,x,z,.62);
+  else if(k===4){onTile(x,z,0,44,41,2,'#439ddd',yaw);onTile(x+7,z,2,12,4,1,'#a2e8ff',yaw)}
+  else if(k===5)for(let n=0;n<6;n++){const xx=x+Math.sin(n*2)*18,zz=z+Math.cos(n*2.7)*16;
+   onTile(xx,zz,0,2,2,8,'#349054');onTile(xx,zz,8,8,8,4,['#ff74ad','#ffe151','#a882ff'][n%3],yaw)}
+  else if(k===6){onTile(x,z,0,31,26,22,'#acb8ca',yaw);
+   for(const a of [-1,1]){onTile(x+a*16,z,0,13,13,36,'#8495ae',yaw);onTile(x+a*16,z,36,17,17,5,'#c7d4e4',yaw)}}
+ }
+ v.finish(ic,IW,IH);
+ // Biome-specific decorations retain the same tile anchor as island taps and pets.
+ if(L.deco!=='tree')for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(save.tiles[i*N+j]===1){const [x,y]=tileXY(i,j);item(L,1,x,y-BH,i,j)}
+}
 function drawIsland(){
  const L=landOf(save.land),built=save.tiles.filter(v=>v).length;
+ const vox=BLOX&&getVoxels();if(vox)voxelIsland(vox,L);else{
  const g=ic.createLinearGradient(0,0,0,IH);g.addColorStop(0,'#7fd6ff');g.addColorStop(1,'#1d7fc4');ic.fillStyle=g;ic.fillRect(0,0,IW,IH);
  ic.strokeStyle='rgba(255,255,255,.35)';ic.lineWidth=3;for(let i=0;i<9;i++){ic.beginPath();const y=300+i*22;ic.moveTo(0,y);for(let x=0;x<=IW;x+=30)ic.lineTo(x,y+Math.sin(x/30+i)*4);ic.stroke()}
  for(let sum=0;sum<2*N-1;sum++)for(let i=0;i<N;i++){const j=sum-i;if(j<0||j>=N)continue;const[x,y]=tileXY(i,j),idx=i*N+j,top=y-BH;
@@ -900,6 +1043,7 @@ function drawIsland(){
   }else{const hv=hover&&hover[0]===i&&hover[1]===j;
    diamond(x,y-2,TW-6,TH-3,hv?'rgba(255,255,255,.5)':'rgba(255,255,255,.14)','rgba(255,255,255,.6)');
    if(hv){ic.font='bold 22px Arial';ic.textAlign='center';ic.fillStyle='#fff';ic.fillText('+',x,y+6)}}}
+ }
  drawPets();
  ic.font='bold 22px "Trebuchet MS",Arial';ic.textAlign='left';ic.fillStyle='#fff';ic.strokeStyle='rgba(0,0,0,.5)';ic.lineWidth=4;
  const t=`Land: ${L.name}  ${built}/25`;ic.strokeText(t,14,32);ic.fillText(t,14,32);

@@ -1,0 +1,44 @@
+"""Exercise the actual WebGL and fallback paths in desktop Chrome, offline."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+chrome = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+probe = """
+try {
+ const v=getVoxels();
+ if(Boolean(v)!==EXPECT_GL)throw Error('unexpected renderer');
+ if(v){
+  const target=document.createElement('canvas');target.width=target.height=80;
+  const ctx=target.getContext('2d');v.begin(80,80,1,0,0,1,.6,'#000');
+  v.box(0,0,0,24,24,15,'#ff0000');v.box(0,0,-6,72,72,6,'#00ff00');
+  v.finish(ctx,80,80);
+  const pixel=x=>ctx.getImageData(x,38,1,1).data;
+  if(pixel(40)[0]<140||pixel(65)[1]<140)throw Error('depth or geometry mismatch');
+ }
+ save.tiles=[2,3,4,5,6,...Array(20).fill(0)];startRound();
+ render();
+ for(const [type,y] of [['pointerdown',100],['pointermove',170]])
+  cv.dispatchEvent(new PointerEvent(type,{pointerType:'touch',clientX:100,clientY:y}));
+ playerControl();if(Math.abs(player.want-Math.PI/2)>.001)throw Error('swipe heading');
+ window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowLeft'}));playerControl();
+ if(Math.abs(player.want-Math.PI)>.001)throw Error('keyboard heading');
+ setPause(true);setPause(false);setupBoss();render();
+ G.boss.alive=false;startVictory();victoryUpdate(.5);render();
+ openIsland();drawIsland();document.title='probe passed';
+}catch(e){document.title='probe failed: '+e.message}
+"""
+with tempfile.TemporaryDirectory() as tmp:
+    page = Path(tmp, "probe.html")
+    for enabled in (True, False):
+        js = probe.replace("EXPECT_GL", str(enabled).lower())
+        page.write_text((root / "index.html").read_text().replace("</script>", js + "</script>"))
+        flags = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if enabled else ["--disable-webgl"]
+        result = subprocess.run([chrome, "--headless", "--no-first-run",
+                                 f"--user-data-dir={tmp}/profile", *flags, "--dump-dom", page.as_uri()],
+                                capture_output=True, text=True, timeout=60, check=True)
+        if "<title>probe passed</title>" not in result.stdout:
+            raise SystemExit(result.stdout.partition("<title>")[2].partition("</title>")[0] or result.stderr)
+        print("OK:", "WebGL depth + game flow" if enabled else "Canvas fallback")
