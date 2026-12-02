@@ -76,7 +76,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Bewust niet gedaan: geen echte Roblox-logo's, assets of geluiden (merk/copyright).
 
 ## WebGL
-- `landOf(8)` geeft Oerwoud in plaats van Gras 2. Het is een vervanging op dezelfde plek, geen extra item in `LANDS`: bestaande saves en de volgorde na Regenboog blijven compatibel.
+- Na Regenboog volgt `secondLap`: Oerwoud, Fabriek, Paddenstoelenbos (op de plekken van Gras 2, Strand 2, Woestijn 2). De landindices blijven gelijk, ook in bestaande saves en de galerij.
 - `propThemes` en `themedModel` geven de bouwtegels 2, 3, 5 en 6 per land een uiterlijk en naam. Eiland en arena delen de modellen; `themedSprite` tekent ze zonder WebGL. Tegelcodes, kosten en effecten veranderen niet.
 - `voxelHeadCenter` en `headScreen` plaatsen het kopblok en het gezicht iets naar voren langs de speelrichting. Dit is alleen visueel: gebruik de echte slangenpositie voor botsingen en besturing.
 - De WebGL-arena heeft een vaste horizontale draaiing van 6° (`arenaYaw`); besturing en overlays gebruiken dezelfde transformatie. `voxelBody` tekent tussen ketenpunten met gedeelde schuine uiteinden, zodat lijfblokken in bochten geen overlappende bovenvlakken krijgen.

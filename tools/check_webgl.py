@@ -53,12 +53,17 @@ try {
  setPause(true);setPause(false);setupBoss();render();
  G.boss.alive=false;startVictory();victoryUpdate(.5);render();
  openIsland();drawIsland();
- for(let i=1;i<=LANDS.length;i++){
+ for(let i=1;i<LANDS.length+secondLap.length;i++){
   save.land=i;buildTools();drawIsland();startRound();
   for(const p of [G.houses[0],G.trees[0],G.flowers[0]]){cam.x=p.x;cam.y=p.y;render()}
   if(i===4&&!$('tools').textContent.includes('Iglo'))throw Error('missing snow build choice');
-  if(i===8&&(G.land.name!=='Oerwoud'||!$('tools').textContent.includes('Lianenboom')||landOf(i+1).name!=='Strand 2'))
+  if(i===8&&(G.land.name!=='Oerwoud'||!$('tools').textContent.includes('Lianenboom')))
    throw Error('jungle progression or build choices');
+  if(i===9&&(G.land.name!=='Fabriek'||!$('tools').textContent.includes('Fruitkraan')||
+    !G.zones.some(z=>!z.pond&&z.k==='water')))
+   throw Error('factory progression, cooling water or build choices');
+  if(i===10&&(G.land.name!=='Paddenstoelenbos'||!$('tools').textContent.includes('Kabouterhuis')||landOf(i+1).name!=='Lava 2'))
+   throw Error('mushroom progression or build choices');
  }
  document.title='probe passed';
 }catch(e){document.title='probe failed: '+e.message}
