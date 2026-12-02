@@ -23,6 +23,11 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .sk.sel{border-color:#ffe14d;background:rgba(255,225,77,.25)}
 .sk canvas{width:80px;height:80px}
 #boostBtn{position:fixed;right:18px;bottom:22px;width:84px;height:84px;border-radius:50%;font-size:36px;padding:0;display:none;opacity:.85;z-index:5}
+#resStars{margin:6px 0 2px}
+.star{display:inline-block;margin:0 6px;text-align:center;font-size:14px;animation:pop .6s both}
+.star b{display:block;font-size:clamp(48px,10vw,80px);line-height:1.1}
+.star.off b{filter:grayscale(1);opacity:.3}
+@keyframes pop{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
 #muteBtn{position:fixed;left:10px;bottom:10px;width:56px;height:56px;border-radius:50%;font-size:26px;padding:0;z-index:10;background:rgba(0,0,0,.35);border-bottom:0}
 #ic{width:min(900px,100%);height:auto;border-radius:18px;touch-action:manipulation}
 </style>
@@ -42,6 +47,7 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 
 <div id="result" class="screen">
   <h2 id="resTitle"></h2>
+  <div id="resStars"></div>
   <p id="resText"></p>
   <div><button id="again" class="green">▶ Nog een ronde</button><button id="resIsland" class="blue">🏝 Bouw mijn eiland</button><button id="resMenu">Kies slang</button></div>
 </div>
@@ -226,7 +232,8 @@ function buildMenu(){
   drawHead(x,s,80,70,46,0);
   d.appendChild(cv);d.appendChild(document.createTextNode(s.n));
   d.onclick=()=>{save.skin=i;store();buildMenu()};box.appendChild(d)});
- $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
+ const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
+ $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  ⭐ Sterren: ${st}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
 }
 function showScreen(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=id==='none'?'block':'none'}
 
@@ -236,7 +243,7 @@ let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=window.innerWidth;H=window.innerHeight;cv.width=W*DPR;cv.height=H*DPR;c.setTransform(DPR,0,0,DPR,0,0)}
 window.addEventListener('resize',()=>{resize();if($('island').classList.contains('on'))drawIsland()});resize();
 
-let G={mode:'menu',w:2200,h:1800,t:0},snakes=[],orbs=[],parts=[],fruits=[],holes=[],player=null,cam={x:0,y:0,s:1};
+let G={mode:'menu',w:2200,h:1800,t:0},snakes=[],orbs=[],parts=[],fruits=[],holes=[],pops=[],run={best:0},player=null,cam={x:0,y:0,s:1};
 const bossLen=l=>l<3?[500,800,1000][l]:1000+(l-2)*300;
 const rad=s=>Math.min(20,8+.5*Math.sqrt(s.len))*(s.boss?1.3:1)*(s.big>0?2:1);
 const proj=(x,y)=>[(x-cam.x)*cam.s+W/2,(y-cam.y)*cam.s*TILT+H/2];
@@ -293,7 +300,7 @@ function emerge(h){
  s.a=h.a;s.want=h.a;for(const g of s.segs){g.x=h.x;g.y=h.y}updBB(s);s.invuln=3;snakes.push(s)}
 function startRound(){
  G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(save.land),small:false};
- snakes=[];orbs=[];parts=[];fruits=[];holes=[];ptr.swipe=null;
+ snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0};ptr.swipe=null;
  player=mkSnake(G.w/2,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
  for(let i=0;i<G.aiCount;i++)spawnAI();
  for(let i=0;i<G.orbCount;i++)addOrb();
@@ -303,7 +310,7 @@ function startRound(){
 function setupBoss(){
  const L=bossLen(save.boss),pl=Math.max(30,player.len);
  G={mode:'boss',w:3600,h:2800,time:120,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:pl,aiCount:5,orbCount:500,fruitCount:5,land:G.land,small:true,hits:0,bites:0,biteCd:0};
- snakes=[];orbs=[];parts=[];fruits=[];holes=[];ptr.swipe=null;
+ snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];ptr.swipe=null;
  player=mkSnake(500,G.h/2,pl,SK[save.skin],{base:150,turn:4.6});player.a=0;player.want=0;place(player,500,G.h/2);player.invuln=3;snakes.push(player);
  const bs={n:'Baas',h:SK[Math.floor(rnd(0,SK.length))].h,c:['#2a2233','#8a1230','#2a2233','#d4a017']};
  const boss=mkSnake(G.w*.7,G.h/2,L,bs,{boss:true,base:Math.min(140,110+5*save.boss),turn:1.7});place(boss,G.w*.7,G.h/2,true);boss.invuln=0;boss.ai=true;
@@ -315,10 +322,19 @@ function setupBoss(){
  for(let i=0;i<3;i++)addFruit();
  cam.x=player.x;cam.y=player.y;cam.s=.8;setMsg('EINDBAAS! Bijt in zijn lijf, niet in zijn kop!',4.5);SFX.boss();shake(16);buzz([100,60,200])}
 function setMsg(t,s){G.msg=t;G.msgT=s}
+function pop(x,y,t,col,size){pops.push({x,y,t:1.1,txt:t,col:col||'#fff',size:size||22})}
+const mult=()=>1+Math.min(4,Math.floor((G.combo||0)/10));
+function addCombo(n){const before=mult();G.combo=(G.combo||0)+n;G.comboT=1.3;run.best=Math.max(run.best,G.combo);
+ const m=mult();if(m>before){pop(player.x,player.y-40,`COMBO x${m}!`,'#ff9f1a',34);[0,1,2].forEach(i=>tone(600+m*120+i*120,.1,'square',.1,0,i*.05));shake(4)}}
 function finish(win,why){
- G.mode='result';win?SFX.win():SFX.lose();buzz(win?[60,40,60,40,200]:300);const gain=win?1000:200;save.blocks+=gain;if(win)save.boss++;store();
+ G.mode='result';win?SFX.win():SFX.lose();buzz(win?[60,40,60,40,200]:300);
+ const lvl=save.boss,used=120-G.time,got=[win,win&&used<=60,win&&G.hits===0],n=got.filter(Boolean).length;
+ if(!save.stars||typeof save.stars!=='object')save.stars={};save.stars[lvl]=Math.max(save.stars[lvl]||0,n);
+ const gain=(win?1000:200)+n*100;save.blocks+=gain;if(win)save.boss++;store();
  $('resTitle').textContent=win?'🏆 Je hebt de eindbaas verslagen!':'😵 '+(why||'De eindbaas was te sterk...');
- $('resText').textContent=`Je krijgt ${gain} blokjes! Totaal: ${save.blocks} 🧱. ${win?'Volgende baas':'Probeer opnieuw, baas'}: ${bossLen(save.boss)} bolletjes lang.`;
+ $('resStars').innerHTML=G.hits===undefined?'':['Baas verslagen','Binnen 60 seconden','Niet gebeten'].map((t,i)=>`<span class="star${got[i]?'':' off'}" style="animation-delay:${.3+i*.35}s"><b>⭐</b>${t}</span>`).join('');
+ if(win)got.forEach((g,i)=>{if(g)tone(880+i*220,.25,'triangle',.18,0,.3+i*.35+1.3)});
+ $('resText').textContent=`Je krijgt ${gain} blokjes${n?` (incl. ${n*100} sterren-bonus)`:''}! Totaal: ${save.blocks} 🧱. Grootste combo: ${run.best}. ${win?'Volgende baas':'Probeer opnieuw, baas'}: ${bossLen(save.boss)} bolletjes lang.`;
  showScreen('result');buildMenu()}
 
 /* ---------- invoer ---------- */
@@ -393,7 +409,7 @@ function eatSnake(l,w){
  const n=Math.max(3,Math.min(60,Math.floor(l.len/3)));
  for(let i=0;i<n;i++){const p=l.segs[Math.floor(i*l.segs.length/n)];addOrb(p.x+rnd(-8,8),p.y+rnd(-8,8),gain*.5/n+1)}
  boom(l.x,l.y,l.skin.c[0],24);
- if(w===player){SFX.nom();shake(5);buzz(40)}
+ if(w===player){SFX.nom();shake(5);buzz(40);addCombo(5);pop(l.x,l.y-30,'NOM!','#ffe14d',30)}
  if(l===player){SFX.hurt();shake(14);buzz(250)}
  if(l===player){G.lastLen=l.len;if(G.mode==='boss')finish(false,'De eindbaas of een andere slang heeft je opgegeten!');else{G.respawn=1.6;setMsg('Au! Je wordt zo opnieuw geboren...',1.6)}}
  return true}
@@ -411,7 +427,8 @@ function collisions(){
 
 /* ---------- update ---------- */
 function update(dt){
- G.t+=dt;if(G.msgT>0)G.msgT-=dt;if(G.shake>0)G.shake=Math.max(0,G.shake-30*dt);
+ G.t+=dt;if(G.msgT>0)G.msgT-=dt;if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=0}
+ for(let i=pops.length-1;i>=0;i--){pops[i].t-=dt;pops[i].y-=40*dt;if(pops[i].t<=0)pops.splice(i,1)}if(G.shake>0)G.shake=Math.max(0,G.shake-30*dt);
  const active=G.mode==='round'||G.mode==='intro'||G.mode==='boss';if(!active)return;
  if(player.alive)playerControl();
  for(const s of snakes){if(!s.alive)continue;if(s.invuln>0)s.invuln-=dt;if(s.fast>0)s.fast-=dt;if(s.big>0)s.big-=dt;if(s.star>0)s.star-=dt;
@@ -419,7 +436,7 @@ function update(dt){
  // bolletjes eten
  for(const s of snakes){if(!s.alive||s.boss)continue;const r=rad(s),pull=(r+60)*(r+60),eat=(r+12)*(r+12);
   for(let i=orbs.length-1;i>=0;i--){const o=orbs[i],dx=s.x-o.x,dy=s.y-o.y,d=dx*dx+dy*dy;
-   if(d<eat){s.len+=s.ai?o.v*.5:o.v;orbs[i]=orbs[orbs.length-1];orbs.pop();if(s===player){boom(o.x,o.y,o.c,3);SFX.plop()}}
+   if(d<eat){if(s===player){addCombo(1);s.len+=o.v*(1+(mult()-1)*.25);boom(o.x,o.y,o.c,3);SFX.plop(Math.min(12,G.combo/4))}else s.len+=o.v*.5;orbs[i]=orbs[orbs.length-1];orbs.pop()}
    else if(d<pull){const k=Math.min(1,330*dt/Math.sqrt(d));o.x+=dx*k;o.y+=dy*k}}}
  for(const s of snakes){if(!s.alive||s.boss)continue;const lim=(rad(s)+24)*(rad(s)+24);
   for(let i=fruits.length-1;i>=0;i--){const f=fruits[i],dx=f.x-s.x,dy=f.y-s.y;if(dx*dx+dy*dy<lim){applyFruit(s,f.k);fruits.splice(i,1);boom(f.x,f.y,'#ffe14d',14);if(s===player){setMsg(FR[f.k].t,1.6);f.k==='s'?SFX.star():SFX.power();buzz(30)}}}
@@ -487,11 +504,13 @@ function render(){
   if(a.star>0){c.globalAlpha=.45;c.fillStyle=`hsl(${(G.t*400)%360},100%,60%)`;circ(c,p[0],hy,R*1.5);c.globalAlpha=1}
   drawHead(c,{h:a.skin.h,c:cols},p[0],hy,R,Math.atan2(Math.sin(a.a)*TILT,Math.cos(a.a)));c.globalAlpha=1}
  for(const p of parts){const q=proj(p.x,p.y);c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;circ(c,q[0],q[1]-8,p.r*s+1)}c.globalAlpha=1;
+ for(const q of pops){const p=proj(q.x,q.y);c.globalAlpha=Math.min(1,q.t*2);txt(q.txt,p[0],p[1],q.size,q.col);c.globalAlpha=1}
  c.restore();hud()}
 function hud(){
  const p=player;
  txt(`Lengte: ${Math.floor(p.alive?p.len:0)}`,16,34,24,'#fff','left');
  txt(`🧱 ${save.blocks}`,W-16,34,24,'#ffe14d','right');
+ if(G.combo>=5)txt(`🔥 Combo ${G.combo}${mult()>1?'  x'+mult():''}`,W-16,64,22,mult()>1?'#ff9f1a':'#fff','right');
  let py=62;for(const[k,e]of[['fast','🍎'],['big','🍉'],['star','⭐']])if(p.alive&&p[k]>0){txt(`${e} ${Math.ceil(p[k])}s`,16,py,22,'#fff','left');py+=28}
  if(G.mode==='round'||G.mode==='intro'){txt(`Ronde: ${Math.max(0,Math.ceil(G.time))}s`,W/2,34,28,'#fff')}
  if(G.mode==='boss'){
