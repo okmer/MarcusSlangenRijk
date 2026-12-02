@@ -36,11 +36,11 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #tools{display:flex;flex-wrap:wrap;justify-content:center;margin:2px 0 6px}
 .tool{font-size:clamp(14px,2.4vw,20px);padding:6px 12px;margin:3px;background:#576574;border-bottom-color:#2f3640}
 .tool.on{background:#ffb020;border-bottom-color:#b86a00}
-#muteBtn{position:fixed;left:10px;bottom:10px;width:56px;height:56px;border-radius:50%;font-size:26px;padding:0;z-index:10;background:rgba(0,0,0,.35);border-bottom:0}
-#fullBtn{position:fixed;left:calc(82px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));width:54px;height:54px;padding:0;z-index:10;font-size:30px;background:#345065;border-radius:14px}
+.cornerBtn{--size:56px;position:fixed;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:var(--size);height:var(--size);margin:0;padding:0;border:0;border-radius:50%;font-size:26px;line-height:1;background:rgba(0,0,0,.35);z-index:10}
+#fullBtn{left:calc(26px + var(--size) + env(safe-area-inset-left,0px))}
 #fullHint{position:fixed;bottom:calc(82px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:21;max-width:90vw;width:max-content;background:#163343;color:white;border-radius:10px;padding:10px 16px;box-sizing:border-box;pointer-events:none}
 #ic{width:min(900px,100%);height:auto;border-radius:18px;touch-action:manipulation}
-#pauseBtn{position:fixed;left:10px;bottom:76px;width:56px;height:56px;border-radius:50%;font-size:24px;padding:0;display:none;z-index:5;background:rgba(0,0,0,.35);border-bottom:0}
+#pauseBtn{bottom:calc(26px + var(--size) + env(safe-area-inset-bottom,0px));display:none}
 #pause{background:rgba(8,24,40,.8);justify-content:center}
 #cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;width:min(1000px,100%);margin:8px 0}
 .card{background:rgba(255,255,255,.12);border-radius:16px;padding:8px;font-size:clamp(15px,2.3vw,19px);font-weight:bold;line-height:1.3}
@@ -81,14 +81,13 @@ body.blox .tool{background:#393b3d}
 body.blox .tool.on{background:#335fff}
 body.blox .infoBtn,body.blox #styleBtn{border-radius:12px}
 body.blox #styleBtn{background:#e2231a}
-body.blox #muteBtn,body.blox #pauseBtn{border-radius:14px;background:rgba(20,22,26,.6);box-shadow:none}
+body.blox .cornerBtn{border-radius:14px;background:rgba(20,22,26,.6);box-shadow:none}
 body.blox #boostBtn{border-radius:22px;background:#00b06f}
 body.blox #helpCard,body.blox .card{background:#232527;border-radius:12px}
 body.blox #ic{border-radius:10px}
 @media (pointer:coarse){
  #boostBtn{width:112px;height:112px;font-size:50px;right:24px;bottom:28px}
- #muteBtn{width:64px;height:64px}
- #pauseBtn{width:64px;height:64px;font-size:28px;bottom:86px}
+ .cornerBtn{--size:64px;font-size:28px}
  button{padding:14px 26px}
  .tool{padding:10px 16px}
 }
@@ -97,10 +96,10 @@ body.blox #ic{border-radius:10px}
 <body>
 <canvas id="game"></canvas>
 <button id="boostBtn">🚀</button>
-<button id="muteBtn">🔊</button>
-<button id="fullBtn" type="button" aria-label="Volledig scherm" aria-pressed="false" title="Volledig scherm">⛶</button>
+<button id="muteBtn" class="cornerBtn">🔊</button>
+<button id="fullBtn" class="cornerBtn" type="button" aria-label="Volledig scherm" aria-pressed="false" title="Volledig scherm">⛶</button>
 <div id="fullHint" role="status" hidden></div>
-<button id="pauseBtn">⏸</button>
+<button id="pauseBtn" class="cornerBtn">⏸</button>
 
 <div id="menu" class="screen on">
   <button id="styleBtn">🎨 Klassiek</button>
