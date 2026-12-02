@@ -43,6 +43,14 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;width:min(1000px,100%);margin:8px 0}
 .card{background:rgba(255,255,255,.12);border-radius:16px;padding:8px;font-size:clamp(15px,2.3vw,19px);font-weight:bold;line-height:1.3}
 .card canvas{width:100%;max-width:260px;display:block;margin:0 auto 4px;border-radius:12px}
+.infoBtn{position:absolute;top:10px;right:10px;width:54px;height:54px;border-radius:50%;padding:0;margin:0;font-size:28px;background:#2e86de;border-bottom-color:#1b4f8a;z-index:2}
+#helpBox{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:14px;box-sizing:border-box}
+#helpBox.on{display:flex}
+#helpCard{position:relative;background:#164a5e;color:#fff;border-radius:20px;padding:14px 24px;max-width:660px;max-height:90%;overflow:auto;text-align:left;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#helpCard h2{text-align:center}
+#helpCard p{margin:10px 0;line-height:1.4}
+#helpCard #howBtn{display:block;margin:10px auto 2px}
+#helpClose{position:absolute;top:8px;right:8px;width:46px;height:46px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#e74c3c;border-bottom-color:#922}
 @media (pointer:coarse){
  #boostBtn{width:112px;height:112px;font-size:50px;right:24px;bottom:28px}
  #muteBtn{width:64px;height:64px}
@@ -59,11 +67,11 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 <button id="pauseBtn">⏸</button>
 
 <div id="menu" class="screen on">
+  <button class="infoBtn" id="menuHelp">ℹ️</button>
   <h1>🐍 Marcus' Slangen Rijk 🐍</h1>
   <p id="info"></p>
-  <p>🔒 Win een eindbaas voor een gratis nieuwe slang, of koop er een met blokjes.<br>iPad: veeg met je vinger om de richting te kiezen, 🚀 = sneller (kost lengte). Computer: muis, pijltjes of WASD, spatie = sneller.<br>Eet bolletjes en kleinere slangen. De grootste slang wint!<br>🍎 sneller · 🍉 tijdelijk dubbel zo groot · ⭐ super snel en onoverwinnelijk · 🧲 magneet · 🛡️ schild (1 keer niet af)<br>✨ Gouden bolletje = +20! Elk land heeft eigen plekken: water, drijfzand, lava, ijs, kauwgom, turbo...</p>
   <div id="skins"></div>
-  <div><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button><button id="howBtn">❓ Uitleg</button></div>
+  <div><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button></div>
 </div>
 
 <div id="result" class="screen">
@@ -75,8 +83,8 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 </div>
 
 <div id="island" class="screen">
+  <button class="infoBtn" id="islHelp">ℹ️</button>
   <h2 id="islTitle"></h2>
-  <p id="islInfo"></p>
   <div id="tools"></div>
   <canvas id="ic" width="900" height="480"></canvas>
   <div><button id="islBack">⬅ Terug</button></div>
@@ -87,6 +95,8 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
   <p>Even rust! Je slang wacht op je.</p>
   <div><button id="resume" class="green">▶ Verder spelen</button><button id="quit">🏠 Stoppen</button></div>
 </div>
+
+<div id="helpBox"><div id="helpCard"><button id="helpClose">✖</button><h2>ℹ️ Uitleg</h2><div id="helpText"></div><button id="howBtn" class="blue">🖼 Uitleg met plaatjes</button></div></div>
 
 <div id="tut" class="screen">
   <h2>🐍 Zo speel je!</h2>
@@ -252,7 +262,9 @@ const SFX={
  click(){tone(700,.05,'sine',.1)},
  gold(){[1047,1319,1568,2093].forEach((f,i)=>tone(f,.16,'sine',.16,0,i*.05))},
  shield(on){on?tone(500,.3,'triangle',.2,1200):tone(1200,.3,'square',.12,250)},
- sizzle(){tone(180,.15,'sawtooth',.06,90)}
+ sizzle(){tone(180,.15,'sawtooth',.06,90)},
+ bigBoom(){tone(90,.9,'sawtooth',.3,30);tone(60,1.1,'square',.2,25,.05);tone(1400,.4,'triangle',.08,300)},
+ firework(){tone(rnd(500,800),.35,'triangle',.07,rnd(1200,1800));for(let i=0;i<6;i++)tone(rnd(1500,3200),.03,'square',.035,0,.32+i*.045)}
 };
 const BASS=[55,55,65.4,55,73.4,55,65.4,49],HAPPY=[523,659,784,659,587,698,880,698];
 function music(){
@@ -388,8 +400,8 @@ function pop(x,y,t,col,size){pops.push({x,y,t:1.1,txt:t,col:col||'#fff',size:siz
 const mult=()=>1+Math.min(4,Math.floor((G.combo||0)/10));
 function addCombo(n){const before=mult();G.combo=(G.combo||0)+n;G.comboT=1.3;run.best=Math.max(run.best,G.combo);
  const m=mult();if(m>before){pop(player.x,player.y-40,`COMBO x${m}!`,'#ff9f1a',34);[0,1,2].forEach(i=>tone(600+m*120+i*120,.1,'square',.1,0,i*.05));shake(4)}}
-function finish(win,why){
- G.mode='result';win?SFX.win():SFX.lose();buzz(win?[60,40,60,40,200]:300);
+function finish(win,why,quiet){
+ G.mode='result';if(!quiet){win?SFX.win():SFX.lose();buzz(win?[60,40,60,40,200]:300)}
  const lvl=save.boss,used=120-G.time,got=[win,win&&used<=60,win&&G.hits===0],n=got.filter(Boolean).length;
  if(!save.stars||typeof save.stars!=='object')save.stars={};save.stars[lvl]=Math.max(save.stars[lvl]||0,n);
  if(win&&G.boss)save.bossHeads=(save.bossHeads||[]).concat([G.boss.skin.h]);
@@ -497,9 +509,11 @@ function collisions(){
    if(a.len*(a.big>0?2:1)>b.len*(b.big>0?2:1))eatSnake(b,a);else eatSnake(a,b)}}}
 
 /* ---------- update ---------- */
+function stepParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l-=dt;if(p.l<=0){parts.splice(i,1);continue}if(p.dr){const k=Math.max(0,1-p.dr*dt);p.vx*=k;p.vy*=k}p.x+=p.vx*dt;p.y+=p.vy*dt}}
 function update(dt){
  G.t+=dt;if(G.msgT>0)G.msgT-=dt;if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=0}
  for(let i=pops.length-1;i>=0;i--){pops[i].t-=dt;pops[i].y-=40*dt;if(pops[i].t<=0)pops.splice(i,1)}if(G.shake>0)G.shake=Math.max(0,G.shake-30*dt);
+ if(G.mode==='victory'){victoryUpdate(dt);return}
  const active=G.mode==='round'||G.mode==='intro'||G.mode==='boss';if(!active)return;
  if(player.alive)playerControl();
  for(const s of snakes){if(!s.alive)continue;if(s.invuln>0)s.invuln-=dt;if(s.fast>0)s.fast-=dt;if(s.big>0)s.big-=dt;if(s.star>0)s.star-=dt;
@@ -526,7 +540,7 @@ function update(dt){
  snakes=snakes.filter(s=>s.alive);
  if(G.mode==='boss'){
   const b=G.boss;
-  if(!b.alive){finish(true);return}
+  if(!b.alive){startVictory();return}
   if(G.biteCd>0)G.biteCd-=dt;
   G.time-=dt;if(G.time<=0){finish(false,'De tijd is om!');return}
   if(player.alive&&player.len>=b.len&&!G.told){G.told=true;setMsg('Je bent groter! Pak hem!',3)}
@@ -539,11 +553,50 @@ function update(dt){
  if(aiN+holes.length<G.aiCount&&Math.random()<.04)addHole(G.small);
  for(let i=0;i<3&&orbs.length<G.orbCount;i++)addOrb();
  if(fruits.length<G.fruitCount&&Math.random()<.01)addFruit();
- for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l-=dt;if(p.l<=0){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt}
+ stepParts(dt);
  // camera
  const f=player.alive?player:{x:cam.x,y:cam.y,len:G.lastLen};
  cam.x+=(f.x-cam.x)*Math.min(1,6*dt);cam.y+=(f.y-cam.y)*Math.min(1,6*dt);
  const ts=clamp(1.05-f.len*.0007,.42,1);cam.s+=(ts-cam.s)*Math.min(1,1.5*dt)}
+
+/* ---------- overwinning ---------- */
+function burst(x,y,n,hue,v0,v1,life,size){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(v0,v1);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life*rnd(.7,1.1),m:life,r:rnd(size*.6,size),c:`hsl(${hue<0?rnd(0,360):hue+rnd(-20,20)},95%,62%)`,dr:2.2})}}
+function startVictory(){
+ const b=G.boss;G.mode='victory';G.vic=0;G.fw=0;G.msgT=0;G.skip=false;player.invuln=99;
+ G.dead={segs:b.segs.map(q=>({x:q.x,y:q.y})),skin:b.skin,cols:b.angry?['#5a0f1a','#e74c3c','#5a0f1a','#ff9f1a']:b.skin.c,r:rad(b),a:b.a,popped:0,boomed:false};
+ SFX.nom();shake(10)}
+function victoryUpdate(dt){
+ const v=G.vic+=dt,d=G.dead,n=d.segs.length;
+ for(const s of snakes){if(!s.alive)continue;if(s===player)playerControl();else if(s.ai)aiThink(s,dt);moveSnake(s,dt)}
+ const want=Math.min(n-1,Math.floor((n-1)*Math.min(1,v/1.3)));
+ while(d.popped<want){const q=d.segs[n-1-d.popped];burst(q.x,q.y,5,-1,80,260,.8,7);if(d.popped%2===0)SFX.plop(Math.min(14,d.popped/3));d.popped++}
+ if(v>=1.35&&!d.boomed){d.boomed=true;const h=d.segs[0];burst(h.x,h.y,160,-1,150,900,1.8,11);burst(h.x,h.y,50,48,50,400,1.4,8);
+  SFX.bigBoom();shake(26);buzz([80,40,200]);const q=proj(h.x,h.y);G.crown={x:q[0],y:q[1]-d.r*cam.s*2.2,k:d.r*cam.s*1.3}}
+ if(v>=1.9&&!G.cheer){G.cheer=true;SFX.star();setTimeout(()=>SFX.win(),300)}
+ if(v>1.7){G.fw-=dt;if(G.fw<=0){G.fw=rnd(.22,.4);const x=cam.x+rnd(-.42,.42)*W/cam.s,y=cam.y+rnd(-.42,.1)*H/(cam.s*TILT);burst(x,y,45,rnd(0,360),120,420,1.1,7);SFX.firework()}}
+ const f=v<2.2?d.segs[0]:player;cam.x+=(f.x-cam.x)*Math.min(1,3*dt);cam.y+=(f.y-cam.y)*Math.min(1,3*dt);
+ stepParts(dt);
+ if(v>=5.5||(G.skip&&v>3)){parts=[];finish(true,null,true)}}
+function drawDead(s){
+ const d=G.dead,n=d.segs.length,rr=d.r*s;
+ for(let i=n-1-d.popped;i>=1;i--)drawSeg(d,i,rr,d.cols[Math.floor(i/3)%d.cols.length]);
+ if(!d.boomed){const p=proj(d.segs[0].x,d.segs[0].y),R=rr*1.3,hy=p[1]-rr*.8,w=Math.sin(G.vic*40)*3;
+  drawHead(c,{h:d.skin.h,c:d.cols},p[0]+w,hy,R,Math.atan2(Math.sin(d.a)*TILT,Math.cos(d.a)));drawCrown(p[0]+w,hy-R*.9,R)}}
+function drawVictory(){
+ const v=G.vic;if(!G.crown)return;const t=v-1.35,cr=G.crown,ez=x=>1-Math.pow(1-clamp(x,0,1),3);
+ const big=Math.min(W,H)*.2,tx=W/2,ty=H*.4;let x,y,k,rot;
+ if(t<.45){const e=ez(t/.45);x=cr.x;y=cr.y-e*90;k=cr.k*(1+e*.5);rot=e*TAU}
+ else{const e=ez((t-.45)/1);const sx=cr.x,sy=cr.y-90;x=sx+(tx-sx)*e;y=sy+(ty-sy)*e-Math.sin(e*Math.PI)*120;k=cr.k*1.5+(big-cr.k*1.5)*e;rot=Math.sin(e*Math.PI)*.6}
+ if(t>.6){const a=clamp((t-.6)*1.5,0,.45);c.fillStyle=`rgba(10,20,40,${a})`;c.fillRect(0,0,W,H)}
+ if(t>1.2){c.save();c.translate(x,y-k*.4);c.rotate(v*.6);c.globalAlpha=clamp((t-1.2)*2,0,.35);c.fillStyle='#ffe14d';
+  for(let i=0;i<12;i++){c.rotate(TAU/12);c.beginPath();c.moveTo(0,0);c.lineTo(-k*.25,-k*3.2);c.lineTo(k*.25,-k*3.2);c.closePath();c.fill()}c.restore();c.globalAlpha=1}
+ if(t>.45&&t<1.5&&Math.random()<.8)parts.push({x:cam.x+(x-W/2)/cam.s+rnd(-10,10),y:cam.y+(y-H/2)/(cam.s*TILT)+rnd(-10,10)+8,vx:rnd(-30,30),vy:rnd(-30,30),l:.6,m:.6,r:rnd(3,6),c:'#ffe14d'});
+ c.save();c.translate(x,y+(t>1.5?Math.sin(v*3)*6:0));c.rotate(rot);drawCrown(0,k*.45,k,true);c.restore();
+ if(t>.9){const e=clamp((t-.9)/.35,0,1),sc=e<1?e*1.25:1+.04*Math.sin(v*6);c.save();c.translate(W/2,H*.68);c.scale(sc,sc);
+  txt('🏆 GEWONNEN! 🏆',0,0,clamp(W/12,30,84),'#ffe14d');txt('Jij bent nu de koning!',0,clamp(W/14,30,64),clamp(W/26,18,36),'#fff');c.restore()}
+ if(v>3.2)txt('tik om verder te gaan',W/2,H-24,18,'rgba(255,255,255,.7)')}
+addEventListener('pointerdown',()=>{if(G.mode==='victory'&&G.vic>3)G.skip=true});
+addEventListener('keydown',e=>{if(G.mode==='victory'&&G.vic>3&&(e.code==='Space'||e.code==='Enter'))G.skip=true});
 
 /* ---------- tekenen ---------- */
 function txt(s,x,y,size,col,al){c.font=`bold ${size}px "Trebuchet MS",Arial,sans-serif`;c.textAlign=al||'center';c.lineWidth=size/5;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(s,x,y);c.fillStyle=col||'#fff';c.fillText(s,x,y)}
@@ -561,6 +614,9 @@ function drawZone(z,T,s){const p=proj(z.x,z.y),rx=z.r*s,ry=z.r*s*TILT,[a,b]=ZC[z
  else if(z.k==='ijs'){ell(c,p[0],p[1],rx*.85,ry*.85,b);ln(c,p[0]-rx*.5,p[1]-ry*.2,p[0]-rx*.1,p[1]-ry*.5,4*s,'#fff');ln(c,p[0]+rx*.1,p[1]+ry*.3,p[0]+rx*.45,p[1],4*s,'#fff')}
  else if(z.k==='gom'){for(let i=0;i<5;i++){const ang=i*1.3+z.x,k=.5+.5*Math.sin(T*2+i);dot(c,p[0]+Math.cos(ang)*rx*.5,p[1]+Math.sin(ang)*ry*.5,(6+8*k)*s,b)}}
  else if(z.k==='turbo'){for(let i=0;i<6;i++){c.globalAlpha=.85;ell(c,p[0],p[1],rx*(1-i/7),ry*(1-i/7),`hsl(${(i*55+T*200)%360},90%,60%)`)}c.globalAlpha=1;txt('⚡',p[0],p[1]+8*s,Math.max(16,34*s),'#fff')}}
+function drawCrown(x,y,k,gems){c.fillStyle='#ffd700';c.beginPath();c.moveTo(x-k*.8,y);c.lineTo(x-k*.8,y-k*.7);c.lineTo(x-k*.4,y-k*.35);c.lineTo(x,y-k*.9);c.lineTo(x+k*.4,y-k*.35);c.lineTo(x+k*.8,y-k*.7);c.lineTo(x+k*.8,y);c.closePath();c.fill();
+ if(gems){c.fillStyle='#e6a800';c.fillRect(x-k*.8,y-k*.16,k*1.6,k*.16);dot(c,x,y-k*.3,k*.11,'#e8203a');dot(c,x-k*.45,y-k*.22,k*.08,'#2e86de');dot(c,x+k*.45,y-k*.22,k*.08,'#2ecc71');
+  for(const[px,py]of[[-.8,-.7],[0,-.9],[.8,-.7]])dot(c,x+px*k,y+py*k,k*.08,'#fff3a0');c.fillStyle='rgba(255,255,255,.45)';c.fillRect(x-k*.7,y-k*.6,k*.12,k*.4)}}
 function render(){
  const L=G.land||landOf(save.land),s=cam.s;
  c.fillStyle=L.out;c.fillRect(0,0,W,H);
@@ -587,6 +643,7 @@ function render(){
   ell(c,p[0],p[1],34*k,34*k*TILT,'#5a3a1a');ell(c,p[0],p[1],27*k,27*k*TILT,'#100703');
   c.strokeStyle=`rgba(255,60,60,${.4+.5*pulse})`;c.lineWidth=4*k;c.beginPath();c.ellipse(p[0],p[1],38*k,38*k*TILT,0,0,TAU);c.stroke();
   txt('⚠️ '+Math.ceil(h.t),p[0],p[1]-44*k,Math.max(16,22*k),'#ffe14d')}
+ if(G.mode==='victory')drawDead(s);
  // slangen
  const list=snakes.filter(a=>a.alive).sort((a,b)=>a.y-b.y);
  const ANGRY=['#5a0f1a','#e74c3c','#5a0f1a','#ff9f1a'];
@@ -596,7 +653,7 @@ function render(){
   if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
   ell(c,p[0]+rr*.2,p[1]+rr*.1,rr*1.2,rr*.65,'rgba(0,0,0,.25)');
   const R=rr*1.3,hy=p[1]-rr*.7-rr*.1;
-  if(a.boss){const k=R;c.fillStyle='#ffd700';c.beginPath();c.moveTo(p[0]-k*.8,hy-R*.9);c.lineTo(p[0]-k*.8,hy-R*1.6);c.lineTo(p[0]-k*.4,hy-R*1.25);c.lineTo(p[0],hy-R*1.8);c.lineTo(p[0]+k*.4,hy-R*1.25);c.lineTo(p[0]+k*.8,hy-R*1.6);c.lineTo(p[0]+k*.8,hy-R*.9);c.closePath();c.fill()}
+  if(a.boss)drawCrown(p[0],hy-R*.9,R)
   if(a.angry){c.globalAlpha=.3+.2*Math.sin(G.t*12);c.fillStyle='#ff2020';circ(c,p[0],hy,R*1.7);c.globalAlpha=1}
   if(a.star>0){c.globalAlpha=.45;c.fillStyle=`hsl(${(G.t*400)%360},100%,60%)`;circ(c,p[0],hy,R*1.5);c.globalAlpha=1}
   if(a.shield){c.globalAlpha=.18;c.fillStyle='#7cd3ff';circ(c,p[0],hy,R*1.7);c.globalAlpha=.85;c.strokeStyle='#bfeaff';c.lineWidth=3;c.beginPath();c.arc(p[0],hy,R*1.7,0,TAU);c.stroke();c.globalAlpha=1}
@@ -604,7 +661,7 @@ function render(){
   drawHead(c,{h:a.skin.h,c:cols},p[0],hy,R,Math.atan2(Math.sin(a.a)*TILT,Math.cos(a.a)));c.globalAlpha=1}
  for(const p of parts){const q=proj(p.x,p.y);c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;circ(c,q[0],q[1]-8,p.r*s+1)}c.globalAlpha=1;
  for(const q of pops){const p=proj(q.x,q.y);c.globalAlpha=Math.min(1,q.t*2);txt(q.txt,p[0],p[1],q.size,q.col);c.globalAlpha=1}
- c.restore();hud()}
+ c.restore();hud();if(G.mode==='victory')drawVictory()}
 function hud(){
  const p=player;
  txt(`Lengte: ${Math.floor(p.alive?p.len:0)}`,16,34,24,'#fff','left');
@@ -702,8 +759,7 @@ function drawIsland(){
  else for(let k=0;k<Math.min(save.done,20);k++){const q=landOf(k);ic.fillStyle=q.top;ic.fillRect(14+k*26,IH-34,22,22);ic.strokeStyle='#fff';ic.lineWidth=2;ic.strokeRect(14+k*26,IH-34,22,22)}
  if(save.done){ic.textAlign='left';ic.font='bold 16px Arial';ic.fillStyle='#fff';ic.fillText(`Klaar: ${save.done} landje${save.done>1?'s':''}`,14,IH-(past.length?78:42))}
  if(islMsgT>0){ic.textAlign='center';ic.font='bold 34px "Trebuchet MS",Arial';ic.strokeStyle='rgba(0,0,0,.6)';ic.lineWidth=7;ic.strokeText(islMsg,IW/2,IH/2-40);ic.fillStyle='#ffe14d';ic.fillText(islMsg,IW/2,IH/2-40)}
- $('islTitle').textContent='🏝 Mijn eiland: '+L.name;
- $('islInfo').textContent='Kies wat je bouwt en tik op een leeg stukje (100 🧱). Tik op een gebouwd stukje om het gratis te veranderen. Tik op een slang om hallo te zeggen!'}
+ $('islTitle').textContent='🏝 Mijn eiland: '+L.name;}
 function islandPos(e){const r=$('ic').getBoundingClientRect();return [(e.clientX-r.left)*IW/r.width,(e.clientY-r.top)*IH/r.height]}
 function tileAt(mx,my){const a=(mx-OX)/(TW/2),b=(my-OY+BH)/(TH/2),i=Math.round((a+b)/2),j=Math.round((b-a)/2);return i>=0&&j>=0&&i<N&&j<N?[i,j]:null}
 $('ic').addEventListener('pointermove',e=>{hover=tileAt(...islandPos(e))});
@@ -721,7 +777,7 @@ function openIsland(){showScreen('island');makePets();buildTools();islLast=perfo
 
 /* ---------- pauze ---------- */
 let paused=false;
-const playing=()=>G.mode==='round'||G.mode==='intro'||G.mode==='boss';
+const playing=()=>G.mode==='round'||G.mode==='intro'||G.mode==='boss'||G.mode==='victory';
 function setPause(on){
  if(on&&(!playing()||paused))return;paused=on;
  for(const k in keys)keys[k]=false;btnBoost=false;ptr.down=false;ptr.sx=null;
@@ -768,7 +824,23 @@ const muteBtn=$('muteBtn'),setMute=()=>{muteBtn.textContent=save.mute?'🔇':'�
 muteBtn.onclick=e=>{save.mute=!save.mute;store();setMute();audioInit();SFX.click()};
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioInit,{passive:true});
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
-$('play').onclick=play;$('howBtn').onclick=()=>openTut();
+$('play').onclick=play;
+const HELP={
+ menu:`<p>🐍 Eet bolletjes en kleinere slangen. De grootste slang wint!</p>
+<p>👆 iPad: veeg met je vinger om te sturen. 🚀 = sneller (kost lengte). ⏸ = pauze.<br>💻 Computer: muis, pijltjes of WASD. Spatie = sneller, P = pauze.</p>
+<p>🍎 sneller · 🍉 dubbel zo groot · ⭐ super snel en onoverwinnelijk · 🧲 magneet · 🛡️ schild (1 keer niet af)<br>✨ Gouden bolletje = +20!</p>
+<p>🌋 Elk land heeft eigen plekken: water, drijfzand, lava, ijs, kauwgom, turbo...</p>
+<p>👑 Na 60 seconden komt de eindbaas. Bijt in zijn lijf, niet in zijn kop! Winnen = 1000 🧱, verliezen = 200 🧱. Sterren geven extra blokjes.</p>
+<p>🔒 Win een eindbaas voor een gratis nieuwe slang, of koop er een met blokjes.</p>`,
+ island:`<p>🧱 Kies wat je bouwt en tik op een leeg stukje (100 blokjes).</p>
+<p>🔄 Tik op een gebouwd stukje om het gratis te veranderen.</p>
+<p>🐍 Tik op een slang om hallo te zeggen! Verslagen eindbazen komen op je eiland wonen.</p>
+<p>🏝 Is het land vol (25 stukjes)? Dan krijg je een nieuw land.</p>`};
+function openHelp(k){$('helpText').innerHTML=HELP[k];$('howBtn').style.display=k==='menu'?'':'none';$('helpBox').classList.add('on')}
+const closeHelp=()=>$('helpBox').classList.remove('on');
+$('menuHelp').onclick=()=>openHelp('menu');$('islHelp').onclick=()=>openHelp('island');$('helpClose').onclick=closeHelp;
+$('helpBox').onclick=e=>{if(e.target.id==='helpBox')closeHelp()};
+$('howBtn').onclick=()=>{closeHelp();openTut()};
 $('tutGo').onclick=()=>{save.tut=true;store();if(tutThen)tutThen();else{buildMenu();showScreen('menu')}};
 $('pauseBtn').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('quit').onclick=quitGame;$('again').onclick=startRound;
 $('toIsland').onclick=openIsland;$('resIsland').onclick=openIsland;
@@ -778,7 +850,7 @@ buildMenu();
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
- if(!paused&&playing()){update(dt);if(G.mode==='round'||G.mode==='intro'||G.mode==='boss')render();music()}
+ if(!paused&&playing()){update(dt);if(playing())render();music()}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script>
