@@ -587,7 +587,7 @@ function startRound(){
 function setupBoss(){
  closeFieldMath();
  const L=bossLen(save.boss),pl=Math.max(30,player.len);
- G={mode:'boss',w:3600,h:2800,time:120,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:pl,aiCount:5,orbCount:500,fruitCount:5,land:G.land,small:true,hits:0,bites:0,biteCd:0};
+ G={mode:'boss',w:3600,h:2800,time:120,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:pl,aiCount:5,orbCount:500,fruitCount:5,land:G.land,small:true,hits:0,bites:0};
  snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];ptr.swipe=null;makeField(9,[[500,G.h/2,350],[G.w*.7,G.h/2,620]]);
  player=mkSnake(500,G.h/2,pl,SK[save.skin],{base:150,turn:4.6});player.a=0;player.want=0;place(player,500,G.h/2);player.invuln=3;snakes.push(player);
  const bs={n:'Baas',h:SK[Math.floor(rnd(0,SK.length))].h,c:['#2a2233','#8a1230','#2a2233','#d4a017']};
@@ -711,15 +711,25 @@ function hurtPlayer(headBite=false){
  else setMsg('Au! De baas beet je!',1.5)}
 function bossBite(hit,lim){
  const b=G.boss,reach=rad(player),q=b.segs[hit];
+ const step=rad(b)*.5,last=G.lastBite,d=last?Math.hypot(player.x-last.x,player.y-last.y):Infinity;
+ if(d<step/3)return;
+ let power=1;
+ for(let i=4;i<=16&&i<player.segs.length;i+=4){
+  const p=player.segs[i];
+  for(let j=Math.max(8,hit-32);j<Math.min(b.segs.length,hit+33);j++){
+   const s=b.segs[j];if((s.x-p.x)**2+(s.y-p.y)**2<lim){power+=.5;break}}}
+ if(d*power<step)return;
+ G.lastBite={x:player.x,y:player.y};
  // Begrens ook een opeengepakt lijf: één bek kan geen hele bocht tegelijk opeten.
  const max=Math.max(1,Math.ceil(2*reach/(rad(b)*.5)));
  let end=hit+1;
  while(end<b.segs.length&&end-hit<max){const p=b.segs[end];if((p.x-player.x)**2+(p.y-player.y)**2>=lim)break;end++}
  const bitten=b.segs.splice(hit,end-hit),cut=bitten.length;updBB(b);
- G.biteCd=.8;G.bites++;
+ G.bites++;
  for(const p of bitten)addOrb(p.x+rnd(-6,6),p.y+rnd(-6,6),.8);
- b.len-=cut;boom(q.x,q.y,'#ffe14d',26);SFX.nom();shake(8);buzz(60);
- setMsg(`HAP! Baas −${cut}`,1);
+ b.len-=cut;
+ if(G.t>=(G.biteFxAt||0)){G.biteFxAt=G.t+.18;boom(q.x,q.y,'#ffe14d',12);SFX.nom();shake(4);buzz(25)}
+ setMsg(power>1?'DOORHAPPEN!':`HAP! Baas −${cut}`,1);
  bossCheck(b,false)}
 function bossCheck(b,environment=true){
  if(environment&&b.len<=b.maxHp*.06){if(player.alive)eatSnake(b,player);return}
@@ -729,7 +739,8 @@ function bossClash(){
  const rp=rad(p)*.85,rb=rad(b)*.85,lim=(rp+rb)*(rp+rb);
  let hit=-1;for(let i=0;i<b.segs.length;i++){const q=b.segs[i],dx=q.x-p.x,dy=q.y-p.y;if(dx*dx+dy*dy<lim){hit=i;break}}
  const bigger=combatLength(p)>combatLength(b);
- if(hit>=0){if(bigger)eatSnake(b,p);else if(hit>=8){if(G.biteCd<=0)bossBite(hit,lim)}else hurtPlayer(hit===0&&combatLength(b)>combatLength(p));return}
+ if(hit>=0){if(bigger)eatSnake(b,p);else if(hit>=8)bossBite(hit,lim);else hurtPlayer(hit===0&&combatLength(b)>combatLength(p));return}
+ if(G.lastBite&&Math.hypot(p.x-G.lastBite.x,p.y-G.lastBite.y)>=rad(b)*.5)G.lastBite=null;
  if(bigger)return;
  for(let i=3;i<p.segs.length;i+=2){const q=p.segs[i],dx=q.x-b.x,dy=q.y-b.y;if(dx*dx+dy*dy<lim){hurtPlayer();return}}}
 
@@ -802,7 +813,6 @@ function update(dt){
  if(G.mode==='boss'){
   const b=G.boss;
   if(!b.alive){startVictory();return}
-  if(G.biteCd>0)G.biteCd-=dt;
   G.time-=dt;if(G.time<=0){finish(false,'De tijd is om!');return}
   fieldMathStep();
   if(player.alive&&combatLength(player)>combatLength(b)&&!G.told){G.told=true;setMsg('Je bent groter! Pak hem!',3)}
@@ -1491,7 +1501,7 @@ const HELP={
 <p>👆 iPad: veeg met je vinger om te sturen. 🚀 = sneller (kost lengte). ⏸ = pauze.<br>💻 Computer: muis, pijltjes of WASD. Spatie = sneller, P = pauze.</p>
 <p>🍎 sneller · 🍉 dubbel zo groot · ⭐ super snel en onoverwinnelijk · 🧲 magneet · 🛡️ schild (1 keer niet af)<br>✨ Gouden bolletje = +20!</p>
 <p>🌋 Elk land heeft eigen plekken: water, drijfzand, lava, ijs, kauwgom, turbo...</p>
-<p>👑 Na 60 seconden komt de eindbaas. Zwem met je kop door zijn lijf: je blijft vanzelf happen zolang je lijfstukjes raakt. Pas op voor zijn kop! Winnen = 1000 🧱, verliezen = 200 🧱.</p>
+<p>👑 Na 60 seconden komt de eindbaas. Zwem met je kop langs zijn lijf om te blijven happen. Hoe meer van jouw lijf daar ook overheen ligt, hoe sneller je hapt! Pas op voor zijn kop. Winnen = 1000 🧱, verliezen = 200 🧱.</p>
 <p>🔒 Win een eindbaas voor een gratis nieuwe slang, of koop er een met blokjes.</p>`,
  island:`<p>🧱 Kies wat je bouwt en tik op een leeg stukje (100 blokjes).</p>
 <p>🔄 Tik op een gebouwd stukje om het gratis te veranderen.</p>

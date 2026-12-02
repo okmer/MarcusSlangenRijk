@@ -8,8 +8,10 @@ startRound();setupBoss();
  assert(b.len===499&&b.segs.length===499&&b.segs.includes(untouched),'alleen het geraakte aaneengesloten deel');
  assert(orbs.length===1&&Math.hypot(orbs[0].x-100,orbs[0].y-100)<10,'buit op de bijtplek');
  bossClash();assert(b.len===499,'niet elke frame een hap');
- G.biteCd=0;bossClash();assert(b.len===498&&G.bites===2,'volgende hap zonder loskomen');
- player.y=400;bossClash();player.y=100;G.biteCd=0;
+ player.x+=5;bossClash();assert(b.len===499,'alleen de kop: vijf eenheden is nog geen heel segment');
+ for(let i=4;i<=16;i+=4)player.segs[i]={x:100+i,y:100};
+ bossClash();assert(b.len===498&&G.bites===2,'overlap maakt volgende hap al mogelijk zonder timer');
+ player.y=400;bossClash();player.y=100;
  b.len=351;b.segs.length=351;for(let i=8;i<100;i++)b.segs[i]={x:100,y:100};
  bossClash();assert(b.len<350&&b.len>=348&&b.angry,'kleine bek bijt geen hele opgerolde baas weg; boze fase blijft');
 }

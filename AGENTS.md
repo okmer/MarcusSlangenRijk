@@ -29,7 +29,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 ## Geschiedenis (commits)
 - De baas snijdt de route af en jaagt ook langs de rand. Direct kopcontact met een langere baas is fataal zonder bescherming; contact met nek of lijf houdt de gewone bijtschade.
 - De rekenbol is vervangen door de rekenplus: vijf zwevende turquoise blokjes, met dezelfde plusvorm in WebGL, de Canvas-terugval en op het somkaartje. De beloning blijft +20%.
-- Een kleinere slang bijt alleen aaneengesloten, geraakte baasdelen weg (begrensd door de bekbreedte). Bij aanhoudend kop-lijfcontact volgt elke 0,8 seconde een hap. De bolletjes vallen bij de beet, niet aan de staart.
+- Een kleinere slang bijt alleen geraakte baasdelen weg. Happen volgt de afgelegde afstand vanaf de vorige beet, niet een timer. Overlap van de eerste 16 eigen lijfstukjes rond de bijtplek verkort de benodigde afstand tot een derde. De kop moet steeds raak zijn; stilstaan levert geen nieuwe hap op.
 - De veldsom toont naast de beloning een inline SVG van de opgepakte rekenbol of de geopende schatkist. Het plaatje vangt geen stuurinvoer af.
 - Rekenen staat standaard uit. `save.mathGroup` onthoudt groep 4, 5 of 6; op het resultaatscherm geeft één optionele goede som 100 extra blokjes. De gewone beloning is dan al opgeslagen.
 - In rekenmodus wisselt vanaf seconde 4 elke 7 seconden de vondst in de buurt van de speler: vijf vraagtekenbollen (+20% van je echte lengte bij goed antwoorden) en drie schatkisten (+100 blokjes) per verzamelronde. Bij de baas verschijnt elke 8 seconden alleen een bol. Er staat nooit meer dan één som open; de kaart verdwijnt na 12 speelseconden zonder pauze of straf. De eindbaassom op het resultaatscherm heeft geen tijdslimiet.
