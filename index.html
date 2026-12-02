@@ -22,6 +22,11 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .sk{background:rgba(255,255,255,.12);border:3px solid transparent;border-radius:14px;padding:4px;cursor:pointer;font-size:13px}
 .sk.sel{border-color:#ffe14d;background:rgba(255,225,77,.25)}
 .sk canvas{width:80px;height:80px}
+.sk.lock canvas{filter:grayscale(1) brightness(.6)}
+.sk.lock{background:rgba(0,0,0,.25)}
+.sk.buy{border-color:#2ecc71;background:rgba(46,204,113,.3)}
+.sk small{display:block;font-weight:bold;color:#ffe14d}
+#resSkin{display:none;width:110px;height:110px}
 #boostBtn{position:fixed;right:18px;bottom:22px;width:84px;height:84px;border-radius:50%;font-size:36px;padding:0;display:none;opacity:.85;z-index:5}
 #resStars{margin:6px 0 2px}
 .star{display:inline-block;margin:0 6px;text-align:center;font-size:14px;animation:pop .6s both}
@@ -40,7 +45,7 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 <div id="menu" class="screen on">
   <h1>🐍 Marcus' Slangen Rijk 🐍</h1>
   <p id="info"></p>
-  <p>iPad: veeg met je vinger om de richting te kiezen, 🚀 = sneller (kost lengte). Computer: muis, pijltjes of WASD, spatie = sneller.<br>Eet bolletjes en kleinere slangen. De grootste slang wint!<br>🍎 sneller · 🍉 tijdelijk dubbel zo groot · ⭐ super snel en onoverwinnelijk</p>
+  <p>🔒 Win een eindbaas voor een gratis nieuwe slang, of koop er een met blokjes.<br>iPad: veeg met je vinger om de richting te kiezen, 🚀 = sneller (kost lengte). Computer: muis, pijltjes of WASD, spatie = sneller.<br>Eet bolletjes en kleinere slangen. De grootste slang wint!<br>🍎 sneller · 🍉 tijdelijk dubbel zo groot · ⭐ super snel en onoverwinnelijk</p>
   <div id="skins"></div>
   <div><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button></div>
 </div>
@@ -49,6 +54,7 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
   <h2 id="resTitle"></h2>
   <div id="resStars"></div>
   <p id="resText"></p>
+  <p id="resGift"></p><canvas id="resSkin" width="220" height="220"></canvas>
   <div><button id="again" class="green">▶ Nog een ronde</button><button id="resIsland" class="blue">🏝 Bouw mijn eiland</button><button id="resMenu">Kies slang</button></div>
 </div>
 
@@ -187,6 +193,11 @@ const SK=[
  {n:'Creeper',h:'creeper',c:['#3a9d3a','#1e6b1e']},{n:'Vampier',h:'vampier',c:['#dfe4ea','#c0392b']},
  {n:'Pet-held',h:'pet',c:['#e52521','#2d62d1']},{n:'Ninja',h:'ninja',c:['#2b2b35','#e11d48']}
 ];
+const PRICE=[0,0,0,300,0,300,300,900,600,300,300,900,300,0,600,900,600,600,600,900,600,900];
+if(!Array.isArray(save.unlocked))save.unlocked=[...new Set([0,1,2,4,13,save.skin])];
+const isOpen=i=>save.unlocked.includes(i);
+function unlockRandom(){const l=SK.map((_,i)=>i).filter(i=>!isOpen(i));if(!l.length)return -1;const i=l[Math.floor(rnd(0,l.length))];save.unlocked.push(i);return i}
+function drawSkinCard(x,s){x.clearRect(0,0,160,160);[[118,134],[84,150]].forEach(([px,py],k)=>{x.fillStyle=s.c[(k+1)%s.c.length];circ(x,px,py,22)});drawHead(x,s,80,70,46,0)}
 function drawHead(c,sk,x,y,R,a){const col=sk.c[0],c2=sk.c[1]||sk.c[0];c.save();c.lineCap='round';HEADS[sk.h](c,x,y,R,a,col,c2);c.restore()}
 
 /* ---------- geluid & trillen ---------- */
@@ -224,14 +235,21 @@ function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
 function shake(a){G.shake=Math.max(G.shake||0,a)}
 
 /* ---------- menu ---------- */
+let buying=-1,needI=-1;
 function buildMenu(){
  const box=$('skins');box.innerHTML='';
- SK.forEach((s,i)=>{const d=document.createElement('div');d.className='sk'+(i===save.skin?' sel':'');
-  const cv=document.createElement('canvas');cv.width=cv.height=160;const x=cv.getContext('2d');
-  [[118,134],[84,150]].forEach(([px,py],k)=>{x.fillStyle=s.c[(k+1)%s.c.length];circ(x,px,py,22)});
-  drawHead(x,s,80,70,46,0);
+ SK.forEach((s,i)=>{const open=isOpen(i),d=document.createElement('div');
+  d.className='sk'+(i===save.skin?' sel':'')+(open?'':' lock')+(i===buying?' buy':'');
+  const cv=document.createElement('canvas');cv.width=cv.height=160;drawSkinCard(cv.getContext('2d'),s);
   d.appendChild(cv);d.appendChild(document.createTextNode(s.n));
-  d.onclick=()=>{save.skin=i;store();buildMenu()};box.appendChild(d)});
+  if(!open){const sm=document.createElement('small');sm.textContent=i===buying?`Kopen? ${PRICE[i]} 🧱`:i===needI?`Nog ${PRICE[i]-save.blocks} 🧱 nodig`:`🔒 ${PRICE[i]} 🧱`;d.appendChild(sm)}
+  d.onclick=()=>{
+   if(open){save.skin=i;buying=needI=-1}
+   else if(i===buying){save.blocks-=PRICE[i];save.unlocked.push(i);save.skin=i;buying=-1;SFX.star()}
+   else if(save.blocks>=PRICE[i]){buying=i;needI=-1}
+   else{needI=i;buying=-1;SFX.hurt()}
+   store();buildMenu()};
+  box.appendChild(d)});
  const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
  $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  ⭐ Sterren: ${st}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
 }
@@ -330,7 +348,9 @@ function finish(win,why){
  G.mode='result';win?SFX.win():SFX.lose();buzz(win?[60,40,60,40,200]:300);
  const lvl=save.boss,used=120-G.time,got=[win,win&&used<=60,win&&G.hits===0],n=got.filter(Boolean).length;
  if(!save.stars||typeof save.stars!=='object')save.stars={};save.stars[lvl]=Math.max(save.stars[lvl]||0,n);
- const gain=(win?1000:200)+n*100;save.blocks+=gain;if(win)save.boss++;store();
+ const gain=(win?1000:200)+n*100;save.blocks+=gain;const gift=win?unlockRandom():-1;if(win)save.boss++;store();
+ $('resGift').textContent=gift>=0?`🎁 Nieuwe slang vrijgespeeld: ${SK[gift].n}!`:'';$('resSkin').style.display=gift>=0?'inline-block':'none';
+ if(gift>=0){const x=$('resSkin').getContext('2d');x.setTransform(1.375,0,0,1.375,0,0);drawSkinCard(x,SK[gift])}
  $('resTitle').textContent=win?'🏆 Je hebt de eindbaas verslagen!':'😵 '+(why||'De eindbaas was te sterk...');
  $('resStars').innerHTML=G.hits===undefined?'':['Baas verslagen','Binnen 60 seconden','Niet gebeten'].map((t,i)=>`<span class="star${got[i]?'':' off'}" style="animation-delay:${.3+i*.35}s"><b>⭐</b>${t}</span>`).join('');
  if(win)got.forEach((g,i)=>{if(g)tone(880+i*220,.25,'triangle',.18,0,.3+i*.35+1.3)});
