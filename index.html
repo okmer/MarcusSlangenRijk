@@ -1610,9 +1610,9 @@ function pixelCrown(ctx,x,y,r){
 function arcPhase(phase){
  arcade.phase=phase;arcade.t=0;
  const dance=phase==='dance',gallery=phase==='gallery',ready=phase==='ready';
- arcade.pops=[];arcade.beat=-1;$('cabinet').classList.toggle('party',dance||phase==='parade');
+ arcade.pops=[];arcade.dancers=[];arcade.bursts=[];arcade.beat=-1;$('cabinet').classList.toggle('party',dance||phase==='parade');
  $('arcTitle').textContent=ready?'De arcadekast krijgt stroom!':dance?'Jouw Slangenrijk is compleet!':gallery?'Mijn Slangenrijk':'De slangenparade';
- $('arcCaption').textContent=ready?'Jouw laatste blokje zet de kast aan. Druk op START!':dance?'De gouden pixelkroon is van jou! Tik op de dansvloer voor een snoepknal.':gallery?'Blader langs je eigen eilanden.':'Veeg of stuur met ↑ en ↓. Op naar de Pixelpoort!';
+ $('arcCaption').textContent=ready?'Jouw laatste blokje zet de kast aan. Druk op START!':dance?'Tik op een andere slang: poef, blokjes! Jouw kroonslang danst door.':gallery?'Blader langs je eigen eilanden.':'Veeg of stuur met ↑ en ↓. Op naar de Pixelpoort!';
  for(const [id,visible] of [['arcStart',ready],['arcView',dance],['arcFree',dance||gallery],['arcPrev',gallery],['arcNext',gallery],['arcBack',gallery||ready]])$(id).hidden=!visible;
 }
 function openArcade(){if(!hasArcade())return;
@@ -1664,7 +1664,7 @@ function discoStage(t,dance){
  ln(v,360,0,360,20,3,'#ccc3f3');
  for(let row=-3;row<=3;row++)for(let col=-3;col<=3;col++){if(col*col+row*row>10)continue;
   v.fillStyle=candyLights[(col+row+12+Math.floor(t*2))%6];v.fillRect(358+col*6,34+row*6,5,5)}
- arcSnake(unicornDJ,92,122+Math.sin(t*3)*4,16,t*4);
+ if(dance)dancePose(unicornDJ,92,122,16,t*4,25);else arcSnake(unicornDJ,92,122+Math.sin(t*3)*4,16,t*4);
  cube(v,77,132,81,8,17,'#533679',2);
  for(let j=0;j<10;j++){const h=4+7*(1+Math.sin(t*4+j));v.fillStyle=candyLights[j%6];v.fillRect(41+j*7.5,155-h,4,h)}
  for(let i=0;i<8;i++){const x=(i*103+32)%720,y=146+Math.sin(t*2+i)*4;
@@ -1689,12 +1689,23 @@ function mangaPanel(t){
  const shout=['BOEM!','POEF!','KNAL!'][panel%3];v.strokeText(shout,37,8);v.fillStyle='#fff069';v.fillText(shout,37,8);v.restore();
 }
 function dancePose(sk,x,y,r,t,i,crowned=false){
- const v=acx;v.save();v.translate(x,y);
- // Gedraaide poses en squash-and-stretch houden de eigen slangenkoppen herkenbaar.
- const jump=Math.max(0,Math.sin(t)),face=i%2?-1:1;
- ell(v,-r*.8,4,r*1.6,r*.35,'rgba(24,12,43,.4)');v.translate(0,-jump*r*.55);
- v.rotate(Math.sin(t*.5)*.16);v.scale(face*(1.12-.2*jump),.9+.25*jump);
- arcSnake(sk,0,0,r,t,crowned);v.restore();
+ if(arcade.bursts.some(p=>p.id===i))return;
+ const jump=Math.max(0,Math.sin(t*1.4)),face=i%2?-1:1,swing=Math.sin(t*.72)*.66;
+ const pts=Array.from({length:6},(_,j)=>{
+  const dx=-j*r*.77,dy=Math.sin(t*1.6-j*.92)*r*(.45+j*.13);
+  return [x+face*(dx*Math.cos(swing)-dy*Math.sin(swing)),y-r*1.25*jump+dx*Math.sin(swing)+dy*Math.cos(swing)]});
+ ell(acx,x-face*r, y+5,r*1.65,r*.32,'rgba(24,12,43,.35)');
+ miniSnake(acx,pts,r,sk,face>0?swing:Math.PI-swing);
+ if(crowned)pixelCrown(acx,pts[0][0],pts[0][1]-r,r*.85);
+ arcade.dancers.push({id:i,sk,r,pts,crowned});
+}
+function popDancer(d){
+ const bits=d.pts.flatMap(([x,y],j)=>Array.from({length:4},(_,k)=>{
+  const angle=rnd(0,TAU),speed=rnd(40,135)*(calmHud?.matches ? .5 : 1);
+  return {x:x+rnd(-.5,.5)*d.r,y:y+rnd(-.5,.5)*d.r,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-62,
+   size:rnd(.28,.65)*d.r,color:d.sk.c[(j+k)%d.sk.c.length]}
+ }));
+ arcade.bursts.push({id:d.id,start:arcade.t,bits});SFX.plop(7);
 }
 function drawArcade(){
  const a=arcade,t=a.t,v=acx;v.fillStyle='#14172c';v.fillRect(0,0,720,360);
@@ -1717,12 +1728,16 @@ function drawArcade(){
    arcSnake(i%7===0?unicornDJ:SK[i%SK.length],x,y,front?9:10,beat*6+i)}
   partyRain(beat,false);mangaPanel(beat);arcSnake(SK[save.skin],155,a.y,15,beat*5);if(joined)arcText(`🐍 ${joined+1}`,65,32,21);
  }else{
-  const beat=calmHud?.matches?t*.24:t;discoStage(beat,true);
+  const beat=calmHud?.matches?t*.24:t;a.dancers=[];discoStage(beat,true);
   for(let i=0;i<20;i++){const b=beat*4+i,row=Math.floor(i/10);
-   arcSnake(i%6===0?unicornDJ:SK[(i*7)%SK.length],48+(i%10)*70+9*Math.sin(b),192+row*122+10*Math.cos(b),row?12:9,b)}
-  for(let i=0;i<5;i++){const b=beat*4+i,x=95+i*137+Math.sin(b)*14,y=248+Math.cos(b)*14;
-   dancePose(i===2?SK[save.skin]:i%2?unicornDJ:SK[(i*5+3)%SK.length],x,y,i===2?24:17,b,i,i===2)}
-  partyRain(beat,true);mangaPanel(beat);arcText('SNOEPDISCO!',360,119,38,'#fff1aa');
+   dancePose(i%6===0?unicornDJ:SK[(i*7)%SK.length],48+(i%10)*70+13*Math.sin(b),192+row*122+10*Math.cos(b),row?12:9,b,i)}
+  for(const i of [0,1,3,4,2]){const b=beat*5+i,x=95+i*137+Math.sin(b)*19,y=248+Math.cos(b)*15;
+   dancePose(i===2?SK[save.skin]:i%2?unicornDJ:SK[(i*5+3)%SK.length],x,y,i===2?24:17,b,20+i,i===2)}
+  for(const p of a.bursts){const age=t-p.start;if(age>=1)continue;
+   v.save();v.globalAlpha=Math.min(1,(1-age)*3);
+   for(const q of p.bits)cube(v,q.x+age*q.vx,q.y+age*q.vy+95*age*age,q.size,q.size*.45,q.size*.65,q.color,1);
+   v.restore()}
+  partyRain(beat,true);mangaPanel(beat);
   if(t<1.6&&!calmHud?.matches){const f=t/1.6;
    candyBurst(172,134,115,f,2);candyBurst(545,137,123,f,3)}
   for(const p of a.pops){const f=(t-p.start)/1.35;candyBurst(p.x,p.y,85,f,p.color);
@@ -1735,6 +1750,7 @@ function stepArcade(dt){const a=arcade;a.t+=dt;
    tone(BASS[beat%8]*2,.22,'triangle',.11);tone(120,.085,'sine',.10,48);
    if(beat%2)tone(HAPPY[beat%8],.14,'triangle',.065);if(beat%8===6)SFX.firework()}
   a.pops=a.pops.filter(p=>a.t-p.start<1.35);
+  a.bursts=a.bursts.filter(p=>a.t-p.start<1.35);
  }
  if(a.phase==='parade'){
   const dir=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
@@ -1746,9 +1762,13 @@ function stepArcade(dt){const a=arcade;a.t+=dt;
 function arcAim(e){if(arcade?.phase==='parade'){const r=arcCanvas.getBoundingClientRect();arcade.aim=clamp((e.clientY-r.top)*360/r.height,125,285)}}
 arcCanvas.addEventListener('pointerdown',e=>{arcAim(e);if(arcade?.phase!=='dance')return;
  const r=arcCanvas.getBoundingClientRect(),a=arcade;
+ const x=(e.clientX-r.left)*720/r.width,y=(e.clientY-r.top)*360/r.height;
+ for(let i=a.dancers.length-1;i>=0;i--){const d=a.dancers[i];
+  if(d.pts.some(([px,py])=>Math.abs(x-px)<=d.r*1.1&&Math.abs(y-py)<=d.r*1.1)){
+   if(!d.crowned&&!a.bursts.some(p=>p.id===d.id))popDancer(d);return}}
  if(a.pops.length&&a.t-a.pops[a.pops.length-1].start<.15)return;
  if(a.pops.length>=6)a.pops.shift();
- a.pops.push({x:(e.clientX-r.left)*720/r.width,y:(e.clientY-r.top)*360/r.height,start:a.t,color:Math.floor(rnd(0,6))});SFX.plop(5)});
+ a.pops.push({x,y,start:a.t,color:Math.floor(rnd(0,6))});SFX.plop(5)});
 arcCanvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')arcAim(e)});
 $('arcReplay').onclick=openArcade;$('arcStart').onclick=()=>arcPhase('parade');$('arcView').onclick=()=>{arcade.index=arcade.lands.length-1;arcPhase('gallery')};
 for(const [id,d] of [['arcPrev',-1],['arcNext',1]])$(id).onclick=()=>{arcade.index=(arcade.index+d+arcade.lands.length)%arcade.lands.length};
@@ -1833,6 +1853,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.14.0','De slangen springen en zwiepen op de dansvloer. Tik op een gast: hij spat uiteen in gekleurde blokjes en danst even later weer mee!'],
  ['1.13.0','De slangenparade is een snoepdisco! Dans met de eenhoorn-dj onder de spiegelbol en tik op de dansvloer voor snoepvuurwerk.'],
  ['1.12.0','Game-land sluit het rijk af! Zet de arcadekast aan, stuur de slangenparade en vier feest met dansende slangen en een gouden pixelkroon.'],
  ['1.11.0','Na Regenboog 3 wacht Game-land, met arcadekasten, joystickbomen, turbovakken en een eetbare Pixelkever.'],

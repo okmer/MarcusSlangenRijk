@@ -126,9 +126,15 @@ try {
  if(arcade.phase!=='dance'||!JSON.parse(localStorage.getItem('slangenrijk')).pixelCrown||
     arcCanvas.toDataURL()===dance)throw Error('arcade dance or crown');
  const stage=arcCanvas.getBoundingClientRect();
- arcCanvas.dispatchEvent(new PointerEvent('pointerdown',{clientX:stage.left+stage.width/2,clientY:stage.top+stage.height/2}));
+ const tapDance=([x,y])=>arcCanvas.dispatchEvent(new PointerEvent('pointerdown',{clientX:stage.left+x*stage.width/720,clientY:stage.top+y*stage.height/360}));
+ const own=arcade.dancers.find(d=>d.crowned),guest=arcade.dancers.find(d=>d.id===24);
+ tapDance(own.pts[0]);if(arcade.bursts.length||arcade.pops.length)throw Error('player popped');
+ tapDance(guest.pts[3]);if(arcade.bursts[0]?.id!==guest.id||!arcade.bursts[0].bits.length)throw Error('guest body tap missed');
+ stepArcade(.02);if(arcade.dancers.some(d=>d.id===guest.id))throw Error('popped guest still dancing');
+ tapDance([360,12]);
  if(arcade.pops.length!==1||Math.abs(arcade.pops[0].x-360)>2)throw Error('candy burst from tap');
  stepArcade(.35);stepArcade(1.1);if(arcade.pops.length)throw Error('expired candy burst');
+ if(!arcade.dancers.some(d=>d.id===guest.id)||arcade.bursts.length)throw Error('guest did not return');
  $('arcView').click();$('arcPrev').click();stepArcade(.02);
  if(arcade.lands[arcade.index].l!==23)throw Error('realm gallery');
  $('arcFree').click();if(G.mode!=='round'||G.land.name!=='Game-land')throw Error('free play');
