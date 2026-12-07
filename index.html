@@ -1329,9 +1329,12 @@ function bossArrow(b){if(!b.alive)return;const q=proj(b.x,b.y);if(q[0]<0||q[0]>W
  c.save();c.translate(clamp(ex,30,W-30),clamp(ey,30,H-30));c.rotate(ang);c.fillStyle='#ff3b3b';tri(c,22,0,-14,-16,-14,16);c.restore()}}
 function pill(t,x,y,size,col,al,bg){c.font=`800 ${size}px ${BF}`;const w=c.measureText(t).width+size*1.1,h=size*1.6,x0=al==='left'?x:al==='right'?x-w:x-w/2;
  c.fillStyle=bg||'rgba(15,17,21,.6)';rrect(c,x0,y,w,h,size*.45);c.fill();c.textAlign='center';c.fillStyle=col||'#fff';c.fillText(t,x0+w/2,y+h*.7);return y+h+6}
+const calmHud=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 function hud(){
  const p=player,fs=clamp(W/48,15,21);let ly=pill(`🐍 ${p.alive?lengthLabel(p):0}`,12,12,fs+3,'#fff','left');
- for(const[k,e]of[['fast','🍎'],['big','🍉'],['mag','🧲'],['star','⭐']])if(p.alive&&p[k]>0)ly=pill(`${e} ${Math.ceil(p[k])}s`,12,ly,fs,'#fff','left');
+ for(const {timer,e} of Object.values(FR)){const t=p[timer];if(!p.alive||!timer||!(t>0))continue;
+  const ending=t<=3,light=58+(calmHud?.matches?0:6*Math.cos(t*TAU));
+  ly=pill(`${e} ${Math.ceil(t)}s${ending?' !':''}`,12,ly,fs,ending?'#241600':'#fff','left',ending?`hsl(42,95%,${light}%)`:null)}
  if(p.alive&&p.shield)ly=pill('🛡️ schild',12,ly,fs,'#bfeaff','left');
  let ry=pill(`🧱 ${save.blocks}`,W-12,12,fs+3,'#ffe14d','right');
  if(G.combo>=5)ry=pill(`🔥 ${G.combo}${mult()>1?'  x'+mult():''}`,W-12,ry,fs,mult()>1?'#ff9f1a':'#fff','right',mult()>1?'rgba(226,35,26,.75)':null);
@@ -1556,6 +1559,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.5.0','Bij de laatste 3 seconden van een power-up kleurt de afteller goud en verschijnt er een uitroepteken.'],
  ['1.4.0','Pak je dezelfde appel, meloen, magneet of ster nog eens? Dan krijg je extra tijd, geen extra snelheid of kracht.'],
  ['1.3.2','Bij het uitzoomen vult de arena beter je scherm. Langs de rand schuift je slang nu uit het midden.'],
  ['1.3.1','Je naam en rekengroep staan weer boven de slangen. Je kunt ze meteen aanpassen.'],
