@@ -338,12 +338,15 @@ function bugModel(box,b,style){
 function drawBug(b,style,s,ctx=c,project=proj,flipped=false){
  const pieces=[],p=project(b.x,b.y);ell(ctx,p[0],p[1],17*s,7*s,'rgba(0,0,0,.22)');
  bugModel((x,y,h,w,d,t,col,a)=>pieces.push({x,y,h:flipped?24-h-t:h,w,d,t,col,a}),b,style);
- pieces.sort((a,b)=>(a.y-b.y)*.86+(a.h-b.h)*TILT);
+ paintBoxes(ctx,pieces,s,project)
+}
+function paintBoxes(ctx,pieces,s,project){
+ pieces.sort((a,b)=>(a.y-b.y)*.866+(a.h+a.t/2-b.h-b.t/2)*TILT);
  for(const q of pieces){const cs=Math.cos(q.a),sn=Math.sin(q.a),[cx,cy]=project(q.x,q.y);
   const top=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[cx+(cs*i*q.w-sn*j*q.d)*s/2,cy+(sn*i*q.w+cs*j*q.d)*TILT*s/2-(q.h+q.t)*.866*s]);
   const face=(pts,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)ctx.lineTo(...pts[i]);ctx.closePath();ctx.fill()};
   for(let i=0;i<4;i++){const u=top[i],v=top[(i+1)%4];if(v[0]>=u[0])continue;
-   const h=q.t*.866*s,side=[u,v,[v[0],v[1]+h],[u[0],u[1]+h]];face(side,q.col);face(side,'rgba(0,0,0,.25)')}
+   const h=q.t*.866*s,side=[u,v,[v[0],v[1]+h],[u[0],u[1]+h]];face(side,q.col);face(side,i%2?'rgba(0,0,0,.18)':'rgba(0,0,0,.3)')}
   face(top,q.col);
  }
 }
@@ -685,10 +688,8 @@ function frameArena(){
  const dx=cam.x-mx,dy=cam.y-my,u=clamp(cs*dx-sn*dy,-lx,lx),v=clamp(sn*dx+cs*dy,-ly,ly);
  cam.x=mx+cs*u+sn*v;cam.y=my-sn*u+cs*v;
 }
-function faceAngle(heading){const a=heading+arenaYaw();return Math.atan2(Math.sin(a)*TILT,Math.cos(a))}
 function voxelHeadCenter(x,y,a,r){return [x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55]}
-function headScreen(x,y,a,r,vox){
- if(!vox){const p=proj(x,y);p[1]-=r*cam.s*.8;return p}
+function headScreen(x,y,a,r){
  const [cx,cy]=voxelHeadCenter(x,y,a,r);
  const p=proj(cx+Math.cos(a)*r*.45,cy+Math.sin(a)*r*.45);
  p[1]-=(1+r*1.06)*cam.s*Math.sqrt(1-TILT*TILT);return p}
@@ -1112,8 +1113,8 @@ function victoryUpdate(dt){
 function drawDead(s,body=true){
  const d=G.dead,n=d.segs.length,rr=d.r*s;
  if(body)for(let i=n-1-d.popped;i>=1;i--)drawSeg(d,i,rr,d.cols[Math.floor(i/3)%d.cols.length]);
- if(!d.boomed){const p=headScreen(d.segs[0].x,d.segs[0].y,d.a,d.r,!body),R=rr*1.3,hy=p[1],w=Math.sin(G.vic*40)*3;
-  drawHead(c,{h:d.skin.h,c:d.cols},p[0]+w,hy,R,faceAngle(d.a));drawCrown(p[0]+w,hy-R*.9,R)}}
+ if(!d.boomed){const x=d.segs[0].x+Math.sin(G.vic*40)*3/s,y=d.segs[0].y,p=headScreen(x,y,d.a,d.r),R=rr*1.3;
+  if(body)canvasHead(x,y,d.a,d.r,d.skin,d.cols,0);drawCrown(p[0],p[1]-R*.9,R)}}
 function drawVictory(){
  const v=G.vic;if(!G.crown)return;const t=v-1.35,cr=G.crown,ez=x=>1-Math.pow(1-clamp(x,0,1),3);
  const big=Math.min(W,H)*.2,tx=W/2,ty=H*.4;let x,y,k,rot;
@@ -1424,6 +1425,123 @@ function voxelBody(box,seen,a,n,r,cols,light,tail=Infinity){
    if(stud>1)box(x,y,r*1.55+1,stud,stud,r*.34,col,yaw,light*1.09)}
   startCut=-endCut;i=j;j=k
  }}
+// Local coordinates are forward, sideways and up, in units of body radius.
+function arenaHead(box,x,y,a,r,skin,cols,bite,light=1){
+ const [cx,cy]=voxelHeadCenter(x,y,a,r),cs=Math.cos(a),sn=Math.sin(a);
+ const [fur,accent]=cols,k=skin.h,ink='#232032',white='#fffcf2';
+ const put=(f,s,z,l,w,h,col)=>box(cx+(cs*f-sn*s)*r,cy+(sn*f+cs*s)*r,1+z*r,l*r,w*r,h*r,col,a,light);
+ const pair=fn=>{fn(-1);fn(1)};
+ const eyes=(iris=ink,z=1.48,size=.46)=>pair(s=>{
+  put(.55,s*.84,z,.58,size,size,white);put(.70,s*.94,z+.045,.34,size*.61,size*.69,iris);
+ });
+ const spike=(f,s,z,w,h,col)=>{put(f,s,z,w,w,h*.57,col);put(f-.05,s,z+h*.56,w*.54,w*.54,h*.44,col)};
+ const jaws=(col,w=1.45,l=.68,gap=.38)=>{
+  put(.67,0,.60-gap*bite,l+.16,w*.95,.28,col);
+  put(.68,0,.86-gap*bite,l*.84,w*.86,.10+gap*bite,ink);
+  put(.74,0,.95,l,w,.35,col)
+ };
+ if(k==='pacman'){
+  put(-.52,0,.18,.98,1.96,1.82,fur);
+  for(let i=0;i<4;i++){const f=.12+i*.27,g=.035+bite*(i+1)*.115;
+   put(f,0,.18,.28,1.96,.89-g,fur);put(f,0,1.07+g,.28,1.96,.93-g,fur)}
+  pair(s=>put(-.10,s*.95,1.58,.29,.12,.29,ink));return
+ }
+ const base=k==='eenhoorn'?white:k==='pet'||k==='piraat'?'#f5c9a0':fur;
+ put(-.22,0,.22,1.84,1.96,1.67,base);
+ switch(k){
+ case 'kat':
+  pair(s=>{spike(-.54,s*.73,1.85,.56,.71,fur);put(-.29,s*.73,1.95,.11,.31,.32,'#ffb3c7');
+   for(let j=0;j<2;j++)put(.83,s*.85,.83+j*.17,.12,.63,.055,ink)});
+  jaws(accent,1.20);put(1.05,0,1.24,.27,.32,.20,'#ff7a9c');eyes('#398a09');break;
+ case 'hond':
+  pair(s=>put(-.45,s*.99,.88,.8,.42,1.12,'#6b3f1d'));jaws('#f5e1c0');
+  put(1.07,0,1.25,.32,.53,.23,ink);put(1.02,.08,.56-.30*bite,.48-.18*bite,.32,.18,'#ff6b8a');eyes();break;
+ case 'panda':
+  pair(s=>{put(-.53,s*.82,1.77,.58,.55,.57,ink);put(.53,s*.83,1.24,.60,.52,.70,ink)});
+  jaws(white,1.07);put(1.01,0,1.23,.32,.43,.22,ink);eyes(ink,1.46,.31);break;
+ case 'konijn':
+  pair(s=>{put(-.46,s*.56,1.84,.43,.45,1.24,fur);put(-.23,s*.56,2.01,.07,.22,.91,accent);
+   put(1.07,s*.13,.68+.13*bite,.17,.22,.38,white)});
+  jaws(fur,1.13);put(1.05,0,1.25,.26,.29,.20,'#ff7aa8');eyes();break;
+ case 'eend':case 'uil':
+  if(k==='uil'){pair(s=>{spike(-.56,s*.74,1.84,.44,.49,fur);put(.52,s*.72,1.20,.60,.70,.74,accent)});eyes(ink,1.38,.54)}
+  else{spike(-.45,0,1.88,.32,.39,fur);eyes()}
+  jaws('#ff9f1a',k==='uil'?.58:1.55,k==='uil'?.73:1.03);break;
+ case 'draak':case 'dino':case 'eenhoorn':{
+  if(k==='draak')pair(s=>spike(-.63,s*.71,1.84,.48,.84,accent));
+  if(k==='dino')for(let i=0;i<4;i++)spike(-1+i*.36,0,1.84,.34,.44+i*.06,accent);
+  if(k==='eenhoorn'){spike(.26,0,1.88,.46,.91,'#ffd700');
+   ['#ff5d5d','#ffb84d','#ffe14d','#5ddf7a','#5da8ff','#b05dff'].forEach((col,i)=>put(-.34-i*.16,0,1.75-i*.10,.36,.53,.46,col))}
+  jaws(k==='dino'?'#c5e08a':k==='draak'?'#2fbf9b':white,1.53,.91);
+  pair(s=>put(1.01,s*.36,1.29,.19,.16,.07,ink));eyes(k==='draak'?'#bd2719':k==='eenhoorn'?'#bb3897':ink);break}
+ case 'haai':
+  spike(-.51,0,1.85,.61,.86,fur);jaws(accent,1.73,1.00,.48);
+  for(let i=-2;i<=2;i++)put(1.15,i*.28,.79,.19,.15,.24,white);
+  for(let i=0;i<4;i++)put(1.13,(i-1.5)*.28,.86-.48*bite,.15,.12,.14,white);
+  eyes();break;
+ case 'robot':
+  put(-.40,0,1.86,.13,.13,.57,ink);put(-.40,0,2.39,.31,.31,.27,'#ed3535');
+  put(.58,0,1.32,.40,1.86,.51,'#e8f0f4');pair(s=>put(.72,s*.61,1.38,.27,.38,.32,accent));
+  jaws(fur,1.51);for(let i=0;i<4;i++)put(1.05,(i-1.5)*.31,.84,.16,.20,.25,white);break;
+ case 'ghost':
+  for(let i=0;i<4;i++)put(-.16,(i-1.5)*.49,.02,1.74,.34,.28,fur);
+  eyes('#1e3cff',1.39,.54);put(.71,0,.71-.20*bite,.11,.33,.06+.36*bite,ink);break;
+ case 'kikker':
+  pair(s=>put(.31,s*.73,1.67,.76,.71,.65,fur));eyes(ink,1.86,.46);jaws(fur,1.84);
+  pair(s=>put(1.00,s*.30,1.29,.12,.12,.06,'#145214'));break;
+ case 'cool':
+  put(.63,0,1.58,.20,1.99,.16,ink);pair(s=>{put(.49,s*.72,1.31,.70,.70,.55,ink);
+   put(-.16,s*.99,1.61,1.13,.11,.14,ink);put(.80,s*.78,1.68,.13,.20,.12,'#afcede')});jaws(fur,1.16);break;
+ case 'vuur':
+  for(let i=-1;i<=1;i++)spike(-.44,i*.62,1.85,.54,.91-.29*Math.abs(i),i?'#ff3d00':accent);
+  eyes('#a00');jaws('#ff732b');break;
+ case 'alien':
+  pair(s=>{put(-.49,s*.77,1.84,.14,.14,.55,fur);put(-.49,s*.77,2.36,.31,.31,.27,accent);
+   put(.51,s*.82,1.35,.67,.54,.53,ink);put(.74,s*.97,1.68,.18,.18,.12,white)});
+  put(.70,0,.75-.13*bite,.12,.64,.07+.25*bite,'#254');break;
+ case 'piraat':case 'pet':case 'vampier':case 'ninja':
+  put(-.19,0,1.80,1.99,2.04,.28,k==='vampier'?ink:k==='ninja'?accent:fur);
+  if(k==='pet'){put(.74,0,1.83,.91,2.05,.17,fur);put(.79,0,1.95,.12,.34,.20,white);
+   put(.76,0,1.06,.48,.46,.37,'#e8a27a');put(.87,0,.95,.25,1.07,.15,'#4a2a10')}
+  if(k==='ninja'){put(-1.28,-.43,1.74,.78,.28,.16,accent);put(-1.25,.16,1.62,.65,.25,.16,accent);
+   put(.62,0,1.35,.31,1.96,.47,'#f1c9a0')}
+  eyes(k==='vampier'?accent:ink,1.32,.39);
+  if(k==='piraat'){put(.65,-.84,1.29,.56,.55,.52,ink);put(-.24,-.99,1.57,1.50,.13,.15,ink);
+   pair(s=>put(.38,s*.50,2.07,.21,.23,.05,white))}
+  jaws(base,1.27,.52);
+  if(k==='vampier')pair(s=>put(1.00,s*.40,.65,.16,.18,.38,white));break;
+ case 'creeper':
+  pair(s=>{put(.69,s*.51,1.34,.14,.52,.48,ink);put(.69,s*.31,.47,.14,.24,.53,ink);
+   put(-.44,s*.83,1.88,.45,.32,.06,accent)});
+  put(.70,0,.73-.23*bite,.16,.61,.37+.23*bite,ink);break;
+ case 'nevel':
+  put(.42,0,1.30,.68,1.98,.65,accent);put(.52,0,1.37,.64,1.88,.51,ink);
+  pair(s=>put(.72,s*.68,1.48,.33,.42,.18,'#82fff3'));
+  spike(-.52,.79,1.87,.22,.52,accent);put(-.56,.79,2.35,.25,.25,.20,'#ffb75e');
+  put(.73,0,.70,.18,.39,.33,'#82fff3');pair(s=>put(.80,s*(.11+.13*bite),.63,.19,.22,.42,accent));break;
+ case 'worm':
+  for(let i=0;i<2;i++)put(-.94+i*.40,0,.27,.13,2.01,1.66,accent);
+  eyes('#4e3240');put(.70,0,.87-.16*bite,.14,.64,.08+.27*bite,'#85455a');break;
+ case 'frikandel':
+  for(let i=0;i<4;i++)put(-.84+i*.34,(i%2-.5)*.33,1.88,.39,.32,.13,'#ed352b');
+  put(.53,.69,1.34,.63,.72,.64,'#ffc66c');eyes();jaws(fur,1.13,.57);
+  pair(s=>put(.91,s*.36,1.07,.47,.64,.15,'#ffd12b'));break;
+ case 'wcobra':
+  put(-.64,0,.31,.72,2.25,1.94,'#fcffff');put(-.51,0,.45,.55,2.04,1.66,'#527d91');
+  eyes('#174457');jaws(fur,1.16,.60);put(.99,0,.31+.20*bite,.27,.40,.65-.23*bite,white);
+  put(1.13,0,.52+.19*bite,.04,.39,.06,'#9cb6c1');break;
+ case 'sokzilla':
+  put(-.75,-.26,1.80,.74,1.67,.36,accent);
+  pair(s=>{const z=s>0?1.50:1.28,w=s>0?.66:.51;put(.55,s*.72,z,.57,w,w,s>0?'#ffe272':'#b0e9fb');
+   for(const j of [-1,1])put(.84,s*.72+j*w*.21,z+w*.43,.08,.11,.13,ink)});
+  put(.72,0,.69-.15*bite,.20,1.15,.22+.31*bite,'#422246');
+  for(let i=-1;i<=1;i++)put(.82,i*.35,.62-.15*bite,.11,.10,.23,'#ffe6c0');break;
+ }
+}
+function canvasHead(x,y,a,r,skin,cols,bite){
+ const pieces=[];arenaHead((x,y,h,w,d,t,col,a)=>pieces.push({x,y,h,w,d,t,col,a}),x,y,a,r,skin,cols,bite);
+ paintBoxes(c,pieces,cam.s,proj)
+}
 const plusBlocks=[[0,-1],[1,0],[0,0],[-1,0],[0,1]];
 const plusHeight=t=>32+5*Math.sin(t*3);
 function voxelArena(v,L){
@@ -1465,12 +1583,12 @@ function voxelArena(v,L){
   const a=.27,cs=Math.cos(a),sn=Math.sin(a);
   for(const [dx,dz] of plusBlocks)box(pickup.x+dx*15*cs,pickup.y+dx*15*sn,plusHeight(T)+dz*15,14,14,14,'#35decd',a)}
  if(G.bugs)for(const b of G.bugs)if(seen(b.x,b.y))bugModel(box,b,BUGS[L.deco]);
- if(G.mode==='victory'){const d=G.dead;voxelBody(box,seen,d,d.segs.length-d.popped,d.r,d.cols,1)}
+ if(G.mode==='victory'){const d=G.dead;voxelBody(box,seen,d,d.segs.length-d.popped,d.r,d.cols,1);
+  if(!d.boomed)arenaHead(box,d.segs[0].x+Math.sin(G.vic*40)*3/s,d.segs[0].y,d.a,d.r,d.skin,d.cols,0)}
  for(const a of snakes)if(a.alive){
   const r=rad(a),cols=a.angry?['#82223b','#ff6139']:a.skin.c;
   voxelBody(box,seen,a,a.segs.length,r,cols,a.invuln>0&&Math.floor(T*10)%2?.75:1,goldTail(a));
-  const [x,y]=voxelHeadCenter(a.x,a.y,a.a,r);
-  box(x,y,1,r*2.55,r*2.4,r*2.12,cols[0],a.a)}
+  if(seen(a.x,a.y))arenaHead(box,a.x,a.y,a.a,r,a.skin,cols,mouthOpen(a),a.invuln>0&&Math.floor(T*10)%2?.75:1)}
  v.finish(c,W,H)
 }
 function render(){
@@ -1517,7 +1635,7 @@ function render(){
  const ANGRY=['#5a0f1a','#e74c3c','#5a0f1a','#ff9f1a'];
  if(!vox)for(const a of list){const rr=rad(a)*s,cols=a.angry?ANGRY:a.skin.c;if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
   const tail=goldTail(a);for(let i=a.segs.length-1;i>=1;i--)drawSeg(a,i,rr,i>=tail?'#ffd34d':a.star>0?`hsl(${(i*12+G.t*300)%360},90%,60%)`:cols[Math.floor(i/3)%cols.length]);drawStuds(a,rr);c.globalAlpha=1}
- for(const a of list){const r=rad(a),rr=r*s,p=headScreen(a.x,a.y,a.a,r,vox),cols=a.angry?ANGRY:a.skin.c;if(p[0]<-rr*4||p[0]>W+rr*4||p[1]<-rr*5||p[1]>H+rr*4)continue;
+ for(const a of list){const r=rad(a),rr=r*s,p=headScreen(a.x,a.y,a.a,r),cols=a.angry?ANGRY:a.skin.c;if(p[0]<-rr*4||p[0]>W+rr*4||p[1]<-rr*5||p[1]>H+rr*4)continue;
   if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
   if(!vox)ell(c,p[0]+rr*.2,p[1]+rr*.9,rr*1.2,rr*.65,'rgba(0,0,0,.25)');
   const R=rr*1.3,hy=p[1];
@@ -1526,7 +1644,7 @@ function render(){
   if(a.star>0){c.globalAlpha=.45;c.fillStyle=`hsl(${(G.t*400)%360},100%,60%)`;circ(c,p[0],hy,R*1.5);c.globalAlpha=1}
   if(a.shield){c.globalAlpha=.18;c.fillStyle='#7cd3ff';circ(c,p[0],hy,R*1.7);c.globalAlpha=.85;c.strokeStyle='#bfeaff';c.lineWidth=3;c.beginPath();c.arc(p[0],hy,R*1.7,0,TAU);c.stroke();c.globalAlpha=1}
   if(a.mag>0){c.globalAlpha=.25+.15*Math.sin(G.t*8);c.strokeStyle='#ff4d6d';c.lineWidth=2;c.beginPath();c.arc(p[0],hy,R*2.4+6*Math.sin(G.t*5),0,TAU);c.stroke();c.globalAlpha=1}
-  drawHead(c,{h:a.skin.h,c:cols},p[0],hy,R,faceAngle(a.a),mouthOpen(a));if(a===player&&save.pixelCrown)pixelCrown(c,p[0],hy-R,R*.65);c.globalAlpha=1;
+  if(!vox)canvasHead(a.x,a.y,a.a,r,a.skin,cols,mouthOpen(a));if(a===player&&save.pixelCrown)pixelCrown(c,p[0],hy-R,R*.65);c.globalAlpha=1;
   if(G.mode!=='victory'){const big=a===player||a.boss,y=hy-R*(a.boss?2.3:1.75);
    txt(nameOf(a),p[0],y-14,big?16:13,a.boss?'#ff6b6b':a===player?'#7dffb5':'#fff');
    txt(lengthLabel(a),p[0],y,big?14:12,a.big>0?'#ffe14d':'#fff')}}
@@ -1965,6 +2083,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.19.0','Alle slangen hebben in de arena een echte 3D-blokjeskop die meedraait en hapt.'],
  ['1.18.5','Meer slangen happen met hun eigen gezicht: van de brede kikkerlach tot de blokkenbek van Creeper.'],
  ['1.18.4','Regenworm hapt met zijn eigen glimlach, zonder tweede mond.'],
  ['1.18.3','Haai spert zijn bek open en laat bij elke hap twee rijen puntige tanden zien.'],

@@ -46,6 +46,19 @@ try {
  }
  const v=getVoxels();
  if(Boolean(v)!==EXPECT_GL)throw Error('unexpected renderer');
+ const model=document.createElement('canvas');model.width=model.height=96;
+ const mc=model.getContext('2d',{willReadFrequently:true});
+ for(const sk of SK){
+  const pose=(a,bite)=>{
+   if(v){v.begin(96,96,1,0,0,1,.5,'#141422');arenaHead(v.box,0,0,a,13,sk,sk.c,bite);v.finish(mc,96,96)}
+   else{mc.clearRect(0,0,96,96);const pieces=[];
+    arenaHead((x,y,h,w,d,t,col,a)=>pieces.push({x,y,h,w,d,t,col,a}),0,0,a,13,sk,sk.c,bite);
+    paintBoxes(mc,pieces,1,(x,y)=>[48+x,48+y*.5])}
+   return model.toDataURL()
+  };
+  const closed=pose(.95,0),half=pose(.95,.5),open=pose(.95,1),back=pose(.95+Math.PI,0);
+  if(new Set([closed,half,open,back]).size!==4)throw Error('indistinct 3D turn or bite: '+sk.h)
+ }
  if(v){
   const target=document.createElement('canvas');target.width=target.height=80;
   const ctx=target.getContext('2d');v.begin(80,80,1,0,0,1,.6,'#000');
@@ -87,7 +100,7 @@ try {
  [W,H]=initialSize;Object.assign(cam,initialCam);
  if(v)for(let i=0;i<16;i++){
   const a=i*Math.PI/8,r=rad(player),[cx,cy]=voxelHeadCenter(player.x,player.y,a,r);
-  const [x,y]=proj(cx,cy),[fx,fy]=headScreen(player.x,player.y,a,r,true);
+  const [x,y]=proj(cx,cy),[fx,fy]=headScreen(player.x,player.y,a,r);
   const [tx,ty]=proj(cx+Math.cos(a)*r,cy+Math.sin(a)*r);
   const dx=fx-x,dy=fy-y+(1+1.06*r)*cam.s*Math.sqrt(1-TILT*TILT);
   if(dx*(tx-x)+dy*(ty-y)<=0||Math.abs(dx*(ty-y)-dy*(tx-x))>.001)

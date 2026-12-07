@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- Sinds 1.19.0 bouwt `arenaHead` voor elke skin een draaibaar 3D-model uit blokjes. WebGL en Canvas delen deze modellen en de bestaande hapklok; `HEADS` blijft de illustratie voor menu en eiland. Houd bij nieuwe skins beide uitvoeringen herkenbaar.
 - De hapmond in de arena is alleen visueel: echte eet- en bijtmomenten starten per slang een korte animatie op de spelklok.
 - Bij `ownBite` tekent de kop zelf de hap in plaats van de standaardmond. Zonder `bite` blijft de oorspronkelijke kop zichtbaar.
 - De gekozen slangenkaart knikt één keer bij selectie en kijkt pas na een rustpauze rond; de andere portretten blijven stil, net als de selectie bij verminderde beweging.
@@ -108,7 +109,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - De WebGL-arena heeft een vaste horizontale draaiing van 6° (`arenaYaw`); besturing en overlays gebruiken dezelfde transformatie. `voxelBody` tekent tussen ketenpunten met gedeelde schuine uiteinden, zodat lijfblokken in bochten geen overlappende bovenvlakken krijgen.
 - De arena kijkt vanaf 30° boven de grond. Gebruik dezelfde `TILT` voor projectie en besturing. De eilandcamera heeft een eigen hoek voor het selecteren van bouwtegels.
 - Blox gebruikt nu `getVoxels()` voor de arena en het eiland: gekantelde orthografische camera, belichte kubussen, dieptebuffer en één instanced draw per scène. De geometrie gebruikt dezelfde wereldcoördinaten als besturing, botsingen en bouwen; `voxelIsland` houdt de bestaande ruitcentra aan.
-- Canvas 2D verzorgt de gezichten, effecten, bediening en HUD. Zonder bruikbare WebGL-instancing tekent Canvas ook de Blox-wereld. Geen CDN, extra spelbestand of wijziging in het opslagformaat.
+- Canvas 2D verzorgt portretten, effecten, bediening en HUD. Zonder bruikbare WebGL-instancing tekent Canvas ook de Blox-wereld en projecteert het dezelfde 3D-speelkoppen. Geen CDN, extra spelbestand of wijziging in het opslagformaat.
 - `python3 tools/check_webgl.py` controleert in Chrome de echte shader, overlappende geometrie, spelverloop en de fallback met WebGL uit. Stel `CHROME` in voor een andere browserlocatie. Controle op een fysieke iPad en Chromebook staat nog open.
 
 ## Ideeën / nog niet gedaan
