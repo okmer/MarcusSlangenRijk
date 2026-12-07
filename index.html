@@ -515,7 +515,7 @@ const PRICE=[0,0,0,300,0,300,300,900,600,300,300,900,300,0,600,900,600,600,600,9
 if(!Array.isArray(save.unlocked))save.unlocked=[...new Set([0,1,2,4,13,save.skin])];
 const isOpen=i=>save.unlocked.includes(i);
 function unlockRandom(){const l=SK.map((_,i)=>i).filter(i=>!isOpen(i));if(!l.length)return -1;const i=l[Math.floor(rnd(0,l.length))];save.unlocked.push(i);return i}
-function drawSkinCard(x,s){x.clearRect(0,0,160,160);SQ=true;[[118,134],[84,150]].forEach(([px,py],k)=>{x.fillStyle=s.c[(k+1)%s.c.length];circ(x,px,py,22)});SQ=false;drawHead(x,s,80,70,46,0)}
+function drawSkinCard(x,s,peek=0){x.clearRect(0,0,160,160);SQ=true;[[118,134],[84,150]].forEach(([px,py],k)=>{x.fillStyle=s.c[(k+1)%s.c.length];circ(x,px,py,22)});SQ=false;drawHead(x,s,80-peek*2,70-peek*3,46,peek*1.5)}
 function drawHead(c,sk,x,y,R,a){const col=sk.c[0],c2=sk.c[1]||sk.c[0];c.save();
  SQ=true;c.lineCap='square';if(sk.h!=='ghost'){c.fillStyle=sk.h==='pacman'?'#ffe000':sk.h==='panda'?'#fff':col;rrect(c,x-R,y-R*.7,2*R,2*R,R*.38);c.fill();c.fillStyle='rgba(0,0,0,.35)';c.fill()}
  try{HEADS[sk.h](c,x,y,R,a,col,c2)}finally{SQ=false;c.restore()}}
@@ -587,12 +587,21 @@ nameField.value=save.playerName;
 nameField.addEventListener('input',()=>{save.playerName=cleanName(nameField.value);store()});
 nameField.addEventListener('blur',()=>{nameField.value=save.playerName});
 nameField.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)nameField.blur()});
+let selectedCard=null,peekTime=0,lastPeek=0;
+function stepSelectedCard(dt){
+ if(!selectedCard||document.hidden||$('helpBox').classList.contains('on'))return;
+ peekTime=calmHud?.matches?0:(peekTime+dt)%4;
+ const t=peekTime-2,peek=t>0&&t<1.4?Math.round(8*Math.sin(Math.PI*t/1.4)**2)/8:0;
+ if(peek!==lastPeek){drawSkinCard(selectedCard,SK[save.skin],peek);lastPeek=peek}
+}
 function buildMenu(){
+ selectedCard=null;peekTime=lastPeek=0;
  const box=$('skins');box.innerHTML='';
  SK.forEach((s,i)=>{const open=isOpen(i),d=document.createElement('div');
   d.dataset.head=s.h;
   d.className='sk'+(i===save.skin?' sel':'')+(open?'':' lock')+(i===buying?' buy':'');
   const cv=document.createElement('canvas');cv.width=cv.height=160;drawSkinCard(cv.getContext('2d'),s);
+  if(i===save.skin)selectedCard=cv.getContext('2d');
   d.appendChild(cv);d.appendChild(document.createTextNode(s.n));
   if(!open){const sm=document.createElement('small');sm.textContent=i===buying?`Kopen? ${PRICE[i]} 🧱`:i===needI?`Nog ${PRICE[i]-save.blocks} 🧱 nodig`:`🔒 ${PRICE[i]} 🧱`;d.appendChild(sm)}
   d.onclick=()=>{
@@ -1913,6 +1922,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.17.0','Je gekozen slang kijkt af en toe nieuwsgierig op in het menu.'],
  ['1.16.0','Wie even op het titelscherm wacht, kan een verdwaald eilandbeestje betrappen.'],
  ['1.15.3','In volledig scherm wijzen de vier hoekjes van de schermknop naar binnen.'],
  ['1.15.2','Vrij spelen vanuit Mijn rijk start op het eiland dat je bekijkt, met je eigen bouwwerken.'],
@@ -1971,7 +1981,7 @@ buildMenu();
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
- if($('menu').classList.contains('on'))stepVisitor(dt);
+ if($('menu').classList.contains('on')){stepVisitor(dt);stepSelectedCard(dt)}
  if(arcade&&$('arcade').classList.contains('on'))stepArcade(dt);
  if(!paused&&playing()){update(dt);if(playing())render();music()}
  requestAnimationFrame(frame)}

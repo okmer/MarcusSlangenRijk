@@ -10,6 +10,10 @@ probe = """
 try {
  if(!menuBug.hidden)throw Error('early title visitor');
  if(!calmHud?.matches){
+  const portrait=document.querySelector('.sk.sel canvas'),other=document.querySelector('.sk:not(.sel) canvas');
+  const still=portrait.toDataURL(),unchanged=other.toDataURL();
+  stepSelectedCard(2.7);
+  if(portrait.toDataURL()===still||other.toDataURL()!==unchanged)throw Error('wrong menu portrait animation');
   stepVisitor(visitor.delay);stepVisitor(2.5);
   const bugBox=menuBug.getBoundingClientRect(),playBox=$('play').getBoundingClientRect();
   if(menuBug.hidden||bugBox.bottom>=playBox.top||!menuBug.firstElementChild.getContext('2d').getImageData(0,0,96,96).data.some(Boolean))
