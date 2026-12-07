@@ -567,9 +567,15 @@ function moveSnake(s,dt){
  updBB(s)}
 
 /* ---------- fruit ---------- */
-const FR={a:{e:'🍎',t:'Snel!'},b:{e:'🍉',t:'Reuze groot!'},m:{e:'🧲',t:'Magneet! Bolletjes vliegen naar je toe!'},h:{e:'🛡️',t:'Schild! Je kunt 1 keer niet af!'},s:{e:'⭐',t:'Ster! Onoverwinnelijk!'}};
+const FR={a:{e:'🍎',t:'Snel!',timer:'fast',sec:6},b:{e:'🍉',t:'Reuze groot!',timer:'big',sec:8},m:{e:'🧲',t:'Magneet! Bolletjes vliegen naar je toe!',timer:'mag',sec:8},h:{e:'🛡️',t:'Schild! Je kunt 1 keer niet af!'},s:{e:'⭐',t:'Ster! Onoverwinnelijk!',timer:'star',sec:7}};
 function addFruit(){const r=Math.random();let x,y;for(let k=0;k<8;k++){x=rnd(100,G.w-100);y=rnd(100,G.h-100);if(!wallHit(x,y,40))break}fruits.push({k:r<.3?'a':r<.55?'b':r<.75?'m':r<.9?'h':'s',x,y,ph:rnd(0,TAU)})}
-function applyFruit(s,k){if(k==='a')s.fast=6;else if(k==='b')s.big=8;else if(k==='m')s.mag=8;else if(k==='h')s.shield=true;else s.star=7}
+function applyFruit(s,k){
+ const f=FR[k];
+ if(!f.timer){s.shield=true;return f.t}
+ const remaining=Math.max(0,s[f.timer]??0);
+ s[f.timer]=remaining+f.sec;
+ return remaining>0?`${f.e} +${f.sec} seconden!`:f.t;
+}
 /* ---------- plekken op de grond (per land) ---------- */
 const ZONES={pirate:{k:'water',tip:'Ondiep water! Hier zwem je langzamer.'},slime:{k:'gom',tip:'Snotpoel! Lekker glibberig, maar wel traag!'},factory:{k:'water',tip:'Plons! Koelwater maakt je traag'},palm:{k:'water',tip:'Plons! Water maakt je traag'},cactus:{k:'zand',tip:'Drijfzand! Langzaam...'},volcano:{k:'lava',tip:'Au heet! 🔥 Lava maakt je korter'},
  mud:{k:'zand',tip:'Sop! In de modder kruip je langzamer.'},snow:{k:'ijs',tip:'Glad ijs! Wiiii!'},candy:{k:'gom',tip:'Kauwgom! Plakkerig!'},moon:{k:'ijs',tip:'Maankrater! Glad!'},rainbow:{k:'turbo',tip:'Turbo! Zoem!'}};
@@ -860,7 +866,7 @@ function update(dt){
    if(d<eat){if(s===player){addCombo(o.gold?3:1);s.len+=o.v*(1+(mult()-1)*.25);boom(o.x,o.y,o.c,o.gold?20:3);if(o.gold){SFX.gold();shake(4);pop(o.x,o.y-30,'+20 GOUD! ✨','#ffd700',30)}else SFX.plop(Math.min(12,G.combo/4))}else s.len+=o.v*.5;orbs[i]=orbs[orbs.length-1];orbs.pop()}
    else if(d<pull){const k=Math.min(1,ps*dt/Math.sqrt(d));o.x+=dx*k;o.y+=dy*k}}}
  for(const s of snakes){if(!s.alive||s.boss)continue;const lim=(rad(s)+24)*(rad(s)+24);
-  for(let i=fruits.length-1;i>=0;i--){const f=fruits[i],dx=f.x-s.x,dy=f.y-s.y;if(dx*dx+dy*dy<lim){applyFruit(s,f.k);fruits.splice(i,1);boom(f.x,f.y,'#ffe14d',14);if(s===player){setMsg(FR[f.k].t,1.6);f.k==='s'?SFX.star():f.k==='h'?SFX.shield(true):SFX.power();buzz(30)}}}
+  for(let i=fruits.length-1;i>=0;i--){const f=fruits[i],dx=f.x-s.x,dy=f.y-s.y;if(dx*dx+dy*dy<lim){const msg=applyFruit(s,f.k);fruits.splice(i,1);boom(f.x,f.y,'#ffe14d',14);if(s===player){setMsg(msg,1.6);f.k==='s'?SFX.star():f.k==='h'?SFX.shield(true):SFX.power();buzz(30)}}}
   if(s.star>0&&Math.random()<.6)parts.push({x:s.x+rnd(-20,20),y:s.y+rnd(-20,20),vx:rnd(-40,40),vy:rnd(-60,0),l:.5,m:.5,r:4,c:'#ffe14d'})}
  collisions();if(G.mode==='boss')bossClash();
  snakes=snakes.filter(s=>s.alive);
@@ -1550,6 +1556,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.4.0','Pak je dezelfde appel, meloen, magneet of ster nog eens? Dan krijg je extra tijd, geen extra snelheid of kracht.'],
  ['1.3.2','Bij het uitzoomen vult de arena beter je scherm. Langs de rand schuift je slang nu uit het midden.'],
  ['1.3.1','Je naam en rekengroep staan weer boven de slangen. Je kunt ze meteen aanpassen.'],
  ['1.3.0','Drie nieuwe slangen: Graaf Frikandel met mosterdsnor, De WCobra met wc-papiertong en Sokzilla met knoopogen!'],

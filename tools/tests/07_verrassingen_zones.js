@@ -1,6 +1,12 @@
 // fruitkansen
 fruits=[];G={mode:'round',w:2200,h:1800};const cnt={};for(let i=0;i<20000;i++)addFruit();for(const f of fruits)cnt[f.k]=(cnt[f.k]||0)+1;
 print('fruit',JSON.stringify(cnt));assert(cnt.m>3500&&cnt.h>2500&&cnt.s>1500&&cnt.a>5500,'fruit mix');
+{const s=mkSnake(500,500,40,SK[0]);
+ for(const [k,t,d] of [['a','fast',6],['b','big',8],['m','mag',8],['s','star',7]]){
+  applyFruit(s,k);assert(s[t]===d,'eerste '+k);s[t]-=1.5;
+  applyFruit(s,k);assert(s[t]===2*d-1.5,'resttijd plus nieuwe duur '+k);
+  s[t]=-.01;applyFruit(s,k);assert(s[t]===d,'volledige duur na afloop '+k);
+ }}
 // gras: geen plekken; strand: water
 save.land=0;startRound();assert(G.zones.length===0,'gras geen plekken');
 save.land=1;startRound();assert(G.zones.length===6&&G.zones.every(z=>z.k==='water'&&Math.hypot(z.x-G.w/2,z.y-G.h/2)>320+z.r),'water zones');
