@@ -120,8 +120,16 @@ try {
  if(!$('arcade').classList.contains('on')||arcade.phase!=='ready'||save.land!==24||
     save.done!==25||!save.tiles[12]||save.past.length!==25)throw Error('final tile or cabinet');
  $('arcStart').click();keys.ArrowUp=true;stepArcade(.2);keys.ArrowUp=false;
- if(arcade.y>=210||arcade.phase!=='parade')throw Error('parade steering');
- arcade.dist=2599;stepArcade(.05);
+ const pong=arcade.pong;
+ if(arcade.phase!=='pong'||pong.player>=172)throw Error('pong steering');
+ Object.assign(pong,{x:105,y:pong.player,vx:-220,vy:0,wait:0});stepArcade(.04);
+ if(pong.vx<=0||pong.wins)throw Error('snake paddle did not return ball');
+ for(let i=0;i<10;i++){
+  if(i===5){Object.assign(pong,{x:70,y:172,vx:-250,vy:0,wait:0});stepArcade(.05);
+   if(pong.wins!==5||pong.misses!==1)throw Error('lost previous points')}
+  Object.assign(pong,{x:645,y:172,vx:260,vy:0,wait:0});stepArcade(.05);
+  if(pong.wins!==i+1||(i<9&&arcade.phase!=='pong'))throw Error('ten wins required');
+ }
  const dance=arcCanvas.toDataURL();stepArcade(.2);
  if(arcade.phase!=='dance'||!JSON.parse(localStorage.getItem('slangenrijk')).pixelCrown||
     arcCanvas.toDataURL()===dance)throw Error('arcade dance or crown');

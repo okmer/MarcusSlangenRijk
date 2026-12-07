@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- Sinds 1.15.0 start de kast met Slangenpong in plaats van de parade. Elke gewonnen rally telt; een tegendoelpunt wist geen punten. Punt tien opent het dansfeest en bewaart de kroon.
 - Op de einddans spatten aangetikte gastslangen kort uiteen in blokjes in hun eigen kleuren. Aanrakingen volgen de getekende lijfstukken; de gekroonde speler is beschermd.
 - De parade en einddans delen een snoepdisco met de eigen slangenkoppen, een eenhoorn-dj en mangapanelen. Alleen op de einddans geeft tikken een extra snoepknal. De feestbeat volgt de bestaande dempknop; bij verminderde beweging tekenen we de show rustiger.
 - Game-land (24) sluit de bouwreeks af. Het 25e vakje archiveert het eiland maar wist het niet. START opent een veilige, bestuurbare parade langs opgeslagen eilanden; de Pixelpoort ontgrendelt `pixelCrown` en het dansfeest. De kast is opnieuw bereikbaar vanaf het eiland, ook bij bestaande saves met een gearchiveerd Game-land.
