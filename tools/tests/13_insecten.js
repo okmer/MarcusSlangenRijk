@@ -12,8 +12,9 @@ for(let n=0;n<100;n++){stepBugs(.03);assert(walker.y>500+BUG_RADIUS+rad(ai)-.001
 assert(Math.hypot(walker.x-780,walker.y-550)>20,'loopt om, blijft niet steken');
 for(const eater of [player,ai]){
  snakes=[eater];G.bugs=[{x:eater.x,y:eater.y,a:0,ph:0}];G.bugWait=10;
+ eater.big=4;eater.len=eater===player?123.5:40;
  const len=eater.len;stepBugs(0);stepBugs(0);
- assert(eater.len===len+5&&!G.bugs.length,'eenmalige hap');
+ assert(Math.abs(eater.len-len*1.1)<1e-8&&!G.bugs.length,'eenmalig +10% van echte lengte');
  stepBugs(9);assert(!G.bugs.length,'geen snelle aanvulling');
  stepBugs(1);assert(G.bugs.length===1,'nieuw insect na wachttijd');
 }
