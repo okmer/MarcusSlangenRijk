@@ -73,7 +73,7 @@ body.blox .screen{background:radial-gradient(circle,rgba(255,255,255,.06) 3px,tr
 body.blox #result,body.blox #pause{background:rgba(12,14,18,.85)}
 body.blox h1 .tb{display:inline-block;font-weight:900;color:#fff;font-size:1.05em;line-height:.95;-webkit-text-stroke:3px #111;paint-order:stroke fill;text-shadow:0 6px 0 #111;transform:rotate(-3deg);margin:10px 0 4px;letter-spacing:1px}
 body.blox h1 .tb small{display:block;font-size:.45em;letter-spacing:3px}
-#gameVersion{color:#b0bbca;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
+#gameVersion{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));pointer-events:none;color:#b0bbca;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
 body.blox h1 .tb em{display:inline-block;font-style:normal;font-size:.48em;background:#e2231a;color:#fff;-webkit-text-stroke:0;text-shadow:none;padding:4px 14px;border-radius:8px;transform:rotate(7deg) translateY(-6px);margin-left:12px;box-shadow:0 5px 0 #7a0f0a}
 body.blox h2{font-weight:900;text-transform:uppercase;letter-spacing:1px}
 body.blox button{font-weight:800;border:0;border-radius:10px;background:#393b3d;box-shadow:0 5px 0 rgba(0,0,0,.5)}
@@ -1520,6 +1520,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.1.1','Het versienummer staat nu rechtsonder op het titelscherm.'],
  ['1.1.0','Bij Info vind je nu per versie wat er is veranderd.'],
  ['1.0.0','Steel blokjes uit gouden staarten. Bij moeilijke sommen verklapt het laatste cijfer het antwoord niet meer. Het titelscherm toont het versienummer.']
 ];
