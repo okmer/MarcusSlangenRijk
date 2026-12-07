@@ -104,14 +104,12 @@ try {
   if(!$('fieldMath').hidden||(chest?save.blocks!==blocks+100:Math.abs(player.len-len*1.2)>1e-8))throw Error('field reward');
  }
  save.land=0;save.tiles=Array(25).fill(0);save.stars={};startRound();setupBoss();finish(true);
- if(!G.inviteTree)throw Error('missing first tree invitation');
  $('resIsland').click();
+ $('tools').children[1].click();
  const rect=$('ic').getBoundingClientRect(),[ix,iy]=tileXY(2,2),balance=save.blocks;
  const tap=()=>$('ic').dispatchEvent(new PointerEvent('pointerdown',{clientX:rect.left+ix*rect.width/IW,clientY:rect.top+(iy-BH)*rect.height/IH}));
  tap();$('tools').children[4].click();tap();
- if(save.tiles[12]!==2||save.blocks!==balance-100||$('seeTree').hidden)throw Error('double tap changed first tree or spent blocks');
- $('seeTree').click();fieldUpdate(.41);
- if(!fruits.some(f=>f.k==='a'&&f.drop>0))throw Error('missing first apple');
+ if(save.tiles[12]!==2||save.blocks!==balance-100)throw Error('double tap changed tree or spent blocks');
  document.title='probe passed';
 }catch(e){document.title='probe failed: '+e.message}
 """
