@@ -580,11 +580,10 @@ function applyFruit(s,k){
 const ZONES={pirate:{k:'water',tip:'Ondiep water! Hier zwem je langzamer.'},slime:{k:'gom',tip:'Snotpoel! Lekker glibberig, maar wel traag!'},factory:{k:'water',tip:'Plons! Koelwater maakt je traag'},palm:{k:'water',tip:'Plons! Water maakt je traag'},cactus:{k:'zand',tip:'Drijfzand! Langzaam...'},volcano:{k:'lava',tip:'Au heet! 🔥 Lava maakt je korter'},
  mud:{k:'zand',tip:'Sop! In de modder kruip je langzamer.'},snow:{k:'ijs',tip:'Glad ijs! Wiiii!'},candy:{k:'gom',tip:'Kauwgom! Plakkerig!'},moon:{k:'ijs',tip:'Maankrater! Glad!'},rainbow:{k:'turbo',tip:'Turbo! Zoem!'}};
 /* ---------- je eiland in het speelveld: 🌳 fruitboom · 🏠 slangetjes · 💧 vijver · 🌸 bolletjes · 🏰 muur ---------- */
-const islandTree=(L,k)=>k===2||(k===1&&L.deco==='tree');
-function islandCounts(L){const n=[0,0,0,0,0,0,0];for(const v of save.tiles)if(v)n[islandTree(L,v)?2:v]++;return n}
+function islandCounts(){const n=[0,0,0,0,0,0,0];for(const v of save.tiles)if(v)n[v]++;return n}
 function placeSpot(r,A){for(let k=0;k<200;k++){const x=rnd(r+80,G.w-r-80),y=rnd(r+80,G.h-r-80);if(A.every(([ax,ay,ad])=>Math.hypot(x-ax,y-ay)>ad+r))return[x,y]}return null}
 function makeField(n,avoid){
- const A=avoid.slice(),C=islandCounts(G.land),Z=ZONES[G.land.deco],add=(r,gap)=>{const p=placeSpot(r,A);if(p)A.push([p[0],p[1],r+(gap||60)]);return p};
+ const A=avoid.slice(),C=islandCounts(),Z=ZONES[G.land.deco],add=(r,gap)=>{const p=placeSpot(r,A);if(p)A.push([p[0],p[1],r+(gap||60)]);return p};
  G.zones=[];G.trees=[];G.houses=[];G.flowers=[];G.walls=[];
  if(Z)for(let i=0;i<n;i++){const r=rnd(90,170),p=add(r,120);if(p)G.zones.push({x:p[0],y:p[1],r,k:Z.k,tip:Z.tip})}
  for(let i=0;i<Math.min(6,C[4]);i++){const r=rnd(80,130),p=add(r);if(p)G.zones.push({x:p[0],y:p[1],r,k:'water',pond:true,tip:'Plons! Jouw vijver 💧'})}
@@ -1356,36 +1355,18 @@ function hud(){
 const ic=$('ic').getContext('2d'),IW=900,IH=480,N=5,TW=110,TH=55,BH=26,OX=450,OY=70;let hover=null,islMsg='',islMsgT=0;
 const tileXY=(i,j)=>[OX+(i-j)*TW/2,OY+(i+j)*TH/2];
 function diamond(x,y,w,h,col,stroke){ic.beginPath();ic.moveTo(x,y-h/2);ic.lineTo(x+w/2,y);ic.lineTo(x,y+h/2);ic.lineTo(x-w/2,y);ic.closePath();if(col){ic.fillStyle=col;ic.fill()}if(stroke){ic.strokeStyle=stroke;ic.lineWidth=2;ic.stroke()}}
-function deco(L,x,y,v,k){const x1=ic;x1.save();x1.translate(x,y);x1.scale(k,k);
- switch(L.deco){
- case'mud':themedSprite(x1,L,3,0,0,.43);break;
- case'shadow':case'disco':case'slime':case'cookie':case'xmas':case'easter':case'music':case'pirate':case'nebula':themedSprite(x1,L,2,0,0,.46);break;
- case'grave':x1.fillStyle='#777989';x1.fillRect(-10,-24,20,24);x1.fillRect(-7,-28,14,5);ln(x1,-5,-16,5,-16,2,'#bdb9ac');break;
- case'mushroom':themedSprite(x1,L,2,0,0,.4);themedSprite(x1,L,5,16,4,.65);break;
- case'factory':themedSprite(x1,L,3,0,0,.42);break;
- case'jungle':themedSprite(x1,L,2,0,0,.48);break;
- case'tree':x1.fillStyle='#7a4a1e';x1.fillRect(-4,-28,8,28);dot(x1,0,-38,18,'#2e9e3a');dot(x1,-8,-30,11,'#3dbb4a');if(v)dot(x1,10,-42,4,'#ff4d6d');break;
- case'palm':x1.strokeStyle='#8a5a2b';x1.lineWidth=6;x1.beginPath();x1.moveTo(0,0);x1.quadraticCurveTo(10,-20,4,-38);x1.stroke();
-  for(let a=0;a<5;a++){x1.strokeStyle='#2fae4e';x1.lineWidth=5;x1.beginPath();x1.moveTo(4,-38);x1.quadraticCurveTo(4+Math.cos(a*1.26)*16,-52,4+Math.cos(a*1.26)*28,-38+Math.sin(a*1.26)*12);x1.stroke()}break;
- case'cactus':x1.fillStyle='#2f9e44';x1.fillRect(-6,-34,12,34);x1.fillRect(-16,-24,10,6);x1.fillRect(-16,-30,6,12);x1.fillRect(6,-18,10,6);x1.fillRect(10,-26,6,14);dot(x1,0,-36,6,'#ff8fa3');break;
- case'volcano':tri(x1,-22,0,22,0,0,-34,'#4a2a22');dot(x1,0,-34,5,'#ffb020');tri(x1,-5,-34,5,-34,0,-48,'#ff5a1f');dot(x1,8,-44,3,'#ffd34d');break;
- case'snow':dot(x1,0,-10,12,'#fff');dot(x1,0,-26,9,'#fff');dot(x1,-3,-28,1.6,'#111');dot(x1,3,-28,1.6,'#111');tri(x1,0,-26,10,-24,0,-23,'#ff8a00');break;
- case'candy':x1.fillStyle='#fff';x1.fillRect(-2,-26,4,26);dot(x1,0,-36,13,'#ff4d6d');dot(x1,0,-36,8,'#fff');dot(x1,0,-36,4,'#ff4d6d');break;
- case'moon':ell(x1,-10,-4,10,5,'rgba(0,0,0,.22)');ell(x1,12,4,7,3.5,'rgba(0,0,0,.22)');if(v){tri(x1,-6,0,6,0,0,-30,'#e84a4a');dot(x1,0,-22,3,'#9ee')}break;
- case'rainbow':['#ff4d4d','#ffb020','#ffe14d','#4dd96a','#4d9aff'].forEach((q,i)=>{x1.strokeStyle=q;x1.lineWidth=5;x1.beginPath();x1.arc(0,0,30-i*5,Math.PI,0);x1.stroke()});break}
- x1.restore()}
 const TOOLS=[[1,'🏝','Land'],[2,'🌳','Boom'],[3,'🏠','Huisje'],[4,'💧','Vijver'],[5,'🌸','Bloemen'],[6,'🏰','Kasteel']];
 let tool=1,pets=[],islLast=0,bubble=null;
 function buildTools(){const t=$('tools'),theme=propThemes[landOf(save.land).deco];t.innerHTML='';for(const[k,e,n]of TOOLS){const b=document.createElement('button');b.className='tool'+(k===tool?' on':'');const i=[2,3,5,6].indexOf(k);b.textContent=e+' '+(theme&&i>=0?theme.names[i]:n);b.onclick=()=>{tool=k;SFX.click();buildTools()};t.appendChild(b)}}
-function item(L,k,x,y,i,j){
+function item(L,k,x,y){
+ if(k===1)return;
  if(propThemes[L.deco]&&[2,3,5,6].includes(k)){
   if(k===5){for(let n=0;n<6;n++)themedSprite(ic,L,k,x+Math.sin(n*2)*18,y+Math.cos(n*2.7)*8,.8)}
   else if(k===6){ic.fillStyle=propThemes[L.deco].stone;ic.fillRect(x-16,y-20,32,20);for(const a of [-1,1])themedSprite(ic,L,k,x+a*16,y,.47)}
   else themedSprite(ic,L,k,x,y,k===2?.49:.62);return}
- if(islandTree(L,k)){deco({deco:'tree'},x,y,1,1);return}
- if(k===1){const v=(i*5+j*3)%3;if(v!==2)deco(L,x,y,(i+j)%2,v?.7:1);return}
  const z=ic;z.save();z.translate(x,y);
- if(k===3){z.fillStyle='#f5e6c8';z.fillRect(-16,-26,32,24);tri(z,-21,-24,21,-24,0,-44,'#d35400');z.fillStyle='#8e5a2b';z.fillRect(-5,-14,10,12);z.fillStyle='#7fd6ff';z.fillRect(7,-21,7,7);z.fillRect(-14,-21,7,7)}
+ if(k===2){z.fillStyle='#7a4a1e';z.fillRect(-4,-28,8,28);dot(z,0,-38,18,'#2e9e3a');dot(z,-8,-30,11,'#3dbb4a');dot(z,10,-42,4,'#ff4d6d')}
+ else if(k===3){z.fillStyle='#f5e6c8';z.fillRect(-16,-26,32,24);tri(z,-21,-24,21,-24,0,-44,'#d35400');z.fillStyle='#8e5a2b';z.fillRect(-5,-14,10,12);z.fillStyle='#7fd6ff';z.fillRect(7,-21,7,7);z.fillRect(-14,-21,7,7)}
  else if(k===4){ell(z,0,0,34,16,'#1e6fb8');ell(z,-3,-1,27,12,'#54a0ff');ell(z,9,2,7,3.5,'#2ecc71');dot(z,-10,-3,2.5,'#ff9ff3');ell(z,-14,4,4,1.5,'rgba(255,255,255,.6)')}
  else if(k===5){for(let n=0;n<7;n++){const px=-26+((n*37)%52),py=-6+((n*23)%14);ln(z,px,py,px,py-10,2,'#2e9e3a');dot(z,px,py-12,4,['#ff4d6d','#ffe14d','#c56cf0','#ff9f1a'][n%4]);dot(z,px,py-12,1.5,'#fff')}}
  else if(k===6){z.fillStyle='#95a5a6';z.fillRect(-20,-34,40,30);z.fillRect(-26,-46,12,42);z.fillRect(14,-46,12,42);
@@ -1426,7 +1407,7 @@ function voxelIsland(v,L){
   box(x,z,rise-4,side-1,side-1,4,L.top,yaw);
   const onTile=(xx,zz,b,w,d,h,col,a=0)=>box(xx,zz,rise+b,w,d,h,col,a);
   const theme=propThemes[L.deco];
-  if(islandTree(L,k))voxelTree(onTile,x,z,.49,0,L);
+  if(k===2)voxelTree(onTile,x,z,.49,0,L);
   else if(k===3)voxelHouse(onTile,x,z,.62,L);
   else if(k===4){onTile(x,z,0,44,41,2,'#439ddd',yaw);onTile(x+7,z,2,12,4,1,'#a2e8ff',yaw)}
   else if(k===5)for(let n=0;n<6;n++){const xx=x+Math.sin(n*2)*18,zz=z+Math.cos(n*2.7)*16;
@@ -1436,8 +1417,6 @@ function voxelIsland(v,L){
    for(const a of [-1,1]){if(theme){themedVoxel(onTile,L,6,x+a*16,z,.47);continue}onTile(x+a*16,z,0,13,13,36,'#8495ae',yaw);onTile(x+a*16,z,36,17,17,5,'#c7d4e4',yaw)}}
  }
  v.finish(ic,IW,IH);
- // Biome-specific decorations retain the same tile anchor as island taps and pets.
- if(L.deco!=='tree')for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(save.tiles[i*N+j]===1){const [x,y]=tileXY(i,j);item(L,1,x,y-BH,i,j)}
 }
 function drawIsland(){
  const L=landOf(save.land),built=save.tiles.filter(v=>v).length;
@@ -1450,7 +1429,7 @@ function drawIsland(){
    ic.beginPath();ic.moveTo(x+TW/2,top);ic.lineTo(x,top+TH/2);ic.lineTo(x,y+TH/2);ic.lineTo(x+TW/2,y);ic.closePath();ic.fillStyle=L.side;ic.fill();ic.fillStyle='rgba(0,0,0,.25)';ic.fill();
    diamond(x,top,TW,TH,L.top,'rgba(0,0,0,.15)');
    for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1]]){const sx=x+a*TW/4.4,sy=top+b*TH/4.4;ell(ic,sx,sy+2,9,4.5,'rgba(0,0,0,.18)');ell(ic,sx,sy,9,4.5,'rgba(255,255,255,.28)')}
-   item(L,save.tiles[idx],x,top,i,j);
+   item(L,save.tiles[idx],x,top);
   }else{const hv=hover&&hover[0]===i&&hover[1]===j;
    diamond(x,y-2,TW-6,TH-3,hv?'rgba(255,255,255,.5)':'rgba(255,255,255,.14)','rgba(255,255,255,.6)');
    if(hv){ic.font='bold 22px Arial';ic.textAlign='center';ic.fillStyle='#fff';ic.fillText('+',x,y+6)}}}
@@ -1559,6 +1538,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.6.0','Gewoon land blijft op elk eiland vrij. Alleen waar je een boom plant, krijg je een fruitboom in het speelveld.'],
  ['1.5.1','In Worstenland blijft gewoon land kaal. Alleen met de Worstenboom-tegel plant je een boom.'],
  ['1.5.0','Bij de laatste 3 seconden van een power-up kleurt de afteller goud en verschijnt er een uitroepteken.'],
  ['1.4.0','Pak je dezelfde appel, meloen, magneet of ster nog eens? Dan krijg je extra tijd, geen extra snelheid of kracht.'],
