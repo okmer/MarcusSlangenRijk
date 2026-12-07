@@ -94,8 +94,10 @@ try {
   player.x=G.mathPickup.x;player.y=G.mathPickup.y;fieldMathStep();
   const q=G.fieldQuestion,i=q.options.indexOf(q.value),len=player.len,blocks=save.blocks;
   const buttons=$('fieldAnswers').querySelectorAll('button');
-  const icon=$('fieldIconShape');
-  if(icon.getAttribute('href')!==(chest?'#hintChest':'#hintPlus')||icon.getBoundingClientRect().width<28)
+  const icon=$('fieldIcon'),expected=document.createElement('canvas');
+  expected.width=icon.width;expected.height=icon.height;paintPickup(expected,chest?'openChest':'plus');
+  if(icon.toDataURL()!==expected.toDataURL()||icon.getBoundingClientRect().width<28||
+    !icon.getContext('2d').getImageData(0,0,icon.width,icon.height).data.some(Boolean))
    throw Error('missing pickup illustration on maths card');
   if(buttons.length!==3||!buttons[i].getBoundingClientRect().width)throw Error('missing answer controls');
   if(chest)buttons[i].click();else window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit'+(i+1)}));
