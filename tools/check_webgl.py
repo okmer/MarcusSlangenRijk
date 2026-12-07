@@ -32,6 +32,23 @@ try {
  }
  save.tiles=[2,3,4,5,6,...Array(20).fill(0)];startRound();
  render();
+ const initialCam={...cam},initialSize=[W,H];
+ for(const size of [[1600,960],[768,1024]]){
+  [W,H]=size;
+  for(const [x,y] of [[0,0],[G.w,G.h],[0,G.h],[G.w,0]]){
+   cam.x=x;cam.y=y;cam.s=.001;frameArena();
+   const corners=[[0,0],[G.w,0],[0,G.h],[G.w,G.h]].map(([u,v])=>proj(u,v));
+   const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+   const left=Math.min(...xs),right=W-Math.max(...xs),top=Math.min(...ys),bottom=H-Math.max(...ys);
+   if(Math.min(left,top)<0||Math.abs(left-right)>.01||Math.abs(top-bottom)>.01||
+     Math.min(left,top)>48.01)throw Error('arena does not fit tightly and centrally');
+   cam.x=x;cam.y=y;cam.s=1.5;frameArena();
+   const [px,py]=proj(x,y);
+   if(px<1||px>W-1||py<1||py>H-1||Math.hypot(px-W/2,py-H/2)<20)
+    throw Error('head not visible off-centre near boundary');
+  }
+ }
+ [W,H]=initialSize;Object.assign(cam,initialCam);
  if(v)for(let i=0;i<16;i++){
   const a=i*Math.PI/8,r=rad(player),[cx,cy]=voxelHeadCenter(player.x,player.y,a,r);
   const [x,y]=proj(cx,cy),[fx,fy]=headScreen(player.x,player.y,a,r,true);

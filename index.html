@@ -517,6 +517,16 @@ function unproject(x,y){const a=arenaYaw(),cs=Math.cos(a),sn=Math.sin(a),dx=(x-W
  return [cam.x+cs*dx+sn*dy,cam.y-sn*dx+cs*dy]}
 function arenaHalfExtents(){const a=arenaYaw(),cs=Math.cos(a),sn=Math.sin(a),w=W/(2*cam.s),h=H/(2*cam.s*TILT);
  return [cs*w+sn*h,cs*h+sn*w]}
+function frameArena(){
+ const a=arenaYaw(),cs=Math.cos(a),sn=Math.sin(a),mx=G.w/2,my=G.h/2;
+ // Begrens in de gedraaide schermassen, voordat de verticale kanteling wordt toegepast.
+ const rw=cs*G.w+sn*G.h,rh=sn*G.w+cs*G.h,pad=Math.min(48,W*.045,H*.07);
+ const vw=W-2*pad,vh=(H-2*pad)/TILT;
+ cam.s=Math.max(cam.s,Math.min(vw/rw,vh/rh));
+ const lx=Math.max(0,(rw-vw/cam.s)/2),ly=Math.max(0,(rh-vh/cam.s)/2);
+ const dx=cam.x-mx,dy=cam.y-my,u=clamp(cs*dx-sn*dy,-lx,lx),v=clamp(sn*dx+cs*dy,-ly,ly);
+ cam.x=mx+cs*u+sn*v;cam.y=my-sn*u+cs*v;
+}
 function faceAngle(heading){const a=heading+arenaYaw();return Math.atan2(Math.sin(a)*TILT,Math.cos(a))}
 function voxelHeadCenter(x,y,a,r){return [x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55]}
 function headScreen(x,y,a,r,vox){
@@ -619,7 +629,7 @@ function startRound(){
  for(let i=0;i<G.aiCount;i++)spawnAI();
  for(let i=0;i<G.orbCount;i++)addOrb();
  for(let i=0;i<3;i++)addFruit();
- cam.x=player.x;cam.y=player.y;cam.s=1;setMsg('Eet zoveel mogelijk bolletjes!',3);
+ cam.x=player.x;cam.y=player.y;cam.s=1;frameArena();setMsg('Eet zoveel mogelijk bolletjes!',3);
  showScreen('none')}
 function setupBoss(){
  closeFieldMath();
@@ -635,7 +645,7 @@ function setupBoss(){
  for(let i=0;i<G.aiCount;i++)spawnAI(true);
  for(let i=0;i<G.orbCount;i++)addOrb();
  for(let i=0;i<3;i++)addFruit();
- cam.x=player.x;cam.y=player.y;cam.s=.8;setMsg('EINDBAAS! Bijt in zijn lijf, niet in zijn kop!',4.5);SFX.boss();shake(16);buzz([100,60,200])}
+ cam.x=player.x;cam.y=player.y;cam.s=.8;frameArena();setMsg('EINDBAAS! Bijt in zijn lijf, niet in zijn kop!',4.5);SFX.boss();shake(16);buzz([100,60,200])}
 function setMsg(t,s){G.msg=t;G.msgT=s}
 function pop(x,y,t,col,size){pops.push({x,y,t:1.1,txt:t,col:col||'#fff',size:size||22})}
 const mult=()=>1+Math.min(4,Math.floor((G.combo||0)/10));
@@ -873,7 +883,7 @@ function update(dt){
  // camera
  const f=player.alive?player:{x:cam.x,y:cam.y,len:G.lastLen};
  cam.x+=(f.x-cam.x)*Math.min(1,6*dt);cam.y+=(f.y-cam.y)*Math.min(1,6*dt);
- const ts=clamp(1.05-f.len*.0007,.42,1);cam.s+=(ts-cam.s)*Math.min(1,1.5*dt)}
+ const ts=clamp(1.05-f.len*.0007,.42,1);cam.s+=(ts-cam.s)*Math.min(1,1.5*dt);frameArena()}
 
 /* ---------- overwinning ---------- */
 function burst(x,y,n,hue,v0,v1,life,size){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(v0,v1);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:life*rnd(.7,1.1),m:life,r:rnd(size*.6,size),c:`hsl(${hue<0?rnd(0,360):hue+rnd(-20,20)},95%,62%)`,dr:2.2})}}
@@ -891,7 +901,7 @@ function victoryUpdate(dt){
   SFX.bigBoom();shake(26);buzz([80,40,200]);const q=proj(h.x,h.y);G.crown={x:q[0],y:q[1]-d.r*cam.s*2.2,k:d.r*cam.s*1.3}}
  if(v>=1.9&&!G.cheer){G.cheer=true;SFX.star();setTimeout(()=>SFX.win(),300)}
  if(v>1.7){G.fw-=dt;if(G.fw<=0){G.fw=rnd(.22,.4);const x=cam.x+rnd(-.42,.42)*W/cam.s,y=cam.y+rnd(-.42,.1)*H/(cam.s*TILT);burst(x,y,45,rnd(0,360),120,420,1.1,7);SFX.firework()}}
- const f=v<2.2?d.segs[0]:player;cam.x+=(f.x-cam.x)*Math.min(1,3*dt);cam.y+=(f.y-cam.y)*Math.min(1,3*dt);
+ const f=v<2.2?d.segs[0]:player;cam.x+=(f.x-cam.x)*Math.min(1,3*dt);cam.y+=(f.y-cam.y)*Math.min(1,3*dt);frameArena();
  stepParts(dt);
  if(v>=5.5||(G.skip&&v>3)){parts=[];finish(true,null,true)}}
 function drawDead(s,body=true){
@@ -1540,6 +1550,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.3.2','Bij het uitzoomen vult de arena beter je scherm. Langs de rand schuift je slang nu uit het midden.'],
  ['1.3.1','Je naam en rekengroep staan weer boven de slangen. Je kunt ze meteen aanpassen.'],
  ['1.3.0','Drie nieuwe slangen: Graaf Frikandel met mosterdsnor, De WCobra met wc-papiertong en Sokzilla met knoopogen!'],
  ['1.2.0','Na het kiezen van je slang kun je meteen spelen. Tik op het tandwiel onder de knoppen om je naam of rekengroep te wijzigen.'],
