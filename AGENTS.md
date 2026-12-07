@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- In Worstenland heeft gewoon land (1) geen sierboom; de Worstenboom (2) blijft een fruitboom. Dit geldt ook voor bestaande eilanden, zonder savewijziging.
 - De HUD markeert de laatste drie seconden van elke tijdelijke power-up. Alleen de achtergrond pulseert; bij verminderde beweging blijft die effen goud.
 - Sinds 1.4.0 verlengt een herhaalde appel (+6 s), meloen (+8 s), magneet (+8 s) of ster (+7 s) de resterende duur. Snelheid en kracht stapelen niet; een schild vangt nog steeds één treffer op.
 - Versie 1.3.0 vult de slangenkeuze aan tot 27 skins met Graaf Frikandel, De WCobra en Sokzilla. Ze staan achteraan zodat opgeslagen skinnummers hetzelfde blijven.
