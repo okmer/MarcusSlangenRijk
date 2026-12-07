@@ -52,6 +52,7 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #helpCard{position:relative;background:#164a5e;color:#fff;border-radius:20px;padding:14px 24px;max-width:660px;max-height:90%;overflow:auto;text-align:left;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 #helpCard h2{text-align:center}
 #helpCard p{margin:10px 0;line-height:1.4}
+#helpCard summary{cursor:pointer;padding:8px 0;font-weight:bold}
 #helpCard #howBtn{display:block;margin:10px auto 2px}
 #helpClose{position:absolute;top:8px;right:8px;width:46px;height:46px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#e74c3c;border-bottom-color:#922}
 .menuFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:8px 16px;width:min(35em,100%);margin-top:8px}
@@ -143,7 +144,7 @@ body.blox #ic{border-radius:10px}
 <div id="menu" class="screen on">
   <button class="cornerBtn infoBtn" id="menuHelp" aria-label="Speluitleg">ℹ</button>
   <h1><span class="tb"><small>MARCUS'</small>SLANGEN RIJK<em>BLOX</em></span></h1>
-  <small id="gameVersion">Versie 1.0.0</small>
+  <small id="gameVersion"></small>
   <p id="info"></p>
   <div class="menuFields">
     <label class="menuField" for="playerName">Spelersnaam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
@@ -1518,6 +1519,12 @@ muteBtn.onclick=e=>{save.mute=!save.mute;store();setMute();audioInit();SFX.click
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioInit,{passive:true});
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
+const releases=[
+ ['1.1.0','Bij Info vind je nu per versie wat er is veranderd.'],
+ ['1.0.0','Steel blokjes uit gouden staarten. Bij moeilijke sommen verklapt het laatste cijfer het antwoord niet meer. Het titelscherm toont het versienummer.']
+];
+$('gameVersion').textContent=`Versie ${releases[0][0]}`;
+const releaseNotes=`<details><summary>Wat is er nieuw?</summary>${releases.map(([version,note])=>`<p><b>Versie ${version}</b><br>${note}</p>`).join('')}</details>`;
 const HELP={
  menu:`<p>🐍 Eet bolletjes en kleinere slangen. Ben je kleiner? Hap in een gouden staart voor extra lengte en maak dat je wegkomt! Pas op voor de kop en het gewone lijf.</p>
  <p>Rekenen staat standaard uit. Kies een groep en slang naar een zwevend plusje voor +20% lengte (100 wordt 120) of een schatkist voor 100 🧱. Tik op het antwoord of druk op 1, 2 of 3. Speel gerust door: na 12 seconden verdwijnt de som vanzelf. Na de eindbaas kun je zonder tijdslimiet nog één eilandstukje verdienen.</p>
@@ -1531,7 +1538,7 @@ const HELP={
 <p>🐍 Tik op een slang om hallo te zeggen! Verslagen eindbazen komen op je eiland wonen.</p>
 <p>🏝 Is het land vol (25 stukjes)? Dan krijg je een nieuw land.</p>
 <p><b>Wat je bouwt, zie je terug in het spel!</b><br>🌳 boom = fruitboom die fruit laat vallen<br>🏰 kasteel = muur met torens<br>💧 vijver = water (maakt je traag)<br>🌸 bloemen = bloemenveld vol bolletjes<br>🏠 huisje = daar kruipen kleine slangetjes uit (lekker!)</p>`};
-function openHelp(k){$('helpText').innerHTML=HELP[k];$('howBtn').style.display=k==='menu'?'':'none';$('helpBox').classList.add('on')}
+function openHelp(k){$('helpText').innerHTML=HELP[k]+releaseNotes;$('howBtn').style.display=k==='menu'?'':'none';$('helpBox').classList.add('on')}
 const closeHelp=()=>$('helpBox').classList.remove('on');
 $('menuHelp').onclick=()=>openHelp('menu');$('islHelp').onclick=()=>openHelp('island');$('helpClose').onclick=closeHelp;
 $('helpBox').onclick=e=>{if(e.target.id==='helpBox')closeHelp()};
