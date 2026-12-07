@@ -111,10 +111,23 @@ try {
  save.land=0;save.tiles=Array(25).fill(0);save.stars={};startRound();setupBoss();finish(true);
  $('resIsland').click();
  $('tools').children[1].click();
- const rect=$('ic').getBoundingClientRect(),[ix,iy]=tileXY(2,2),balance=save.blocks;
- const tap=()=>$('ic').dispatchEvent(new PointerEvent('pointerdown',{clientX:rect.left+ix*rect.width/IW,clientY:rect.top+(iy-BH)*rect.height/IH}));
+ const [ix,iy]=tileXY(2,2),balance=save.blocks;
+ const tap=()=>{const rect=$('ic').getBoundingClientRect();$('ic').dispatchEvent(new PointerEvent('pointerdown',{clientX:rect.left+ix*rect.width/IW,clientY:rect.top+(iy-BH)*rect.height/IH}))};
  tap();$('tools').children[4].click();tap();
  if(save.tiles[12]!==2||save.blocks!==balance-100)throw Error('double tap changed tree or spent blocks');
+ save.land=24;save.done=24;save.past=Array.from({length:24},(_,l)=>({l,t:Array(25).fill(2)}));
+ save.tiles=Array(25).fill(3);save.tiles[12]=0;openIsland();pets=[];tap();
+ if(!$('arcade').classList.contains('on')||arcade.phase!=='ready'||save.land!==24||
+    save.done!==25||!save.tiles[12]||save.past.length!==25)throw Error('final tile or cabinet');
+ $('arcStart').click();keys.ArrowUp=true;stepArcade(.2);keys.ArrowUp=false;
+ if(arcade.y>=210||arcade.phase!=='parade')throw Error('parade steering');
+ arcade.dist=2599;stepArcade(.05);
+ const dance=arcCanvas.toDataURL();stepArcade(.2);
+ if(arcade.phase!=='dance'||!JSON.parse(localStorage.getItem('slangenrijk')).pixelCrown||
+    arcCanvas.toDataURL()===dance)throw Error('arcade dance or crown');
+ $('arcView').click();$('arcPrev').click();stepArcade(.02);
+ if(arcade.lands[arcade.index].l!==23)throw Error('realm gallery');
+ $('arcFree').click();if(G.mode!=='round'||G.land.name!=='Game-land')throw Error('free play');
  document.title='probe passed';
 }catch(e){document.title='probe failed: '+e.message}
 """

@@ -68,6 +68,11 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .pickupLabel{width:1.35em;height:1.35em;vertical-align:middle}
 #skipMath{font-size:14px}
 #result{justify-content:safe center}
+#arcade{justify-content:safe center}
+#cabinet{width:min(720px,98%);box-sizing:border-box;background:#36315b;border:6px solid #7366a1;border-radius:16px;padding:8px;box-shadow:0 6px 0 #181429}
+#cabinet h2{color:#ffe260;font-size:clamp(20px,4vw,36px)}
+#arcScreen{width:100%;height:auto;display:block;background:#13172e;border-radius:10px;touch-action:none}
+#arcCaption{margin:8px 0;color:#e5fff7}
 /* ---- Blox-stijl ---- */
 body.blox,body.blox button{font-family:"Avenir Next","Segoe UI",Arial,sans-serif}
 body.blox .screen{background:radial-gradient(circle,rgba(255,255,255,.06) 3px,transparent 4px) 0 0/22px 22px,linear-gradient(180deg,#24344d,#0d1117)}
@@ -148,9 +153,16 @@ body.blox #ic{border-radius:10px}
   <h2 id="islTitle"></h2>
   <div id="tools"></div>
   <canvas id="ic" width="900" height="480"></canvas>
-  <div><button id="islBack">⬅ Terug</button></div>
+  <div><button id="arcReplay" class="green" hidden>🕹 Naar de arcadekast</button><button id="islBack">⬅ Terug</button></div>
 </div>
 
+<div id="arcade" class="screen">
+ <section id="cabinet"><h2 id="arcTitle"></h2><canvas id="arcScreen" width="720" height="360" aria-label="Scherm van de arcadekast"></canvas>
+ <p id="arcCaption"></p><button id="arcStart" class="green">▶ START</button>
+ <button id="arcView" class="blue">Bekijk mijn rijk</button><button id="arcFree" class="green">Vrij spelen</button>
+ <button id="arcPrev" aria-label="Vorig eiland">◀</button><button id="arcNext" aria-label="Volgend eiland">▶</button>
+ <button id="arcBack">Naar het menu</button></section>
+</div>
 <div id="pause" class="screen">
   <h2>⏸ Pauze</h2>
   <p>Even rust! Je slang wacht op je.</p>
@@ -1437,7 +1449,7 @@ function render(){
   if(a.star>0){c.globalAlpha=.45;c.fillStyle=`hsl(${(G.t*400)%360},100%,60%)`;circ(c,p[0],hy,R*1.5);c.globalAlpha=1}
   if(a.shield){c.globalAlpha=.18;c.fillStyle='#7cd3ff';circ(c,p[0],hy,R*1.7);c.globalAlpha=.85;c.strokeStyle='#bfeaff';c.lineWidth=3;c.beginPath();c.arc(p[0],hy,R*1.7,0,TAU);c.stroke();c.globalAlpha=1}
   if(a.mag>0){c.globalAlpha=.25+.15*Math.sin(G.t*8);c.strokeStyle='#ff4d6d';c.lineWidth=2;c.beginPath();c.arc(p[0],hy,R*2.4+6*Math.sin(G.t*5),0,TAU);c.stroke();c.globalAlpha=1}
-  drawHead(c,{h:a.skin.h,c:cols},p[0],hy,R,faceAngle(a.a));c.globalAlpha=1;
+  drawHead(c,{h:a.skin.h,c:cols},p[0],hy,R,faceAngle(a.a));if(a===player&&save.pixelCrown)pixelCrown(c,p[0],hy-R,R*.65);c.globalAlpha=1;
   if(G.mode!=='victory'){const big=a===player||a.boss,y=hy-R*(a.boss?2.3:1.75);
    txt(nameOf(a),p[0],y-14,big?16:13,a.boss?'#ff6b6b':a===player?'#7dffb5':'#fff');
    txt(lengthLabel(a),p[0],y,big?14:12,a.big>0?'#ffe14d':'#fff')}}
@@ -1578,10 +1590,84 @@ $('ic').addEventListener('pointerdown',e=>{
  if(save.tiles[idx]){flash('Dit stukje is al gebouwd. Kies een lege plek!',1.4);return}
  if(save.blocks<100){SFX.hurt();flash('Nog niet genoeg blokjes! Win een gevecht!',1.8);return}
  save.blocks-=100;save.tiles[idx]=tool;SFX.build();
- if(save.tiles.every(v=>v)){save.past=(save.past||[]).concat([{l:save.land,t:save.tiles.slice()}]);save.done++;const old=landOf(save.land).name;save.land++;save.tiles=Array(25).fill(0);store();buildTools();flash(`${old} af! Nieuw land: ${landOf(save.land).name}!`,3)}else store();
+ if(save.tiles.every(v=>v)){save.past=(save.past||[]).concat([{l:save.land,t:save.tiles.slice()}]);save.done++;
+  if(save.land===24){save.arcTile=idx;store();openArcade();return}
+  const old=landOf(save.land).name;save.land++;save.tiles=Array(25).fill(0);store();buildTools();flash(`${old} af! Nieuw land: ${landOf(save.land).name}!`,3)}else store();
  drawIsland()});
 function flash(t,s){islMsg=t;islMsgT=s}
-function openIsland(){showScreen('island');makePets();buildTools();islLast=performance.now();drawIsland();requestAnimationFrame(islandLoop)}
+function openIsland(){const ready=hasArcade();$('arcReplay').hidden=!ready;$('tools').style.display=ready&&save.land===24?'none':'';showScreen('island');makePets();buildTools();islLast=performance.now();drawIsland();requestAnimationFrame(islandLoop)}
+
+/* ---------- de laatste arcadekast ---------- */
+const arcCanvas=$('arcScreen'),acx=arcCanvas.getContext('2d');
+let arcade=null;
+function hasArcade(){return (save.past||[]).some(p=>p.l===24)}
+function pixelCrown(ctx,x,y,r){
+ ctx.fillStyle='#ffba24';ctx.fillRect(x-r,y-r*.35,2*r,r*.45);
+ for(const i of [-1,0,1])ctx.fillRect(x+i*r*.78-r*.2,y-r*(i?.7:1),r*.4,r*(i?.5:.8));
+ ctx.fillStyle='#73fff2';ctx.fillRect(x-r*.16,y-r*.35,r*.32,r*.3)}
+function arcPhase(phase){
+ arcade.phase=phase;arcade.t=0;
+ const dance=phase==='dance',gallery=phase==='gallery',ready=phase==='ready';
+ $('arcTitle').textContent=ready?'De arcadekast krijgt stroom!':dance?'Jouw Slangenrijk is compleet!':gallery?'Mijn Slangenrijk':'De slangenparade';
+ $('arcCaption').textContent=ready?'Jouw laatste blokje zet de kast aan. Druk op START!':dance?'De gouden pixelkroon is van jou!':gallery?'Blader langs je eigen eilanden.':'Veeg of stuur met ↑ en ↓. Op naar de Pixelpoort!';
+ for(const [id,visible] of [['arcStart',ready],['arcView',dance],['arcFree',dance||gallery],['arcPrev',gallery],['arcNext',gallery],['arcBack',gallery||ready]])$(id).hidden=!visible;
+}
+function openArcade(){if(!hasArcade())return;
+ arcade={lands:save.past.filter(p=>p.l<=24),index:0,dist:0,y:210,aim:210,t:0};G.mode='menu';showScreen('arcade');arcPhase('ready');drawArcade()}
+function arcMini(p,x,y,k){
+ const L=landOf(p.l);acx.save();acx.translate(x,y);acx.scale(k,k);
+ for(let row=0;row<5;row++)for(let col=0;col<5;col++){
+  const v=p.t[row*5+col];if(!v)continue;
+  const xx=(col-row)*7,yy=(col+row)*3.3;cube(acx,xx,yy,13,5,4,L.top,1);
+  if(v===4)ell(acx,xx,yy+1,4,2,'#46bcff');
+  else if(v>1&&propThemes[L.deco])themedSprite(acx,L,v,xx,yy+2,v===5?.35:.18);
+  else if(v>1){const size=v===5?4:9;cube(acx,xx,yy-size*.6,size,3,size*.7,({2:'#218740',3:'#e38a48',5:'#ff6aab',6:'#8997ac'})[v],1)}
+ }acx.restore()}
+function arcText(text,x,y,size,color='#fff'){acx.font=`900 ${size}px ${BF}`;acx.textAlign='center';acx.fillStyle=color;acx.fillText(text,x,y)}
+function arcSnake(sk,x,y,r,t,crowned=false){
+ const pts=Array.from({length:6},(_,i)=>[x-i*r*.92,y+Math.sin(t-i*.66)*r*.35]);
+ miniSnake(acx,pts,r,sk,0);if(crowned)pixelCrown(acx,x,pts[0][1]-r,r*.85)}
+function drawArcade(){
+ const a=arcade,t=a.t,v=acx;v.fillStyle='#14172c';v.fillRect(0,0,720,360);
+ for(let i=0;i<36;i++){v.fillStyle=i%3?'#333961':'#716996';v.fillRect((i*97)%720,(i*71)%360,3,3)}
+ if(a.phase==='ready'){
+  arcMini(a.lands[a.lands.length-1],175,108,3.8);
+  const idx=save.arcTile??12,x=175+(idx%5-Math.floor(idx/5))*26.6,y=110+(idx%5+Math.floor(idx/5))*12.54;
+  for(let i=0;i<21;i++){v.fillStyle=i<=Math.min(20,t*15)?'#78ffdc':'#36445a';v.fillRect(x+(490-x)*i/20,y+(177-y)*i/20,8,6)}
+  themedSprite(v,GAME_LAND,3,550,238,2);arcText('START',548,178,15,'#ffec70');
+ }else if(a.phase==='gallery'){
+  const p=a.lands[a.index];arcText(landOf(p.l).name,360,48,30);arcMini(p,360,100,5);arcText(`${a.index+1} / ${a.lands.length}`,360,328,20);
+ }else if(a.phase==='parade'){
+  const gate=a.lands.length*100+100-a.dist+155;
+  v.fillStyle='#343661';v.fillRect(0,188,720,108);
+  for(let i=0;i<a.lands.length;i++){const x=245+i*100-a.dist;if(x<-75||x>800)continue;arcMini(a.lands[i],x,112,1.35)}
+  themedSprite(v,GAME_LAND,6,gate,245,1.7);
+  const joined=clamp(Math.floor((a.dist+10)/100),0,a.lands.length);
+  for(let i=joined;i>0;i--){const x=138-i*18,y=clamp(a.y+Math.sin(t*3-i*.5)*12,125,290);
+   if(x<8){const j=i-8;arcSnake(SK[i%SK.length],26+(j%8)*22,305+Math.floor(j/8)*17,6,t*5+i)}
+   else arcSnake(SK[i%SK.length],x,y,7,t*5+i)}
+  arcSnake(SK[save.skin],155,a.y,14,t*5);if(joined)arcText(`🐍 ${joined+1}`,65,37,22);
+ }else{
+  const colors=['#ffe067','#61eddb','#ff75b5'];for(let j=0;j<4;j++)for(let i=0;i<12;i++){
+   const f=(t*.65+j*.27)%1,ang=i*TAU/12;v.fillStyle=colors[(i+j)%3];v.fillRect(90+j*175+Math.cos(ang)*f*50,65+Math.sin(ang)*f*46,4,4)}
+  for(let j=0;j<2;j++)for(let i=0;i<12;i++){v.fillStyle=(i+j+Math.floor(t*2))%2?'#484274':'#38576c';v.fillRect(i*60,218+j*56,59,55)}
+  for(let i=0;i<5;i++){const beat=t*4+i,x=110+i*125+Math.sin(beat)*12,y=220+Math.cos(beat)*13+(i%2)*30;
+   arcSnake(i===2?SK[save.skin]:SK[(i*5+3)%SK.length],x,y,i===2?21:15,beat,i===2)}
+  arcText('FEEST!',360,88,40,'#ffe067');
+ }}
+function stepArcade(dt){const a=arcade;a.t+=dt;
+ if(a.phase==='parade'){
+  const dir=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
+  if(dir)a.aim=clamp(a.aim+dir*235*dt,125,285);
+  const gatePull=clamp((a.dist-a.lands.length*100)/100,0,1);
+  a.y+=(a.aim*(1-gatePull)+219*gatePull-a.y)*Math.min(1,8*dt);a.dist+=dt*180;
+  if(a.dist>=a.lands.length*100+100){save.pixelCrown=true;store();arcPhase('dance');SFX.win()}
+ }drawArcade()}
+function arcAim(e){if(arcade?.phase==='parade'){const r=arcCanvas.getBoundingClientRect();arcade.aim=clamp((e.clientY-r.top)*360/r.height,125,285)}}
+arcCanvas.addEventListener('pointerdown',arcAim);arcCanvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')arcAim(e)});
+$('arcReplay').onclick=openArcade;$('arcStart').onclick=()=>arcPhase('parade');$('arcView').onclick=()=>{arcade.index=arcade.lands.length-1;arcPhase('gallery')};
+for(const [id,d] of [['arcPrev',-1],['arcNext',1]])$(id).onclick=()=>{arcade.index=(arcade.index+d+arcade.lands.length)%arcade.lands.length};
+$('arcFree').onclick=()=>{arcade=null;startRound()};$('arcBack').onclick=()=>{arcade=null;buildMenu();showScreen('menu')};
 
 /* ---------- pauze ---------- */
 let paused=false;
@@ -1662,6 +1748,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.12.0','Game-land sluit het rijk af! Zet de arcadekast aan, stuur de slangenparade en vier feest met dansende slangen en een gouden pixelkroon.'],
  ['1.11.0','Na Regenboog 3 wacht Game-land, met arcadekasten, joystickbomen, turbovakken en een eetbare Pixelkever.'],
  ['1.10.1','Het uitslagscherm is weer zonder gids. Je rondemoment staat kort bij de uitslag.'],
  ['1.10.0','Marcus viert jouw mooiste moment en helpt je met je eerste fruitboom. Gebouwde eilandstukjes blijven staan, ook als je er nog eens op tikt.'],
@@ -1712,6 +1799,7 @@ buildMenu();
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(arcade&&$('arcade').classList.contains('on'))stepArcade(dt);
  if(!paused&&playing()){update(dt);if(playing())render();music()}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
