@@ -1,7 +1,8 @@
 const click=(i,j)=>{const q=tileXY(i,j);els.ic.fire('pointerdown',{clientX:q[0],clientY:q[1]-BH})};
 save.blocks=3000;openIsland();assert(els.island.classList.contains('on'),'island open');
 tool=4;click(2,2);assert(save.tiles[12]===4&&save.blocks===2900,'pond built');
-tool=6;click(2,2);assert(save.tiles[12]===6&&save.blocks===2900,'changed for free');
+tool=6;click(2,2);assert(save.tiles[12]===4&&save.blocks===2900,'bezette tegel en saldo blijven intact');
+click(0,0);assert(save.tiles[0]===6&&save.blocks===2800,'kasteel op een lege tegel');
 tool=3;click(2,3);tool=5;click(1,2);
 for(let k=0;k<200;k++){__now+=16;islandLoop(__now)}
 assert(pets.length===1&&pets[0].i!==null,'pet placed on island');
