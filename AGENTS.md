@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- Bij moeilijkere sommen voor groep 5 en 6 delen de afleiders waar mogelijk het eindcijfer van de uitkomst. Kleine tafels en sommen voor groep 4 houden nabije antwoordopties.
 - Staartroof geldt alleen voor de speler in de verzamelronde. Een grotere, onbeschermde AI-slang heeft een gouden staart (maximaal twaalf segmenten). Een hap verplaatst maximaal vijf echte lengtepunten naar de speler; de beroofde slang reageert twee seconden. Respawn en eindbaasregels zijn ongewijzigd.
 - Op Gras staat ook op een gewone landtegel een boom. De eilandweergave en het speelveld gebruiken dezelfde regel; zulke bomen tellen samen met geplante bomen mee tot de bestaande limiet van twaalf. Bestaande saves hoeven niet te worden omgezet.
 - **Goedgekeurde speelversie:** de tag `speelversie-baasbalans` markeert de versie met optioneel rekenen en de door de familie gespeelde eindbaasbalans. Gebruik die bij toekomstige updates als vergelijkingspunt: de baas mag je afsnijden, maar niet van achteren inhalen; met een boost kun je afstand maken. De familie vindt deze moeilijkheid geschikt voor kinderen.

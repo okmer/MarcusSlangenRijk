@@ -207,7 +207,17 @@ function mathQuestion(group){
  if(group===6&&kind!==0){b=kind===1?4:2;a=int(3,24);value=a;text=`${kind===1?'Een kwart':'De helft'} van ${a*b} = ?`}
  else if(group===5&&kind!==0){a=int(2,10);b=int(2,10);value=kind===1?a*b:a;text=kind===1?`${a} × ${b} = ?`:`${a*b} : ${b} = ?`}
  else{const max=group===4?100:group===5?1000:5000;a=int(12,max/2);b=int(2,Math.min(a-1,max/2));const minus=Math.random()<.5;value=minus?a-b:a+b;text=`${a} ${minus?'−':'+'} ${b} = ?`}
- const options=[value+int(1,4),value>5?value-int(1,5):value+int(5,9)];options.splice(int(0,2),0,value);
+ let options;
+ if(group>=5&&(kind===0||value>=10)){
+  const max=kind===0?(group===5?1000:5000):group===5?100:a*b;
+  const offsets=value>=100?[-100,-20,-10,10,20,100]:[-20,-10,10,20];
+  const pool=offsets.map(d=>value+d).filter(v=>v>0&&v<=max);
+  options=[];
+  while(pool.length&&options.length<2)options.push(pool.splice(int(0,pool.length-1),1)[0]);
+  // Bij kleine breuksommen is er soms maar één passend alternatief met dezelfde eenheid.
+  if(options.length<2)options.push(value-1);
+ }else options=[value+int(1,4),value>5?value-int(1,5):value+int(5,9)];
+ options.splice(int(0,2),0,value);
  return {text,value,options}}
 function showQuestion(box,q,answer){
  box.innerHTML='';const title=document.createElement('p');title.textContent=q.text;box.appendChild(title);

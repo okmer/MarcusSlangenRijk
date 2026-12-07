@@ -7,7 +7,9 @@ for(const win of [false,true]){
  els.mathOffer.onclick();const q=G.question,btn=els.resultMath.children.find(b=>b.textContent===String(win?q.value:q.options.find(v=>v!==q.value)));
  btn.onclick();btn.onclick();els.mathOffer.onclick();assert(save.blocks===base+(win?100:0)&&!G.question,'eenmalige bonus, geen straf');
 }
-for(const g of [4,5,6])for(let i=0;i<80;i++){const q=mathQuestion(g);assert(new Set(q.options).size===3&&q.options.includes(q.value),'drie verschillende antwoorden')}
+for(const g of [4,5,6])for(let i=0;i<200;i++){const q=mathQuestion(g);
+ assert(q.options.length===3&&new Set(q.options).size===3&&q.options.includes(q.value),'drie verschillende antwoorden');
+ if(g>=5&&(/[+−]/.test(q.text)||q.value>=10))assert(q.options.some(v=>v!==q.value&&v%10===q.value%10),'eenheden verklappen het antwoord niet')}
 function pickup(){const f=G.mathPickup;player.x=f.x;player.y=f.y;fieldMathStep();return G.fieldQuestion}
 function field(){startRound();G.zones=[];G.walls=[];G.t=4;fieldMathStep()}
 field();assert(!G.mathPickup.chest,'eerste bol');const orb=pickup(),len=player.len;
