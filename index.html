@@ -686,7 +686,8 @@ function aiThink(s,dt){
  for(const o of snakes){if(o===s||!o.alive)continue;
   if(combatLength(o)>combatLength(s)){if(s.x<o.bb.x0-260||s.x>o.bb.x1+260||s.y<o.bb.y0-260||s.y>o.bb.y1+260)continue;const q=nearSeg(o,s.x,s.y,5);if(q.d<240&&q.d<td){td=q.d;thr=q.p}}
   else if(combatLength(o)<combatLength(s)*.8){const d=Math.hypot(o.x-s.x,o.y-s.y);if(d<450&&d<pd){pd=d;prey=o}}}
- if(thr){ang=Math.atan2(s.y-thr.y,s.x-thr.x);s.boost=td<150&&s.len>25}
+ if(s.robbedUntil>G.t&&G.mode==='round'&&player.alive&&combatLength(s)>combatLength(player))ang=Math.atan2(player.y-s.y,player.x-s.x);
+ else if(thr){ang=Math.atan2(s.y-thr.y,s.x-thr.x);s.boost=td<150&&s.len>25}
  else if(prey){ang=Math.atan2(prey.y-s.y,prey.x-s.x);s.boost=pd<220&&s.len>35}
  else{let bo=null,bd=1e9;for(const o of orbs){const d=(o.x-s.x)*(o.x-s.x)+(o.y-s.y)*(o.y-s.y);if(d<bd){bd=d;bo=o}}
   if(bo&&bd<500*500)ang=Math.atan2(bo.y-s.y,bo.x-s.x);else ang=s.a+rnd(-1,1)}
@@ -757,13 +758,21 @@ function eatSnake(l,w){
  if(l===player){SFX.hurt();shake(14);buzz(250)}
  if(l===player){G.lastLen=l.len;if(G.mode==='boss')finish(false,'De eindbaas of een andere slang heeft je opgegeten!');else{G.respawn=1.6;setMsg('Au! Je wordt zo opnieuw geboren...',1.6)}}
  return true}
+function goldTail(s){
+ if(G.mode!=='round'||!s.ai||s.boss||!player.alive||player.star>0||s.star>0||s.shield||s.invuln>0||combatLength(s)<=combatLength(player))return Infinity;
+ return Math.max(8,s.segs.length-clamp(Math.ceil(s.len*.15),4,12))}
 function collisions(){
  for(const a of snakes){if(!a.alive)continue;const ra=rad(a)*.85;
   for(const b of snakes){if(a===b||!b.alive||!a.alive)continue;if((a.boss&&b===player)||(b.boss&&a===player))continue;const bb=b.bb,rb=rad(b);
    if(a.x<bb.x0-rb-ra||a.x>bb.x1+rb+ra||a.y<bb.y0-rb-ra||a.y>bb.y1+rb+ra)continue;
-   const lim=(ra+rb*.85)*(ra+rb*.85);let hit=false;
-   for(let i=0;i<b.segs.length;i++){const p=b.segs[i],dx=p.x-a.x,dy=p.y-a.y;if(dx*dx+dy*dy<lim){hit=true;break}}
-   if(!hit)continue;
+   const lim=(ra+rb*.85)*(ra+rb*.85),tail=a===player?goldTail(b):Infinity;let hit=-1,nearest=lim;
+   for(let i=0;i<b.segs.length;i++){const p=b.segs[i],dx=p.x-a.x,dy=p.y-a.y,d=dx*dx+dy*dy;if(d>=nearest)continue;hit=i;nearest=d;if(i<4||tail===Infinity)break}
+   if(hit<0)continue;
+   if(hit>=tail){
+    if(!(b.nextRob>G.t)){const n=Math.min(5,b.segs.length-tail);b.segs.length-=n;b.len-=n;a.len+=n;updBB(b);
+     b.nextRob=G.t+.7;b.robbedUntil=G.t+2;b.t=0;
+     pop(a.x,a.y-25,`Staartroof! +${n}`,'#ffe14d',22);boom(a.x,a.y,'#ffd34d',10);SFX.nom()}
+    continue}
    const as=a.star>0,bs=b.star>0;if(as&&bs)continue;
    if(as){if(!b.boss)eatSnake(b,a);continue}
    if(bs){if(!a.boss)eatSnake(a,b);continue}
@@ -1140,7 +1149,7 @@ function voxelHouse(box,x,y,k,L){
  for(let i=0;i<4;i++)box(x,y,(39+i*7)*k,(64-i*14)*k,55*k,7*k,'#e25f42');
  box(x+16*k,y-12*k,45*k,8*k,10*k,21*k,'#84564b')
 }
-function voxelBody(box,seen,a,n,r,cols,light){
+function voxelBody(box,seen,a,n,r,cols,light,tail=Infinity){
  const pts=a.segs;
  // Skip collapsed samples (new growth or a tail pressed against the arena edge).
  function next(i){for(let j=i+1;j<n;j++){
@@ -1153,7 +1162,7 @@ function voxelBody(box,seen,a,n,r,cols,light){
   const turn=k<n?normA(Math.atan2(pts[k].y-q.y,pts[k].x-q.x)-yaw):0;
   const endCut=-Math.tan(turn/2),x=(p.x+q.x)/2,y=(p.y+q.y)/2;
   if(seen(x,y)){
-   const col=a.star>0?`hsl(${Math.floor((i*12+G.t*300)%360)},90%,60%)`:cols[Math.floor(i/3)%cols.length];
+   const col=j>=tail?'#ffd34d':a.star>0?`hsl(${Math.floor((i*12+G.t*300)%360)},90%,60%)`:cols[Math.floor(i/3)%cols.length];
    const width=Math.min(r*1.85,len*.94/Math.max(.01,Math.abs(startCut),Math.abs(endCut)));
    box(x,y,1,len*.98,width,r*1.65,col,yaw,light,startCut,endCut);
    const stud=Math.min(r*.7,width*.75,len*.4/(1+Math.max(Math.abs(startCut),Math.abs(endCut))));
@@ -1203,7 +1212,7 @@ function voxelArena(v,L){
  if(G.mode==='victory'){const d=G.dead;voxelBody(box,seen,d,d.segs.length-d.popped,d.r,d.cols,1)}
  for(const a of snakes)if(a.alive){
   const r=rad(a),cols=a.angry?['#82223b','#ff6139']:a.skin.c;
-  voxelBody(box,seen,a,a.segs.length,r,cols,a.invuln>0&&Math.floor(T*10)%2?.75:1);
+  voxelBody(box,seen,a,a.segs.length,r,cols,a.invuln>0&&Math.floor(T*10)%2?.75:1,goldTail(a));
   const [x,y]=voxelHeadCenter(a.x,a.y,a.a,r);
   box(x,y,1,r*2.55,r*2.4,r*2.12,cols[0],a.a)}
  v.finish(c,W,H)
@@ -1250,13 +1259,13 @@ function render(){
  const list=snakes.filter(a=>a.alive).sort((a,b)=>a.y-b.y);
  const ANGRY=['#5a0f1a','#e74c3c','#5a0f1a','#ff9f1a'];
  if(!vox)for(const a of list){const rr=rad(a)*s,cols=a.angry?ANGRY:a.skin.c;if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
-  for(let i=a.segs.length-1;i>=1;i--)drawSeg(a,i,rr,a.star>0?`hsl(${(i*12+G.t*300)%360},90%,60%)`:cols[Math.floor(i/3)%cols.length]);drawStuds(a,rr);c.globalAlpha=1}
+  const tail=goldTail(a);for(let i=a.segs.length-1;i>=1;i--)drawSeg(a,i,rr,i>=tail?'#ffd34d':a.star>0?`hsl(${(i*12+G.t*300)%360},90%,60%)`:cols[Math.floor(i/3)%cols.length]);drawStuds(a,rr);c.globalAlpha=1}
  for(const a of list){const r=rad(a),rr=r*s,p=headScreen(a.x,a.y,a.a,r,vox),cols=a.angry?ANGRY:a.skin.c;if(p[0]<-rr*4||p[0]>W+rr*4||p[1]<-rr*5||p[1]>H+rr*4)continue;
   if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
   if(!vox)ell(c,p[0]+rr*.2,p[1]+rr*.9,rr*1.2,rr*.65,'rgba(0,0,0,.25)');
   const R=rr*1.3,hy=p[1];
   if(a.boss)drawCrown(p[0],hy-R*.9,R)
-  if(a.angry){c.globalAlpha=.3+.2*Math.sin(G.t*12);c.fillStyle='#ff2020';circ(c,p[0],hy,R*1.7);c.globalAlpha=1}
+  if(a.angry||(G.mode==='round'&&a.robbedUntil>G.t)){c.globalAlpha=.3+.2*Math.sin(G.t*12);c.fillStyle='#ff2020';circ(c,p[0],hy,R*1.7);c.globalAlpha=1}
   if(a.star>0){c.globalAlpha=.45;c.fillStyle=`hsl(${(G.t*400)%360},100%,60%)`;circ(c,p[0],hy,R*1.5);c.globalAlpha=1}
   if(a.shield){c.globalAlpha=.18;c.fillStyle='#7cd3ff';circ(c,p[0],hy,R*1.7);c.globalAlpha=.85;c.strokeStyle='#bfeaff';c.lineWidth=3;c.beginPath();c.arc(p[0],hy,R*1.7,0,TAU);c.stroke();c.globalAlpha=1}
   if(a.mag>0){c.globalAlpha=.25+.15*Math.sin(G.t*8);c.strokeStyle='#ff4d6d';c.lineWidth=2;c.beginPath();c.arc(p[0],hy,R*2.4+6*Math.sin(G.t*5),0,TAU);c.stroke();c.globalAlpha=1}
@@ -1436,7 +1445,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(tr
 const TUT=[
  ['steer','Veeg met je vinger om te sturen. Computer: pijltjes of muis.'],
  ['orbs','Eet bolletjes en word langer! ✨ Goud = +20'],
- ['snakes','Eet kleinere slangen ✅ Pas op voor grotere ❌'],
+ ['snakes','Eet kleinere slangen. Hap bij grotere slangen in de gouden staart!'],
  ['fruit','🍎 snel · 🍉 groot · ⭐ onoverwinnelijk · 🧲 magneet · 🛡️ schild'],
  ['boss','Hap in zijn lijf ✅ Is de baas langer? Kop tegen kop ben je af! ❌'],
  ['btns','🚀 = sneller (kost lengte) · ⏸ = pauze · 🔊 = geluid']];
@@ -1498,7 +1507,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const HELP={
- menu:`<p>🐍 Eet bolletjes en kleinere slangen. De grootste slang wint!</p>
+ menu:`<p>🐍 Eet bolletjes en kleinere slangen. Ben je kleiner? Hap in een gouden staart voor extra lengte en maak dat je wegkomt! Pas op voor de kop en het gewone lijf.</p>
  <p>Rekenen staat standaard uit. Kies een groep en slang naar een zwevend plusje voor +20% lengte (100 wordt 120) of een schatkist voor 100 🧱. Tik op het antwoord of druk op 1, 2 of 3. Speel gerust door: na 12 seconden verdwijnt de som vanzelf. Na de eindbaas kun je zonder tijdslimiet nog één eilandstukje verdienen.</p>
 <p>👆 iPad: veeg met je vinger om te sturen. 🚀 = sneller (kost lengte). ⏸ = pauze.<br>💻 Computer: muis, pijltjes of WASD. Spatie = sneller, P = pauze.</p>
 <p>🍎 sneller · 🍉 dubbel zo groot · ⭐ super snel en onoverwinnelijk · 🧲 magneet · 🛡️ schild (1 keer niet af)<br>✨ Gouden bolletje = +20!</p>
