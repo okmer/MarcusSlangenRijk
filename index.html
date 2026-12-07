@@ -257,6 +257,51 @@ const secondLap=[JUNGLE,FACTORY,MUSHROOM,
  {n:'Moddereiland',top:'#a07a54',side:'#664831',g:'#886647',chk:'rgba(53,34,19,.14)',out:'#493e31',deco:'mud'}
 ];
 const discoFloor=['#503372','#39697c','#824773','#56528b'];
+// Naam, silhouet en kleur van het eetbare insect per eilandthema.
+const BUGS={
+ tree:['Lieveheersbeestje','kever','#f25144'],palm:['Duinvlinder','vlinder','#ff9650'],cactus:['Mestkever','kever','#43cab3'],
+ volcano:['Vuurmot','vlinder','#ffb43d'],snow:['IJsmot','vlinder','#58a8df'],candy:['Suikermier','mier','#ba337e'],
+ moon:['Maankever','kever','#a7f078'],rainbow:['Prismavlinder','vlinder','#fe86cf'],jungle:['Blauwe morpho','vlinder','#39aafa'],
+ factory:['Boutkever','kever','#f1b945'],mushroom:['Sporenmot','vlinder','#eb9070'],sausage:['Mosterdmier','mier','#ffdc38'],
+ shadow:['Schaduwmot','vlinder','#b594fa'],grave:['Spookmot','vlinder','#c4f4db'],disco:['Neonkever','kever','#48f4eb'],
+ slime:['Slijmkever','kever','#c1ef38'],cookie:['Kruimelmier','mier','#683e2e'],xmas:['Hulstkever','kever','#ed585e'],
+ easter:['Paasvlinder','vlinder','#c58be4'],music:['Ritmemier','mier','#ffce46'],pirate:['Schatkever','kever','#ffcf59'],
+ nebula:['Sterrenmot','vlinder','#78eff5'],mud:['Moddermier','mier','#724739']
+};
+function spawnBug(){
+ for(let i=0;i<12;i++){
+  const cx=rnd(48,G.w-48),cy=rnd(48,G.h-48);
+  if(wallHit(cx,cy,45)||zoneAt(cx,cy,45))continue;
+  G.bugs.push({cx,cy,x:cx,y:cy,ph:rnd(0,TAU),pace:rnd(.8,1.4)});return;
+ }}
+function stepBugs(dt){
+ const [name,,col]=BUGS[G.land.deco];
+ for(let i=G.bugs.length-1;i>=0;i--){
+  const b=G.bugs[i];b.ph+=dt*b.pace;b.x=b.cx+30*Math.sin(b.ph);b.y=b.cy+18*Math.sin(2*b.ph);
+  for(const s of snakes){if(!s.alive||s.boss||Math.hypot(s.x-b.x,s.y-b.y)>rad(s)+10)continue;
+   s.len+=5;G.bugs.splice(i,1);
+   if(s===player){pop(b.x,b.y-22,name+' +5',col,18);SFX.plop(5)}break}
+ }
+ G.bugWait-=dt;if(G.bugWait<=0){G.bugWait=2;if(G.bugs.length<12)spawnBug()}
+}
+function drawBug(b,style,s){
+ const [x,y]=proj(b.x,b.y),[,kind,col]=style,k=Math.max(.65,s);
+ c.save();c.translate(x,y);ell(c,0,0,9*k,3*k,'rgba(0,0,0,.24)');
+ c.translate(0,-(kind==='vlinder'?9:4)*k);c.scale(k,k);
+ c.rotate(faceAngle(Math.atan2(36*Math.cos(2*b.ph),30*Math.cos(b.ph))));
+ if(kind==='vlinder'){
+  const spread=4+2*Math.sin(b.ph*11);
+  for(const sign of [-1,1]){ell(c,2,sign*spread,6,spread,col);dot(c,3,sign*spread,1.7,'#fff');ell(c,-4,sign*spread*.7,4,3,col)}
+  ell(c,0,0,6,1.6,'#332a37');
+ }else{
+  for(const sign of [-1,1])for(const dx of [-4,0,4])ln(c,dx,sign*2,dx-2,sign*6,1.4,'#342c32');
+  ell(c,-2,0,kind==='kever'?7:4,kind==='kever'?5:3.5,col);
+  if(kind==='kever'){dot(c,-2,-2,1.5,'#352f36');dot(c,0,2,1.4,'#352f36')}
+  else dot(c,3,0,2.5,col);
+  dot(c,7,0,2.8,'#352f36');
+ }
+ c.restore();
+}
 const landOf=i=>{const special=secondLap[i-LANDS.length];if(special)return {...special,name:special.n};
  const L=LANDS[i%LANDS.length];return {...L,name:L.n+(i>=LANDS.length?' '+(Math.floor(i/LANDS.length)+1):'')}};
 const propThemes={
@@ -630,6 +675,7 @@ function startRound(){
  G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(save.land),small:false};
  paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0};ptr.swipe=null;
  makeField(6,[[G.w/2,G.h/2,320]]);
+ G.bugs=[];G.bugWait=2;for(let i=0;i<12;i++)spawnBug();
  player=mkSnake(G.w/2,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
  for(let i=0;i<G.aiCount;i++)spawnAI();
  for(let i=0;i<G.orbCount;i++)addOrb();
@@ -738,6 +784,7 @@ function aiThink(s,dt){
  else if(thr){ang=Math.atan2(s.y-thr.y,s.x-thr.x);s.boost=td<150&&s.len>25}
  else if(prey){ang=Math.atan2(prey.y-s.y,prey.x-s.x);s.boost=pd<220&&s.len>35}
  else{let bo=null,bd=1e9;for(const o of orbs){const d=(o.x-s.x)*(o.x-s.x)+(o.y-s.y)*(o.y-s.y);if(d<bd){bd=d;bo=o}}
+  if(G.bugs)for(const b of G.bugs){const d=(b.x-s.x)**2+(b.y-s.y)**2;if(d<bd){bd=d;bo=b}}
   if(bo&&bd<500*500)ang=Math.atan2(bo.y-s.y,bo.x-s.x);else ang=s.a+rnd(-1,1)}
  if(G.zones&&G.zones.some(z=>z.k==='lava')){const z=zoneAt(s.x,s.y,50)||zoneAt(s.x+Math.cos(ang)*90,s.y+Math.sin(ang)*90,50)||zoneAt(s.x+Math.cos(ang)*180,s.y+Math.sin(ang)*180,50);
   if(z){const away=Math.atan2(s.y-z.y,s.x-z.x),side=normA(ang-away)>0?1:-1;ang=zoneAt(s.x,s.y,20)?away:away+side*1.3}}
@@ -857,6 +904,7 @@ function update(dt){
    if(s===player&&Math.random()<dt*3)SFX.sizzle()}}
  if(G.tipT>0)G.tipT-=dt;if(G.bonkT>0)G.bonkT-=dt;
  fieldUpdate(dt);
+ if(G.bugs)stepBugs(dt);
  G.goldT=(G.goldT===undefined?rnd(6,10):G.goldT)-dt;
  if(G.goldT<=0){G.goldT=rnd(12,20);if(orbs.filter(o=>o.gold).length<(G.mode==='boss'?2:1))addGold()}
  // bolletjes eten
@@ -1290,6 +1338,7 @@ function render(){
  for(const h of G.houses||[])if(vis(h.x,h.y,80))drawHouse(h,s);
  for(const t of G.trees||[])if(vis(t.x,t.y,80))drawTree(t,s,T);
  }
+ if(G.bugs)for(const b of G.bugs)if(vis(b.x,b.y,25))drawBug(b,BUGS[L.deco],s);
  for(const f of fruits){if(f.x<x0-30||f.x>x1+30||f.y<y0-30||f.y>y1+30)continue;const p=proj(f.x,f.y),sz=Math.max(24,34*s),bob=Math.sin(T*3+f.ph)*4;
   const g=c.createLinearGradient(0,p[1]-sz*3.2,0,p[1]);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,f.k==='s'?'rgba(255,225,77,.55)':'rgba(255,255,255,.45)');c.fillStyle=g;c.fillRect(p[0]-sz*.45,p[1]-sz*3.2,sz*.9,sz*3.2)
   ell(c,p[0],p[1],sz*.4,sz*.2,'rgba(0,0,0,.25)');c.globalAlpha=.35;c.fillStyle=f.k==='s'?'#ffe14d':'#fff';circ(c,p[0],p[1]-sz*.6,sz*.7);c.globalAlpha=1;
@@ -1538,6 +1587,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.7.0','Elk land heeft een eigen insect! Vang er een in de verzamelronde voor 5 extra lengte. Andere slangen lusten ze ook.'],
  ['1.6.0','Gewoon land blijft op elk eiland vrij. Alleen waar je een boom plant, krijg je een fruitboom in het speelveld.'],
  ['1.5.1','In Worstenland blijft gewoon land kaal. Alleen met de Worstenboom-tegel plant je een boom.'],
  ['1.5.0','Bij de laatste 3 seconden van een power-up kleurt de afteller goud en verschijnt er een uitroepteken.'],
