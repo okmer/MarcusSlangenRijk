@@ -515,7 +515,8 @@ const PRICE=[0,0,0,300,0,300,300,900,600,300,300,900,300,0,600,900,600,600,600,9
 if(!Array.isArray(save.unlocked))save.unlocked=[...new Set([0,1,2,4,13,save.skin])];
 const isOpen=i=>save.unlocked.includes(i);
 function unlockRandom(){const l=SK.map((_,i)=>i).filter(i=>!isOpen(i));if(!l.length)return -1;const i=l[Math.floor(rnd(0,l.length))];save.unlocked.push(i);return i}
-function drawSkinCard(x,s,peek=0){x.clearRect(0,0,160,160);SQ=true;[[118,134],[84,150]].forEach(([px,py],k)=>{x.fillStyle=s.c[(k+1)%s.c.length];circ(x,px,py,22)});SQ=false;drawHead(x,s,80-peek*2,70-peek*3,46,peek*1.5)}
+function drawSkinCard(x,s,peek=0,nod=0){x.clearRect(0,0,160,160);SQ=true;[[118,134],[84,150]].forEach(([px,py],k)=>{x.fillStyle=s.c[(k+1)%s.c.length];circ(x,px,py,22)});SQ=false;
+ x.save();x.translate(80-peek*2,70-peek*3+nod*8);x.scale(1,1-nod*.12);drawHead(x,s,0,0,46,peek*1.5);x.restore()}
 function drawHead(c,sk,x,y,R,a){const col=sk.c[0],c2=sk.c[1]||sk.c[0];c.save();
  SQ=true;c.lineCap='square';if(sk.h!=='ghost'){c.fillStyle=sk.h==='pacman'?'#ffe000':sk.h==='panda'?'#fff':col;rrect(c,x-R,y-R*.7,2*R,2*R,R*.38);c.fill();c.fillStyle='rgba(0,0,0,.35)';c.fill()}
  try{HEADS[sk.h](c,x,y,R,a,col,c2)}finally{SQ=false;c.restore()}}
@@ -587,15 +588,19 @@ nameField.value=save.playerName;
 nameField.addEventListener('input',()=>{save.playerName=cleanName(nameField.value);store()});
 nameField.addEventListener('blur',()=>{nameField.value=save.playerName});
 nameField.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)nameField.blur()});
-let selectedCard=null,peekTime=0,lastPeek=0;
+const nodDuration=.36;
+let selectedCard=null,peekTime=0,lastPeek=0,nodLeft=0,lastNod=0;
 function stepSelectedCard(dt){
  if(!selectedCard||document.hidden||$('helpBox').classList.contains('on'))return;
- peekTime=calmHud?.matches?0:(peekTime+dt)%4;
+ if(calmHud?.matches){nodLeft=peekTime=0}
+ else if(nodLeft>0)nodLeft=Math.max(0,nodLeft-dt);
+ else peekTime=(peekTime+dt)%4;
+ const nod=Math.sin(Math.PI*nodLeft/nodDuration);
  const t=peekTime-2,peek=t>0&&t<1.4?Math.round(8*Math.sin(Math.PI*t/1.4)**2)/8:0;
- if(peek!==lastPeek){drawSkinCard(selectedCard,SK[save.skin],peek);lastPeek=peek}
+ if(peek!==lastPeek||nod!==lastNod){drawSkinCard(selectedCard,SK[save.skin],peek,nod);lastPeek=peek;lastNod=nod}
 }
 function buildMenu(){
- selectedCard=null;peekTime=lastPeek=0;
+ selectedCard=null;peekTime=lastPeek=nodLeft=lastNod=0;
  const box=$('skins');box.innerHTML='';
  SK.forEach((s,i)=>{const open=isOpen(i),d=document.createElement('div');
   d.dataset.head=s.h;
@@ -610,7 +615,7 @@ function buildMenu(){
    else if(save.blocks>=PRICE[i]){buying=i;needI=-1}
    else{needI=i;buying=-1;SFX.hurt()}
    store();buildMenu();
-   if(save.skin===i){peekTime=2.35;stepSelectedCard(0)}};
+   if(save.skin===i){nodLeft=nodDuration;stepSelectedCard(.025)}};
   box.appendChild(d)});
  const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
  $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  ⭐ Sterren: ${st}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
@@ -1923,6 +1928,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.17.2','Je slang knikt even als je haar kiest. Daarna kijkt ze rustig rond.'],
  ['1.17.1','Tik op een slang om haar meteen te zien opkijken.'],
  ['1.17.0','Je gekozen slang kijkt af en toe nieuwsgierig op in het menu.'],
  ['1.16.0','Wie even op het titelscherm wacht, kan een verdwaald eilandbeestje betrappen.'],

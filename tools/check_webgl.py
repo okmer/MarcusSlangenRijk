@@ -18,6 +18,13 @@ try {
   choice.click();
   if(document.querySelector('.sk.sel').dataset.head!==choice.dataset.head||document.querySelector('.sk.sel canvas').toDataURL()===atRest)
    throw Error('new selection did not react immediately');
+  const chosen=document.querySelector('.sk.sel canvas'),startNod=chosen.toDataURL();
+  stepSelectedCard(.14);
+  if(chosen.toDataURL()===startNod||lastPeek!==0)throw Error('selection should nod without looking around');
+  stepSelectedCard(.4);stepSelectedCard(1);
+  if(chosen.toDataURL()!==atRest)throw Error('missing pause after nod');
+  stepSelectedCard(1.7);
+  if(chosen.toDataURL()===atRest||lastNod!==0)throw Error('idle glance did not resume');
   stepVisitor(visitor.delay);stepVisitor(2.5);
   const bugBox=menuBug.getBoundingClientRect(),playBox=$('play').getBoundingClientRect();
   if(menuBug.hidden||bugBox.bottom>=playBox.top||!menuBug.firstElementChild.getContext('2d').getImageData(0,0,96,96).data.some(Boolean))
