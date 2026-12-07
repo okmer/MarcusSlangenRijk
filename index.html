@@ -268,45 +268,86 @@ const BUGS={
  easter:['Paasvlinder','vlinder','#c58be4'],music:['Ritmemier','mier','#ffce46'],pirate:['Schatkever','kever','#ffcf59'],
  nebula:['Sterrenmot','vlinder','#78eff5'],mud:['Moddermier','mier','#724739']
 };
+const BUG_LIMIT=3,BUG_RADIUS=19;
+function bugGround(x,y){return x>=24&&y>=24&&x<=G.w-24&&y<=G.h-24&&!wallHit(x,y,BUG_RADIUS)&&!zoneAt(x,y,BUG_RADIUS)}
+function nearestBody(x,y,range){
+ let gap=range,hit=null;
+ for(const s of snakes){if(!s.alive)continue;
+  const r=rad(s)+BUG_RADIUS,m=r+range,bb=s.bb;
+  if(x<bb.x0-m||x>bb.x1+m||y<bb.y0-m||y>bb.y1+m)continue;
+  let prev=s.segs[0];
+  for(const p of s.segs){const dx=p.x-prev.x,dy=p.y-prev.y;
+   const t=clamp(((x-prev.x)*dx+(y-prev.y)*dy)/(dx*dx+dy*dy||1),0,1);
+   const px=prev.x+t*dx,py=prev.y+t*dy,d=Math.hypot(x-px,y-py)-r;
+   if(d<gap){gap=d;hit={x:px,y:py,gap}}prev=p;
+  }
+ }
+ return hit;
+}
 function spawnBug(){
  for(let i=0;i<12;i++){
-  const cx=rnd(48,G.w-48),cy=rnd(48,G.h-48);
-  if(wallHit(cx,cy,45)||zoneAt(cx,cy,45))continue;
-  G.bugs.push({cx,cy,x:cx,y:cy,ph:rnd(0,TAU),pace:rnd(.8,1.4)});return;
+  const x=rnd(48,G.w-48),y=rnd(48,G.h-48);
+  if(!bugGround(x,y)||nearestBody(x,y,60))continue;
+  G.bugs.push({x,y,a:rnd(0,TAU),ph:rnd(0,TAU)});return;
  }}
 function stepBugs(dt){
  const [name,,col]=BUGS[G.land.deco];
  for(let i=G.bugs.length-1;i>=0;i--){
-  const b=G.bugs[i];b.ph+=dt*b.pace;b.x=b.cx+30*Math.sin(b.ph);b.y=b.cy+18*Math.sin(2*b.ph);
-  for(const s of snakes){if(!s.alive||s.boss||Math.hypot(s.x-b.x,s.y-b.y)>rad(s)+10)continue;
-   s.len+=5;G.bugs.splice(i,1);
-   if(s===player){pop(b.x,b.y-22,name+' +5',col,18);SFX.plop(5)}break}
+  const b=G.bugs[i];let threat=null,hd=170;
+  for(const s of snakes){if(!s.alive||s.boss)continue;
+   const d=Math.hypot(s.x-b.x,s.y-b.y);
+   if(d<=rad(s)+BUG_RADIUS){s.len+=5;G.bugs.splice(i,1);
+    if(s===player){pop(b.x,b.y-22,name+' +5',col,18);SFX.plop(5)}break}
+   if(d<hd){hd=d;threat=s}
+  }
+  if(G.bugs[i]!==b)continue;
+  const body=nearestBody(b.x,b.y,42),avoid=body||threat;
+  const speed=threat?103:55;b.ph+=dt*(threat?11:7);
+  const want=avoid?Math.atan2(b.y-avoid.y,b.x-avoid.x):b.a+.55*Math.sin(b.ph*.25);
+  if(body&&body.gap<0){const push=.1-body.gap,x=b.x+Math.cos(want)*push,y=b.y+Math.sin(want)*push;
+   if(bugGround(x,y)&&!nearestBody(x,y,0)){b.x=x;b.y=y}}
+  const heading=b.a+clamp(normA(want-b.a),-4.8*dt,4.8*dt);
+  for(const turn of [0,.5,-.5,1,-1,1.6,-1.6,Math.PI]){
+   const a=heading+turn,cs=Math.cos(a),sn=Math.sin(a),look=speed*dt+16;
+   if(!bugGround(b.x+cs*look,b.y+sn*look)||nearestBody(b.x+cs*look,b.y+sn*look,0))continue;
+   const x=b.x+cs*speed*dt,y=b.y+sn*speed*dt;
+   if(!bugGround(x,y)||nearestBody(x,y,0))continue;
+   b.x=x;b.y=y;b.a=a;break;
+  }
  }
- G.bugWait-=dt;if(G.bugWait<=0){G.bugWait=2;if(G.bugs.length<12)spawnBug()}
+ G.bugWait-=dt;if(G.bugWait<=0){G.bugWait=10;if(G.bugs.length<BUG_LIMIT)spawnBug()}
+}
+function bugModel(box,b,style){
+ const [,kind,col]=style,cs=Math.cos(b.a),sn=Math.sin(b.a),beat=Math.sin(b.ph),dark='#443849';
+ const put=(x,z,h,w,d,t,color)=>box(b.x+cs*x-sn*z,b.y+sn*x+cs*z,h,w,d,t,color,b.a);
+ const fly=kind==='vlinder',spider=kind==='spin',lift=fly?7+2*beat:0;
+ for(const side of [-1,1]){
+  if(fly){const span=12+4*beat;
+   put(2,side*(4+span/2),lift+8,15,span,4,col);
+   put(-8,side*9,lift+5,9,10,4,col);put(3,side*(4+span*.7),lift+12,5,4,2,'#fff1c8');
+  }else for(let j=0;j<(spider?4:3);j++){
+   const dx=-8+j*5,step=Math.sin(b.ph+Math.PI*(j+(side>0?1:0)));
+   put(dx+step*2,side*10,3,3,9,3,dark);put(dx+step*3,side*14,Math.max(0,step*2),4,4,5,dark);
+  }
+ }
+ put(-8,2*beat,lift+4,15,fly?7:16,fly?7:13,col);
+ put(3,0,lift+4,11,10,10,kind==='mier'?col:dark);
+ put(13,0,lift+5,10,13,11,spider?'#af68bd':col);
+ for(const side of [-1,1])put(17,side*5,lift+12,4,4,5,'#fff');
+ if(spider){put(-9,2*beat,17,9,9,4,'#fff0fa')}
+ if(kind==='kever')for(const side of [-1,1])put(-8,2*beat+side*4,17,4,3,2,dark);
 }
 function drawBug(b,style,s){
- const [x,y]=proj(b.x,b.y),[,kind,col]=style,k=Math.max(.65,s);
- c.save();c.translate(x,y);ell(c,0,0,9*k,3*k,'rgba(0,0,0,.24)');
- c.translate(0,-(kind==='vlinder'?9:4)*k);c.scale(k,k);
- c.rotate(faceAngle(Math.atan2(36*Math.cos(2*b.ph),30*Math.cos(b.ph))));
- if(kind==='spin'){
-  for(const sign of [-1,1])for(let i=0;i<4;i++){const dx=i*3-5,tip=dx*1.65+Math.sin(b.ph*8+i)*1.5;
-   ln(c,dx,sign*2,tip,sign*7,1.5,'#763e83');ln(c,tip,sign*7,tip-1,sign*10,1.5,'#763e83')}
-  for(const [dx,dy,r] of [[-5,0,5],[-2,-3,4],[-1,3,4],[1,0,5]])dot(c,dx,dy,r,col);
-  dot(c,-3,-3,2,'#fff');dot(c,6,0,3.8,'#af68bd');
-  for(const sign of [-1,1])dot(c,8,sign*1.6,1,'#fff');
- }else if(kind==='vlinder'){
-  const spread=4+2*Math.sin(b.ph*11);
-  for(const sign of [-1,1]){ell(c,2,sign*spread,6,spread,col);dot(c,3,sign*spread,1.7,'#fff');ell(c,-4,sign*spread*.7,4,3,col)}
-  ell(c,0,0,6,1.6,'#332a37');
- }else{
-  for(const sign of [-1,1])for(const dx of [-4,0,4])ln(c,dx,sign*2,dx-2,sign*6,1.4,'#342c32');
-  ell(c,-2,0,kind==='kever'?7:4,kind==='kever'?5:3.5,col);
-  if(kind==='kever'){dot(c,-2,-2,1.5,'#352f36');dot(c,0,2,1.4,'#352f36')}
-  else dot(c,3,0,2.5,col);
-  dot(c,7,0,2.8,'#352f36');
+ const pieces=[],p=proj(b.x,b.y);ell(c,p[0],p[1],17*s,7*s,'rgba(0,0,0,.22)');
+ bugModel((x,y,h,w,d,t,col,a)=>pieces.push({x,y,h,w,d,t,col,a}),b,style);
+ pieces.sort((a,b)=>(a.y-b.y)*.86+(a.h-b.h)*TILT);
+ for(const q of pieces){const cs=Math.cos(q.a),sn=Math.sin(q.a),[cx,cy]=proj(q.x,q.y);
+  const top=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[cx+(cs*i*q.w-sn*j*q.d)*s/2,cy+(sn*i*q.w+cs*j*q.d)*TILT*s/2-(q.h+q.t)*.866*s]);
+  const face=(pts,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.closePath();c.fill()};
+  for(let i=0;i<4;i++){const u=top[i],v=top[(i+1)%4];if(v[0]>=u[0])continue;
+   const h=q.t*.866*s,side=[u,v,[v[0],v[1]+h],[u[0],u[1]+h]];face(side,q.col);face(side,'rgba(0,0,0,.25)')}
+  face(top,q.col);
  }
- c.restore();
 }
 const landOf=i=>{const special=secondLap[i-LANDS.length];if(special)return {...special,name:special.n};
  const L=LANDS[i%LANDS.length];return {...L,name:L.n+(i>=LANDS.length?' '+(Math.floor(i/LANDS.length)+1):'')}};
@@ -681,9 +722,9 @@ function startRound(){
  G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(save.land),small:false};
  paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0};ptr.swipe=null;
  makeField(6,[[G.w/2,G.h/2,320]]);
- G.bugs=[];G.bugWait=2;for(let i=0;i<12;i++)spawnBug();
  player=mkSnake(G.w/2,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
  for(let i=0;i<G.aiCount;i++)spawnAI();
+ G.bugs=[];G.bugWait=10;for(let i=0;i<BUG_LIMIT;i++)spawnBug();
  for(let i=0;i<G.orbCount;i++)addOrb();
  for(let i=0;i<3;i++)addFruit();
  cam.x=player.x;cam.y=player.y;cam.s=1;frameArena();setMsg('Eet zoveel mogelijk bolletjes!',3);
@@ -1311,6 +1352,7 @@ function voxelArena(v,L){
  if(pickup&&!pickup.chest&&seen(pickup.x,pickup.y)){
   const a=.27,cs=Math.cos(a),sn=Math.sin(a);
   for(const [dx,dz] of plusBlocks)box(pickup.x+dx*15*cs,pickup.y+dx*15*sn,plusHeight(T)+dz*15,14,14,14,'#35decd',a)}
+ if(G.bugs)for(const b of G.bugs)if(seen(b.x,b.y))bugModel(box,b,BUGS[L.deco]);
  if(G.mode==='victory'){const d=G.dead;voxelBody(box,seen,d,d.segs.length-d.popped,d.r,d.cols,1)}
  for(const a of snakes)if(a.alive){
   const r=rad(a),cols=a.angry?['#82223b','#ff6139']:a.skin.c;
@@ -1344,7 +1386,7 @@ function render(){
  for(const h of G.houses||[])if(vis(h.x,h.y,80))drawHouse(h,s);
  for(const t of G.trees||[])if(vis(t.x,t.y,80))drawTree(t,s,T);
  }
- if(G.bugs)for(const b of G.bugs)if(vis(b.x,b.y,25))drawBug(b,BUGS[L.deco],s);
+ if(!vox&&G.bugs)for(const b of G.bugs)if(vis(b.x,b.y,30))drawBug(b,BUGS[L.deco],s);
  for(const f of fruits){if(f.x<x0-30||f.x>x1+30||f.y<y0-30||f.y>y1+30)continue;const p=proj(f.x,f.y),sz=Math.max(24,34*s),bob=Math.sin(T*3+f.ph)*4;
   const g=c.createLinearGradient(0,p[1]-sz*3.2,0,p[1]);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,f.k==='s'?'rgba(255,225,77,.55)':'rgba(255,255,255,.45)');c.fillStyle=g;c.fillRect(p[0]-sz*.45,p[1]-sz*3.2,sz*.9,sz*3.2)
   ell(c,p[0],p[1],sz*.4,sz*.2,'rgba(0,0,0,.25)');c.globalAlpha=.35;c.fillStyle=f.k==='s'?'#ffe14d':'#fff';circ(c,p[0],p[1]-sz*.6,sz*.7);c.globalAlpha=1;
@@ -1593,6 +1635,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.8.0','Nog maar drie insecten tegelijk: grotere Blox-beestjes met bewegende poten of vleugels. Ze vluchten voor slangen en zoeken een weg om hun lijf heen.'],
  ['1.7.1','In Snoepland kruipen eetbare roze suikerspinnen met acht wiebelpootjes.'],
  ['1.7.0','Elk land heeft een eigen insect! Vang er een in de verzamelronde voor 5 extra lengte. Andere slangen lusten ze ook.'],
  ['1.6.0','Gewoon land blijft op elk eiland vrij. Alleen waar je een boom plant, krijg je een fruitboom in het speelveld.'],
