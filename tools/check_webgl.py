@@ -14,6 +14,10 @@ try {
   const still=portrait.toDataURL(),unchanged=other.toDataURL();
   stepSelectedCard(2.7);
   if(portrait.toDataURL()===still||other.toDataURL()!==unchanged)throw Error('wrong menu portrait animation');
+  const choice=document.querySelector('.sk:not(.lock):not(.sel)'),atRest=choice.querySelector('canvas').toDataURL();
+  choice.click();
+  if(document.querySelector('.sk.sel').dataset.head!==choice.dataset.head||document.querySelector('.sk.sel canvas').toDataURL()===atRest)
+   throw Error('new selection did not react immediately');
   stepVisitor(visitor.delay);stepVisitor(2.5);
   const bugBox=menuBug.getBoundingClientRect(),playBox=$('play').getBoundingClientRect();
   if(menuBug.hidden||bugBox.bottom>=playBox.top||!menuBug.firstElementChild.getContext('2d').getImageData(0,0,96,96).data.some(Boolean))

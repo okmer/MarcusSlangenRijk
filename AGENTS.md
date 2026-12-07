@@ -27,7 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
-- Alleen de gekozen slangenkaart kijkt af en toe op in het menu; de andere portretten blijven stil, net als de selectie bij verminderde beweging.
+- De gekozen slangenkaart kijkt meteen op bij selectie en daarna af en toe; de andere portretten blijven stil, net als de selectie bij verminderde beweging.
 - Eén stil menu-grapje per bezoek: het insect van het huidige eiland kruipt na even wachten vanuit de linkerbovenhoek binnen. Tikken laat het spartelen en vluchten; bij verminderde beweging blijft het weg.
 - Vrij spelen vanuit de galerij gebruikt het getoonde archiefeiland (`run.island`) voor zowel thema als bouwtegels, ook bij de baas en opnieuw spelen. Dit verandert het actieve bouweiland in de save niet.
 - Sinds 1.15.0 start de kast met Slangenpong in plaats van de parade. Elke gewonnen rally telt; een tegendoelpunt wist geen punten. Punt tien opent het dansfeest en bewaart de kroon.

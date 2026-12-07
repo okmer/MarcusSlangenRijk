@@ -609,7 +609,8 @@ function buildMenu(){
    else if(i===buying){save.blocks-=PRICE[i];save.unlocked.push(i);save.skin=i;buying=-1;SFX.star()}
    else if(save.blocks>=PRICE[i]){buying=i;needI=-1}
    else{needI=i;buying=-1;SFX.hurt()}
-   store();buildMenu()};
+   store();buildMenu();
+   if(save.skin===i){peekTime=2.35;stepSelectedCard(0)}};
   box.appendChild(d)});
  const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
  $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  ⭐ Sterren: ${st}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
@@ -1922,6 +1923,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.17.1','Tik op een slang om haar meteen te zien opkijken.'],
  ['1.17.0','Je gekozen slang kijkt af en toe nieuwsgierig op in het menu.'],
  ['1.16.0','Wie even op het titelscherm wacht, kan een verdwaald eilandbeestje betrappen.'],
  ['1.15.3','In volledig scherm wijzen de vier hoekjes van de schermknop naar binnen.'],
