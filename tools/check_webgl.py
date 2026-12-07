@@ -10,7 +10,7 @@ probe = """
 try {
  const face=document.createElement('canvas');face.width=face.height=96;
  const fc=face.getContext('2d',{willReadFrequently:true});
- for(const h of ['uil','konijn','sokzilla','wcobra','robot']){
+ for(const h of ['uil','konijn','sokzilla','wcobra','robot','nevel']){
   const sk=SK.find(s=>s.h===h);
   const paint=b=>{fc.clearRect(0,0,96,96);drawHead(fc,sk,48,48,24,0,b);return face.toDataURL()};
   const resting=paint(),half=paint(.5),open=paint(1);
