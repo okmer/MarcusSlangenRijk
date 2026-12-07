@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- Versie 1.3.0 vult de slangenkeuze aan tot 27 skins met Graaf Frikandel, De WCobra en Sokzilla. Ze staan achteraan zodat opgeslagen skinnummers hetzelfde blijven.
 - Op het titelscherm volgen de speelknoppen direct op de slangenkeuze. Naam en rekengroep staan samen in één uitklapbare regel eronder; wijzigen wordt direct lokaal bewaard.
 - Zet voor elke nieuwe speelversie bovenaan `releases` in `index.html` het nummer en een korte Nederlandse zin voor spelers. Verhoog het laatste getal voor fixes en het middelste voor nieuwe functies. Het titelscherm en Info → Wat is er nieuw? gebruiken allebei deze lijst.
 - Bij moeilijkere sommen voor groep 5 en 6 delen de afleiders waar mogelijk het eindcijfer van de uitkomst. Kleine tafels en sommen voor groep 4 houden nabije antwoordopties.
