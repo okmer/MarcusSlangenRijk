@@ -40,6 +40,8 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .cornerBtn{--size:56px;position:fixed;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:var(--size);height:var(--size);margin:0;padding:0;border:0;border-radius:50%;font-size:26px;line-height:1;background:rgba(0,0,0,.35);z-index:10}
 #fullBtn{left:calc(26px + var(--size) + env(safe-area-inset-left,0px))}
 #fullBtn svg{display:block;width:26px;height:26px;margin:auto}
+#menuBug{position:absolute;top:3px;left:0;width:48px;height:48px;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+#menuBug canvas{width:100%;height:100%;display:block}
 #fullHint{position:fixed;bottom:calc(82px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:21;max-width:90vw;width:max-content;background:#163343;color:white;border-radius:10px;padding:10px 16px;box-sizing:border-box;pointer-events:none}
 #ic{width:min(900px,100%);height:auto;border-radius:18px;touch-action:manipulation}
 #pauseBtn{bottom:calc(26px + var(--size) + env(safe-area-inset-bottom,0px));display:none}
@@ -129,6 +131,7 @@ body.blox #ic{border-radius:10px}
 <button id="pauseBtn" class="cornerBtn">⏸</button>
 
 <div id="menu" class="screen on">
+  <button id="menuBug" type="button" aria-label="Tik op het beestje" hidden><canvas width="96" height="96" aria-hidden="true"></canvas></button>
   <button class="cornerBtn infoBtn" id="menuHelp" aria-label="Speluitleg">ℹ</button>
   <h1><span class="tb"><small>MARCUS'</small>SLANGEN RIJK<em>BLOX</em></span></h1>
   <small id="gameVersion"></small>
@@ -332,13 +335,13 @@ function bugModel(box,b,style){
  if(spider){put(-9,2*beat,17,9,9,4,'#fff0fa')}
  if(kind==='kever')for(const side of [-1,1])put(-8,2*beat+side*4,17,4,3,2,dark);
 }
-function drawBug(b,style,s){
- const pieces=[],p=proj(b.x,b.y);ell(c,p[0],p[1],17*s,7*s,'rgba(0,0,0,.22)');
- bugModel((x,y,h,w,d,t,col,a)=>pieces.push({x,y,h,w,d,t,col,a}),b,style);
+function drawBug(b,style,s,ctx=c,project=proj,flipped=false){
+ const pieces=[],p=project(b.x,b.y);ell(ctx,p[0],p[1],17*s,7*s,'rgba(0,0,0,.22)');
+ bugModel((x,y,h,w,d,t,col,a)=>pieces.push({x,y,h:flipped?24-h-t:h,w,d,t,col,a}),b,style);
  pieces.sort((a,b)=>(a.y-b.y)*.86+(a.h-b.h)*TILT);
- for(const q of pieces){const cs=Math.cos(q.a),sn=Math.sin(q.a),[cx,cy]=proj(q.x,q.y);
+ for(const q of pieces){const cs=Math.cos(q.a),sn=Math.sin(q.a),[cx,cy]=project(q.x,q.y);
   const top=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[cx+(cs*i*q.w-sn*j*q.d)*s/2,cy+(sn*i*q.w+cs*j*q.d)*TILT*s/2-(q.h+q.t)*.866*s]);
-  const face=(pts,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.closePath();c.fill()};
+  const face=(pts,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)ctx.lineTo(...pts[i]);ctx.closePath();ctx.fill()};
   for(let i=0;i<4;i++){const u=top[i],v=top[(i+1)%4];if(v[0]>=u[0])continue;
    const h=q.t*.866*s,side=[u,v,[v[0],v[1]+h],[u[0],u[1]+h]];face(side,q.col);face(side,'rgba(0,0,0,.25)')}
   face(top,q.col);
@@ -560,6 +563,25 @@ function shake(a){G.shake=Math.max(G.shake||0,a)}
 
 /* ---------- menu ---------- */
 let buying=-1,needI=-1;
+const menuBug=$('menuBug');
+let visitor=null;
+function resetVisitor(){menuBug.hidden=true;visitor={phase:'wait',t:0,x:-48,delay:rnd(7,14),legs:0}}
+function stepVisitor(dt){
+ if(document.hidden||$('helpBox').classList.contains('on'))return;
+ if(calmHud?.matches){menuBug.hidden=true;return}
+ const b=visitor;if(b.phase==='done')return;b.t+=dt;
+ if(b.phase==='wait'){if(b.t<b.delay)return;b.phase='walk';b.t=0;dt=0}
+ if(b.phase==='walk'){b.x+=dt*24;if(b.x>=Math.min(88,W*.14)){b.phase='look';b.t=0}}
+ else if((b.phase==='look'&&b.t>1.8)||(b.phase==='flip'&&b.t>1.1)){b.phase='leave';b.t=0}
+ else if(b.phase==='leave'){b.x-=dt*65;if(b.x<=-48){b.phase='done';menuBug.hidden=true;return}}
+ const flipped=b.phase==='flip',s=1.95;b.legs+=dt*(flipped?26:b.phase==='leave'?14:7);
+ menuBug.hidden=false;menuBug.style.transform=`translateX(${b.x}px)`;
+ const ctx=menuBug.firstElementChild.getContext('2d');ctx.clearRect(0,0,96,96);
+ ctx.save();ctx.translate(48,48);ctx.rotate(flipped?Math.sin(b.legs)*.16:0);
+ drawBug({x:0,y:0,a:b.phase==='leave'?Math.PI+.2:.2,ph:b.legs},BUGS[landOf(save.land).deco],s,ctx,(x,y)=>[x*s,19+y*s*TILT],flipped);ctx.restore();
+}
+menuBug.onclick=()=>{if(visitor.phase==='walk'||visitor.phase==='look'){visitor.phase='flip';visitor.t=0}};
+resetVisitor();
 const nameField=$('playerName');
 nameField.value=save.playerName;
 nameField.addEventListener('input',()=>{save.playerName=cleanName(nameField.value);store()});
@@ -583,7 +605,7 @@ function buildMenu(){
  const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
  $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  ⭐ Sterren: ${st}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
 }
-function showScreen(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=$('pauseBtn').style.display=id==='none'?'block':'none';
+function showScreen(id){if(id!=='menu')resetVisitor();for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=$('pauseBtn').style.display=id==='none'?'block':'none';
  $('fieldMath').hidden=id!=='none'||!fieldMathMode()||!G.fieldQuestion}
 
 /* ---------- spel-toestand ---------- */
@@ -1891,6 +1913,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.16.0','Wie even op het titelscherm wacht, kan een verdwaald eilandbeestje betrappen.'],
  ['1.15.3','In volledig scherm wijzen de vier hoekjes van de schermknop naar binnen.'],
  ['1.15.2','Vrij spelen vanuit Mijn rijk start op het eiland dat je bekijkt, met je eigen bouwwerken.'],
  ['1.15.1','Slangenpong toont je naam links, de stand in het midden en AI rechts.'],
@@ -1948,6 +1971,7 @@ buildMenu();
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if($('menu').classList.contains('on'))stepVisitor(dt);
  if(arcade&&$('arcade').classList.contains('on'))stepArcade(dt);
  if(!paused&&playing()){update(dt);if(playing())render();music()}
  requestAnimationFrame(frame)}

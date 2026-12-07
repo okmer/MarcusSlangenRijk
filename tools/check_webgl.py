@@ -8,6 +8,16 @@ root = Path(__file__).resolve().parents[1]
 chrome = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 probe = """
 try {
+ if(!menuBug.hidden)throw Error('early title visitor');
+ if(!calmHud?.matches){
+  stepVisitor(visitor.delay);stepVisitor(2.5);
+  const bugBox=menuBug.getBoundingClientRect(),playBox=$('play').getBoundingClientRect();
+  if(menuBug.hidden||bugBox.bottom>=playBox.top||!menuBug.firstElementChild.getContext('2d').getImageData(0,0,96,96).data.some(Boolean))
+   throw Error('missing or misplaced title visitor');
+  menuBug.click();if(visitor.phase!=='flip')throw Error('visitor not ticklish');
+  stepVisitor(.5);stepVisitor(.7);stepVisitor(3);stepVisitor(30);
+  if(!menuBug.hidden||visitor.phase!=='done')throw Error('visitor did not leave once');
+ }
  const v=getVoxels();
  if(Boolean(v)!==EXPECT_GL)throw Error('unexpected renderer');
  if(v){
