@@ -55,7 +55,9 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #helpCard summary{cursor:pointer;padding:8px 0;font-weight:bold}
 #helpCard #howBtn{display:block;margin:10px auto 2px}
 #helpClose{position:absolute;top:8px;right:8px;width:46px;height:46px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#e74c3c;border-bottom-color:#922}
-.menuFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:8px 16px;width:min(35em,100%);margin-top:8px}
+.menuSettings{width:min(35em,100%)}
+.menuSettings summary{width:fit-content;max-width:100%;margin:auto;padding:0 6px;line-height:44px;color:#c5cfdd;cursor:pointer;overflow-wrap:anywhere}
+.menuFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:8px 16px}
 .menuField{display:grid;grid-template-columns:6em minmax(0,1fr);align-items:center;gap:8px;width:min(17em,100%);justify-self:center;text-align:right;font-weight:bold}
 .menuField input,.menuField select{box-sizing:border-box;width:100%;height:36px;padding:6px 10px;border:2px solid #7693a8;border-radius:8px;background-color:#fff;color:#17212b;font:inherit;font-size:16px}
 .mathBox{color:white;background:#202936;border-radius:12px;padding:8px;text-align:center;font-weight:bold}
@@ -80,9 +82,10 @@ body.blox button{font-weight:800;border:0;border-radius:10px;background:#393b3d;
 body.blox button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.5)}
 body.blox button.green{background:#00b06f}
 body.blox button.blue{background:#335fff}
-.menuActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(560px,100%);margin:6px 0}
+.menuActions{display:grid;grid-template-columns: minmax(0,3fr) minmax(0,2fr);gap:12px;width:min(560px,100%);margin:6px 0}
 .menuActions button{margin:0;padding:12px 8px;min-height:48px}
 body.blox .menuActions button{font-size:clamp(22px,4vw,34px)}
+body.blox #toIsland{background:#374967;font-size:clamp(16px,3vw,24px)}
 body.blox #info{background:rgba(0,0,0,.4);border-radius:10px;padding:6px 14px;font-weight:700}
 body.blox .sk{background:#232527;border:3px solid #2f3236;border-radius:10px;font-weight:800}
 body.blox .sk canvas{background:linear-gradient(#3b5272,#232527);border-radius:7px}
@@ -147,11 +150,14 @@ body.blox #ic{border-radius:10px}
   <small id="gameVersion"></small>
   <p id="info"></p>
   <div id="skins"></div>
+  <div class="menuActions"><button id="play" class="green">▶ Spelen!</button><button id="toIsland">🏝 Mijn eiland</button></div>
+  <details class="menuSettings">
+  <summary title="Spelersnaam en rekengroep wijzigen">⚙ <span id="settingsText"></span></summary>
   <div class="menuFields">
     <label class="menuField" for="playerName">Spelersnaam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
     <label class="menuField" for="mathGroup">Rekenen <select id="mathGroup"><option value="0">Uit · vrij spelen</option><option value="4">Groep 4</option><option value="5">Groep 5</option><option value="6">Groep 6</option></select></label>
   </div>
-  <div class="menuActions"><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button></div>
+  </details>
 </div>
 
 <div id="result" class="screen">
@@ -203,7 +209,7 @@ if(!Array.isArray(save.tiles)||save.tiles.length!==25)save.tiles=Array(25).fill(
 const store=()=>{try{localStorage.setItem('slangenrijk',JSON.stringify(save))}catch(e){}};
 save.mathGroup=[4,5,6].includes(save.mathGroup)?save.mathGroup:0;
 $('mathGroup').value=String(save.mathGroup);
-$('mathGroup').onchange=()=>{save.mathGroup=Number($('mathGroup').value);store()};
+$('mathGroup').onchange=()=>{save.mathGroup=Number($('mathGroup').value);store();updateSettingsText()};
 function mathQuestion(group){
  const int=(lo,hi)=>Math.floor(rnd(lo,hi+1)),kind=int(0,2);
  let a,b,text,value;
@@ -454,7 +460,9 @@ function shake(a){G.shake=Math.max(G.shake||0,a)}
 let buying=-1,needI=-1;
 const nameField=$('playerName');
 nameField.value=save.playerName;
-nameField.addEventListener('input',()=>{save.playerName=cleanName(nameField.value);store()});
+function updateSettingsText(){$('settingsText').textContent=`${save.playerName} · ${save.mathGroup?'Groep '+save.mathGroup:'Rekenen uit'}`}
+updateSettingsText();
+nameField.addEventListener('input',()=>{save.playerName=cleanName(nameField.value);store();updateSettingsText()});
 nameField.addEventListener('blur',()=>{nameField.value=save.playerName});
 nameField.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)nameField.blur()});
 function buildMenu(){
@@ -1520,6 +1528,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.2.0','Na het kiezen van je slang kun je meteen spelen. Tik op het tandwiel onder de knoppen om je naam of rekengroep te wijzigen.'],
  ['1.1.2','Spelersnaam en rekengroep staan nu onder de slangen, vlak boven de speelknoppen.'],
  ['1.1.1','Het versienummer staat nu rechtsonder op het titelscherm.'],
  ['1.1.0','Bij Info vind je nu per versie wat er is veranderd.'],
