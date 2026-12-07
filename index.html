@@ -1649,7 +1649,9 @@ function drawPong(){
  cube(v,360,6,642,12,322,'#713e92',8);cube(v,360,19,612,9,278,'#28233e',7);
  v.fillStyle='#141e31';v.fillRect(left,top,right-left,bottom-top);
  v.fillStyle='#38586c';for(let y=top+8;y<bottom;y+=18)v.fillRect(358,y,4,9);
- arcText(`JIJ  ${p.wins} / 10`,210,44,21,'#72ffdc');arcText(`KAST  ${p.misses}`,520,44,21,'#ffb8ec');
+ arcText(save.playerName,195,44,21,'#72ffdc',230);
+ arcText(`${p.wins} - ${p.misses}`,360,44,25);
+ arcText('AI',525,44,21,'#ffb8ec');
  for(const [x,y,sk] of [[left+pad,p.player,SK[save.skin]],[right-pad,p.cpu,unicornDJ]]){
   const pts=Array.from({length:7},(_,i)=>[x+Math.sin(arcade.t*4-i*.5)*1.7,y-28+i*9]);
   miniSnake(v,pts,9,sk,-Math.PI/2)}
@@ -1667,7 +1669,7 @@ function arcMini(p,x,y,k){
   else if(v>1&&propThemes[L.deco])themedSprite(acx,L,v,xx,yy+2,v===5?.35:.18);
   else if(v>1){const size=v===5?4:9;cube(acx,xx,yy-size*.6,size,3,size*.7,({2:'#218740',3:'#e38a48',5:'#ff6aab',6:'#8997ac'})[v],1)}
  }acx.restore()}
-function arcText(text,x,y,size,color='#fff'){acx.font=`900 ${size}px ${BF}`;acx.textAlign='center';acx.fillStyle=color;acx.fillText(text,x,y)}
+function arcText(text,x,y,size,color='#fff',maxWidth=arcCanvas.width){acx.font=`900 ${size}px ${BF}`;acx.textAlign='center';acx.fillStyle=color;acx.fillText(text,x,y,maxWidth)}
 function arcSnake(sk,x,y,r,t,crowned=false){
  const pts=Array.from({length:6},(_,i)=>[x-i*r*.92,y+Math.sin(t-i*.66)*r*.35]);
  miniSnake(acx,pts,r,sk,0);if(crowned)pixelCrown(acx,x,pts[0][1]-r,r*.85)}
@@ -1886,6 +1888,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.15.1','Slangenpong toont je naam links, de stand in het midden en AI rechts.'],
  ['1.15.0','Speel Slangenpong in de arcadekast! Win tien punten voor het dansfeest en tik op een gast voor een blokjeslawine.'],
  ['1.14.0','De slangen springen en zwiepen op de dansvloer. Tik op een gast: hij spat uiteen in gekleurde blokjes en danst even later weer mee!'],
  ['1.13.0','De slangenparade is een snoepdisco! Dans met de eenhoorn-dj onder de spiegelbol en tik op de dansvloer voor snoepvuurwerk.'],
