@@ -294,7 +294,7 @@ function stepBugs(dt){
   const b=G.bugs[i];let threat=null,hd=170;
   for(const s of snakes){if(!s.alive||s.boss)continue;
    const d=Math.hypot(s.x-b.x,s.y-b.y);
-   if(d<=rad(s)+BUG_RADIUS){s.len*=1.1;G.bugs.splice(i,1);
+   if(d<=rad(s)+BUG_RADIUS){startChomp(s);s.len*=1.1;G.bugs.splice(i,1);
     if(s===player){run.bug=name;pop(b.x,b.y-22,name+' +10%',col,18);SFX.plop(5)}break}
    if(d<hd){hd=d;threat=s}
   }
@@ -396,7 +396,7 @@ kat(c,x,y,R,a,col){tri(c,x-.9*R,y-.2*R,x-.85*R,y-1.35*R,x-.1*R,y-.8*R,col);tri(c
 hond(c,x,y,R,a,col){ell(c,x-.95*R,y,.36*R,.75*R,'#6b3f1d');ell(c,x+.95*R,y,.36*R,.75*R,'#6b3f1d');dot(c,x,y,R,col);
  ell(c,x,y+.38*R,.55*R,.4*R,'#f5e1c0');ell(c,x,y+.22*R,.22*R,.14*R,'#111');ell(c,x+.08*R,y+.78*R,.16*R,.22*R,'#ff6b8a');
  eye(c,x-.38*R,y-.25*R,.22*R,a);eye(c,x+.38*R,y-.25*R,.22*R,a)},
-pacman(c,x,y,R,a){const open=.15+.45*Math.abs(Math.sin(performance.now()/130)),d=Math.cos(a)>=0?0:Math.PI;
+pacman(c,x,y,R,a,col,c2,bite){const open=bite===undefined?.15+.45*Math.abs(Math.sin(performance.now()/130)):.08+.72*bite,d=Math.cos(a)>=0?0:Math.PI;
  if(SQ){const s=d?-1:1,t=Math.tan(open)*R;c.fillStyle='#ffe000';rrect(c,x-R,y-R,2*R,2*R,R*.38);c.moveTo(x,y);c.lineTo(x+s*R,y-t);c.lineTo(x+s*R,y+t);c.closePath();c.fill('evenodd');dot(c,x-s*.2*R,y-.55*R,.14*R,'#111');return}
  c.fillStyle='#ffe000';c.beginPath();c.moveTo(x,y);c.arc(x,y,R,d+open,d+TAU-open);c.closePath();c.fill();
  dot(c,x+(d?.2:-.2)*R,y-.55*R,.14*R,'#111')},
@@ -517,9 +517,17 @@ const isOpen=i=>save.unlocked.includes(i);
 function unlockRandom(){const l=SK.map((_,i)=>i).filter(i=>!isOpen(i));if(!l.length)return -1;const i=l[Math.floor(rnd(0,l.length))];save.unlocked.push(i);return i}
 function drawSkinCard(x,s,peek=0,nod=0){x.clearRect(0,0,160,160);SQ=true;[[118,134],[84,150]].forEach(([px,py],k)=>{x.fillStyle=s.c[(k+1)%s.c.length];circ(x,px,py,22)});SQ=false;
  x.save();x.translate(80-peek*2,70-peek*3+nod*8);x.scale(1,1-nod*.12);drawHead(x,s,0,0,46,peek*1.5);x.restore()}
-function drawHead(c,sk,x,y,R,a){const col=sk.c[0],c2=sk.c[1]||sk.c[0];c.save();
+function drawHead(c,sk,x,y,R,a,bite){const col=sk.c[0],c2=sk.c[1]||sk.c[0];c.save();
  SQ=true;c.lineCap='square';if(sk.h!=='ghost'){c.fillStyle=sk.h==='pacman'?'#ffe000':sk.h==='panda'?'#fff':col;rrect(c,x-R,y-R*.7,2*R,2*R,R*.38);c.fill();c.fillStyle='rgba(0,0,0,.35)';c.fill()}
- try{HEADS[sk.h](c,x,y,R,a,col,c2)}finally{SQ=false;c.restore()}}
+ try{HEADS[sk.h](c,x,y,R,a,col,c2,bite);
+  if(bite>0&&sk.h!=='pacman'){
+   const beak=sk.h==='eend',fangs=sk.h==='haai'||sk.h==='vampier',my=y+R*(beak||fangs?.42:sk.h==='worm'?.14:.57);
+   const w=R*(beak||fangs?.54:.38)*Math.sqrt(bite),h=R*.36*bite;
+   c.beginPath();c.ellipse(x,my,w,h,0,0,Math.PI);c.closePath();c.fillStyle='#38182a';c.fill();
+   if(fangs){for(const side of [-1,1])tri(c,x+(side*.55-.16)*w,my,x+(side*.55+.16)*w,my,x+side*.55*w,my+h*.64,'#fff')}
+   else{c.fillStyle='#fa8094';c.fillRect(x-w*.35,my+h*.57,w*.7,h*.23)}
+  }
+ }finally{SQ=false;c.restore()}}
 
 /* ---------- geluid & trillen ---------- */
 let AC=null,master=null,musicT=0,musicStep=0,lastPlop=0;
@@ -729,6 +737,7 @@ const pickupLabel=key=>`<canvas class="pickupLabel" width="48" height="48" data-
 const pickupLegend=Object.entries({a:'sneller',b:'dubbele lengte',s:'supersnel en onoverwinnelijk',m:'magneet',h:'schild'}).map(([k,t])=>pickupLabel(k)+' '+t).join(' · ');
 function paintLabels(root){for(const cv of root.querySelectorAll('.pickupLabel'))paintPickup(cv,cv.dataset.pickup)}
 function applyFruit(s,k){
+ startChomp(s);
  const f=FR[k];
  if(!f.timer){s.shield=true;return f.t}
  const remaining=Math.max(0,s[f.timer]??0);
@@ -918,7 +927,7 @@ function bossThink(s,dt){
 function hurtPlayer(headBite=false){
  const p=player;if(p.invuln>0||p.star>0)return;
  if(p.shield){breakShield(p);setMsg('Je schild heeft je gered! 🛡️',1.6);return}
- G.hits++;p.invuln=2;SFX.hurt();shake(14);buzz(200);boom(p.x,p.y,'#ff3b3b',22);
+ startChomp(G.boss);G.hits++;p.invuln=2;SFX.hurt();shake(14);buzz(200);boom(p.x,p.y,'#ff3b3b',22);
  if(!headBite)p.len-=Math.max(6,p.len*.25);
  if(headBite||p.len<10){p.alive=false;boom(p.x,p.y,p.skin.c[0],30);finish(false,headBite?'De eindbaas pakte je kop!':'De eindbaas heeft je opgegeten!')}
  else setMsg('Au! De baas beet je!',1.5)}
@@ -938,7 +947,7 @@ function bossBite(hit,lim){
  let end=hit+1;
  while(end<b.segs.length&&end-hit<max){const p=b.segs[end];if((p.x-player.x)**2+(p.y-player.y)**2>=lim)break;end++}
  const bitten=b.segs.splice(hit,end-hit),cut=bitten.length;updBB(b);
- G.bites++;
+ startChomp(player);G.bites++;
  for(const p of bitten)addOrb(p.x+rnd(-6,6),p.y+rnd(-6,6),.8);
  b.len-=cut;
  if(G.t>=(G.biteFxAt||0)){G.biteFxAt=G.t+.18;boom(q.x,q.y,'#ffe14d',12);SFX.nom();shake(4);buzz(25)}
@@ -958,10 +967,13 @@ function bossClash(){
  for(let i=3;i<p.segs.length;i+=2){const q=p.segs[i],dx=q.x-b.x,dy=q.y-b.y;if(dx*dx+dy*dy<lim){hurtPlayer();return}}}
 
 /* ---------- botsingen ---------- */
+const chompDuration=.26;
+function startChomp(s){if(!(s.chompUntil>G.t))s.chompUntil=G.t+chompDuration}
+function mouthOpen(s){const left=(s.chompUntil??0)-G.t;return left>0&&!calmHud?.matches?Math.sin(Math.PI*Math.min(.97,left/chompDuration)):0}
 function breakShield(s){s.shield=false;s.invuln=1.5;boom(s.x,s.y,'#7cd3ff',20);if(s===player){SFX.shield(false);shake(6);pop(s.x,s.y-40,'Schild! 🛡️','#7cd3ff',28)}}
 function eatSnake(l,w){
  if(l.invuln>0||l.star>0)return false;if(l.shield){breakShield(l);return false}l.alive=false;const gain=l.len*.4;if(!w.boss)w.len+=gain*.5;
- const n=Math.max(3,Math.min(60,Math.floor(l.len/3)));
+ startChomp(w);const n=Math.max(3,Math.min(60,Math.floor(l.len/3)));
  for(let i=0;i<n;i++){const p=l.segs[Math.floor(i*l.segs.length/n)];addOrb(p.x+rnd(-8,8),p.y+rnd(-8,8),gain*.5/n+1)}
  boom(l.x,l.y,l.skin.c[0],24);
  if(w===player){SFX.nom();shake(5);buzz(40);addCombo(5);pop(l.x,l.y-30,'NOM!','#ffe14d',30)}
@@ -980,7 +992,7 @@ function collisions(){
    if(hit<0)continue;
    if(hit>=tail){
     if(!(b.nextRob>G.t)){const n=Math.min(5,b.segs.length-tail);b.segs.length-=n;b.len-=n;a.len+=n;updBB(b);
-     run.raids++;b.nextRob=G.t+.7;b.robbedUntil=G.t+2;b.t=0;
+     startChomp(a);run.raids++;b.nextRob=G.t+.7;b.robbedUntil=G.t+2;b.t=0;
      pop(a.x,a.y-25,`Staartroof! +${n}`,'#ffe14d',22);boom(a.x,a.y,'#ffd34d',10);SFX.nom()}
     continue}
    const as=a.star>0,bs=b.star>0;if(as&&bs)continue;
@@ -1025,7 +1037,7 @@ function update(dt){
  // bolletjes eten
  for(const s of snakes){if(!s.alive||s.boss)continue;const r=rad(s),pr=r+(s.mag>0?280:60),pull=pr*pr,eat=(r+12)*(r+12),ps=s.mag>0?600:330;
   for(let i=orbs.length-1;i>=0;i--){const o=orbs[i],dx=s.x-o.x,dy=s.y-o.y,d=dx*dx+dy*dy;
-   if(d<eat){if(s===player){addCombo(o.gold?3:1);s.len+=o.v*(1+(mult()-1)*.25);boom(o.x,o.y,o.c,o.gold?20:3);if(o.gold){SFX.gold();shake(4);pop(o.x,o.y-30,'+20 GOUD! ✨','#ffd700',30)}else SFX.plop(Math.min(12,G.combo/4))}else s.len+=o.v*.5;orbs[i]=orbs[orbs.length-1];orbs.pop()}
+   if(d<eat){startChomp(s);if(s===player){addCombo(o.gold?3:1);s.len+=o.v*(1+(mult()-1)*.25);boom(o.x,o.y,o.c,o.gold?20:3);if(o.gold){SFX.gold();shake(4);pop(o.x,o.y-30,'+20 GOUD! ✨','#ffd700',30)}else SFX.plop(Math.min(12,G.combo/4))}else s.len+=o.v*.5;orbs[i]=orbs[orbs.length-1];orbs.pop()}
    else if(d<pull){const k=Math.min(1,ps*dt/Math.sqrt(d));o.x+=dx*k;o.y+=dy*k}}}
  for(const s of snakes){if(!s.alive||s.boss)continue;const lim=(rad(s)+24)*(rad(s)+24);
   for(let i=fruits.length-1;i>=0;i--){const f=fruits[i],dx=f.x-s.x,dy=f.y-s.y;if(dx*dx+dy*dy<lim){const msg=applyFruit(s,f.k);fruits.splice(i,1);boom(f.x,f.y,'#ffe14d',14);if(s===player){setMsg(msg,1.6);f.k==='s'?SFX.star():f.k==='h'?SFX.shield(true):SFX.power();buzz(30)}}}
@@ -1489,7 +1501,7 @@ function render(){
   if(a.star>0){c.globalAlpha=.45;c.fillStyle=`hsl(${(G.t*400)%360},100%,60%)`;circ(c,p[0],hy,R*1.5);c.globalAlpha=1}
   if(a.shield){c.globalAlpha=.18;c.fillStyle='#7cd3ff';circ(c,p[0],hy,R*1.7);c.globalAlpha=.85;c.strokeStyle='#bfeaff';c.lineWidth=3;c.beginPath();c.arc(p[0],hy,R*1.7,0,TAU);c.stroke();c.globalAlpha=1}
   if(a.mag>0){c.globalAlpha=.25+.15*Math.sin(G.t*8);c.strokeStyle='#ff4d6d';c.lineWidth=2;c.beginPath();c.arc(p[0],hy,R*2.4+6*Math.sin(G.t*5),0,TAU);c.stroke();c.globalAlpha=1}
-  drawHead(c,{h:a.skin.h,c:cols},p[0],hy,R,faceAngle(a.a));if(a===player&&save.pixelCrown)pixelCrown(c,p[0],hy-R,R*.65);c.globalAlpha=1;
+  drawHead(c,{h:a.skin.h,c:cols},p[0],hy,R,faceAngle(a.a),mouthOpen(a));if(a===player&&save.pixelCrown)pixelCrown(c,p[0],hy-R,R*.65);c.globalAlpha=1;
   if(G.mode!=='victory'){const big=a===player||a.boss,y=hy-R*(a.boss?2.3:1.75);
    txt(nameOf(a),p[0],y-14,big?16:13,a.boss?'#ff6b6b':a===player?'#7dffb5':'#fff');
    txt(lengthLabel(a),p[0],y,big?14:12,a.big>0?'#ffe14d':'#fff')}}
@@ -1928,6 +1940,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.18.0','Hap! In de arena zie je de bek van een slang open en dicht gaan als ze iets eet.'],
  ['1.17.2','Je slang knikt even als je haar kiest. Daarna kijkt ze rustig rond.'],
  ['1.17.1','Tik op een slang om haar meteen te zien opkijken.'],
  ['1.17.0','Je gekozen slang kijkt af en toe nieuwsgierig op in het menu.'],

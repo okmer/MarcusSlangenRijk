@@ -15,6 +15,8 @@ for(const eater of [player,ai]){
  eater.big=4;eater.len=eater===player?123.5:40;
  const len=eater.len;stepBugs(0);stepBugs(0);
  assert(Math.abs(eater.len-len*1.1)<1e-8&&!G.bugs.length,'eenmalig +10% van echte lengte');
+ G.t+=.1;assert(mouthOpen(eater)>.8,'eter opent zijn bek');
+ startChomp(eater);G.t+=.2;assert(mouthOpen(eater)===0,'hap sluit ook bij meerdere hapjes tegelijk');
  stepBugs(9);assert(!G.bugs.length,'geen snelle aanvulling');
  stepBugs(1);assert(G.bugs.length===1,'nieuw insect na wachttijd');
 }

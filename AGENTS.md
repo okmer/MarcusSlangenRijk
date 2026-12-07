@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- De hapmond in de arena is alleen visueel: echte eet- en bijtmomenten starten per slang een korte animatie op de spelklok.
 - De gekozen slangenkaart knikt één keer bij selectie en kijkt pas na een rustpauze rond; de andere portretten blijven stil, net als de selectie bij verminderde beweging.
 - Eén stil menu-grapje per bezoek: het insect van het huidige eiland kruipt na even wachten vanuit de linkerbovenhoek binnen. Tikken laat het spartelen en vluchten; bij verminderde beweging blijft het weg.
 - Vrij spelen vanuit de galerij gebruikt het getoonde archiefeiland (`run.island`) voor zowel thema als bouwtegels, ook bij de baas en opnieuw spelen. Dit verandert het actieve bouweiland in de save niet.
