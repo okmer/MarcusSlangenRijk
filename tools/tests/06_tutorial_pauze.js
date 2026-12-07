@@ -18,5 +18,5 @@ els.howBtn.onclick();assert(els.tut.classList.contains('on'),'uitleg from menu')
 document.documentElement=els.menu;
 document.documentElement.webkitRequestFullscreen=function(){assert(this===els.menu,'request target');document.webkitFullscreenElement=this};
 document.webkitExitFullscreen=function(){assert(this===document,'exit target');document.webkitFullscreenElement=null};
-els.fullBtn.onclick();syncFullScreen();assert(inFullScreen()&&els.fullBtn.textContent==='↙','WebKit enters fullscreen');
-els.fullBtn.onclick();syncFullScreen();assert(!inFullScreen()&&els.fullBtn.textContent==='⛶','WebKit exits fullscreen');
+els.fullBtn.onclick();syncFullScreen();assert(inFullScreen()&&els.fullBtn.title==='Volledig scherm verlaten','WebKit enters fullscreen');
+els.fullBtn.onclick();syncFullScreen();assert(!inFullScreen()&&els.fullBtn.title==='Volledig scherm','WebKit exits fullscreen');

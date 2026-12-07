@@ -39,6 +39,7 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .tool.on{background:#ffb020;border-bottom-color:#b86a00}
 .cornerBtn{--size:56px;position:fixed;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:var(--size);height:var(--size);margin:0;padding:0;border:0;border-radius:50%;font-size:26px;line-height:1;background:rgba(0,0,0,.35);z-index:10}
 #fullBtn{left:calc(26px + var(--size) + env(safe-area-inset-left,0px))}
+#fullBtn svg{display:block;width:26px;height:26px;margin:auto}
 #fullHint{position:fixed;bottom:calc(82px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:21;max-width:90vw;width:max-content;background:#163343;color:white;border-radius:10px;padding:10px 16px;box-sizing:border-box;pointer-events:none}
 #ic{width:min(900px,100%);height:auto;border-radius:18px;touch-action:manipulation}
 #pauseBtn{bottom:calc(26px + var(--size) + env(safe-area-inset-bottom,0px));display:none}
@@ -123,7 +124,7 @@ body.blox #ic{border-radius:10px}
 </aside>
 <button id="boostBtn">🚀</button>
 <button id="muteBtn" class="cornerBtn">🔊</button>
-<button id="fullBtn" class="cornerBtn" type="button" aria-label="Volledig scherm" aria-pressed="false" title="Volledig scherm">⛶</button>
+<button id="fullBtn" class="cornerBtn" type="button" aria-label="Volledig scherm" aria-pressed="false" title="Volledig scherm"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path id="fullCorners" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div id="fullHint" role="status" hidden></div>
 <button id="pauseBtn" class="cornerBtn">⏸</button>
 
@@ -1861,8 +1862,10 @@ const inFullScreen=()=>Boolean(document.fullscreenElement||document.webkitFullsc
 let fullHintTimer;
 function syncFullScreen(){
  const active=inFullScreen();
- fullBtn.setAttribute('aria-pressed',String(active));fullBtn.textContent=active?'↙':'⛶';
+ fullBtn.setAttribute('aria-pressed',String(active));
+ $('fullCorners').setAttribute('d',active?'M3 9h6V3 M15 3v6h6 M21 15h-6v6 M9 21v-6H3':'M9 3H3v6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6');
  fullBtn.title=active?'Volledig scherm verlaten':'Volledig scherm';
+ fullBtn.setAttribute('aria-label',fullBtn.title);
  fullHint.hidden=true;
 }
 function showFullHint(text){
@@ -1888,6 +1891,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.15.3','In volledig scherm wijzen de vier hoekjes van de schermknop naar binnen.'],
  ['1.15.2','Vrij spelen vanuit Mijn rijk start op het eiland dat je bekijkt, met je eigen bouwwerken.'],
  ['1.15.1','Slangenpong toont je naam links, de stand in het midden en AI rechts.'],
  ['1.15.0','Speel Slangenpong in de arcadekast! Win tien punten voor het dansfeest en tik op een gast voor een blokjeslawine.'],
