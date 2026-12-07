@@ -145,7 +145,10 @@ try {
  if(!arcade.dancers.some(d=>d.id===guest.id)||arcade.bursts.length)throw Error('guest did not return');
  $('arcView').click();$('arcPrev').click();stepArcade(.02);
  if(arcade.lands[arcade.index].l!==23)throw Error('realm gallery');
- $('arcFree').click();if(G.mode!=='round'||G.land.name!=='Game-land')throw Error('free play');
+ $('arcFree').click();if(G.mode!=='round'||G.land.name!=='Regenboog 3'||!G.trees.length||G.houses.length)throw Error('selected island and tiles in free play');
+ setupBoss();if(G.land.name!=='Regenboog 3'||!G.trees.length||G.houses.length)throw Error('selected boss arena');
+ finish(false);$('again').click();if(G.land.name!=='Regenboog 3'||save.land!==24)throw Error('replay changed island or progression');
+ startRound();if(G.land.name!=='Game-land'||!G.houses.length)throw Error('normal play did not return to current island');
  document.title='probe passed';
 }catch(e){document.title='probe failed: '+e.message}
 """

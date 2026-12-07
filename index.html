@@ -701,10 +701,10 @@ function applyFruit(s,k){
 const ZONES={pirate:{k:'water',tip:'Ondiep water! Hier zwem je langzamer.'},slime:{k:'gom',tip:'Snotpoel! Lekker glibberig, maar wel traag!'},factory:{k:'water',tip:'Plons! Koelwater maakt je traag'},palm:{k:'water',tip:'Plons! Water maakt je traag'},cactus:{k:'zand',tip:'Drijfzand! Langzaam...'},volcano:{k:'lava',tip:'Au heet! 🔥 Lava maakt je korter'},
  arcade:{k:'turbo',tip:'Speedpad! Daar ga je!'},mud:{k:'zand',tip:'Sop! In de modder kruip je langzamer.'},snow:{k:'ijs',tip:'Glad ijs! Wiiii!'},candy:{k:'gom',tip:'Kauwgom! Plakkerig!'},moon:{k:'ijs',tip:'Maankrater! Glad!'},rainbow:{k:'turbo',tip:'Turbo! Zoem!'}};
 /* ---------- je eiland in het speelveld: 🌳 fruitboom · 🏠 slangetjes · 💧 vijver · 🌸 bolletjes · 🏰 muur ---------- */
-function islandCounts(){const n=[0,0,0,0,0,0,0];for(const v of save.tiles)if(v)n[v]++;return n}
+function islandCounts(tiles){const n=[0,0,0,0,0,0,0];for(const v of tiles)if(v)n[v]++;return n}
 function placeSpot(r,A){for(let k=0;k<200;k++){const x=rnd(r+80,G.w-r-80),y=rnd(r+80,G.h-r-80);if(A.every(([ax,ay,ad])=>Math.hypot(x-ax,y-ay)>ad+r))return[x,y]}return null}
 function makeField(n,avoid){
- const A=avoid.slice(),C=islandCounts(),Z=ZONES[G.land.deco],add=(r,gap)=>{const p=placeSpot(r,A);if(p)A.push([p[0],p[1],r+(gap||60)]);return p};
+ const A=avoid.slice(),C=islandCounts(run.island?.t??save.tiles),Z=ZONES[G.land.deco],add=(r,gap)=>{const p=placeSpot(r,A);if(p)A.push([p[0],p[1],r+(gap||60)]);return p};
  G.zones=[];G.trees=[];G.houses=[];G.flowers=[];G.walls=[];
  if(Z)for(let i=0;i<n;i++){const r=rnd(90,170),p=add(r,120);if(p)G.zones.push({x:p[0],y:p[1],r,k:Z.k,tip:Z.tip})}
  for(let i=0;i<Math.min(6,C[4]);i++){const r=rnd(80,130),p=add(r);if(p)G.zones.push({x:p[0],y:p[1],r,k:'water',pond:true,tip:'Plons! Jouw vijver 💧'})}
@@ -747,9 +747,9 @@ function emerge(h){
  const pl=player?player.len:12;let len=h.tiny?rnd(6,Math.max(8,Math.min(22,pl*.6))):h.small?rnd(8,40):Math.max(6,pl*rnd(.3,.8));len=Math.min(len,60+pl*1.2);
  const s=mkSnake(h.x,h.y,len,SK[Math.floor(rnd(0,SK.length))],{ai:true,base:rnd(120,150),turn:rnd(3,4.5)});
  s.a=h.a;s.want=h.a;for(const g of s.segs){g.x=h.x;g.y=h.y}updBB(s);s.invuln=3;snakes.push(s)}
-function startRound(){
- G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(save.land),small:false};
- paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0,raids:0};ptr.swipe=null;
+function startRound(island=null){
+ G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(island?.l??save.land),small:false};
+ paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0,raids:0,island};ptr.swipe=null;
  makeField(6,[[G.w/2,G.h/2,320]]);
  player=mkSnake(G.w/2,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
  for(let i=0;i<G.aiCount;i++)spawnAI();
@@ -1807,7 +1807,7 @@ arcCanvas.addEventListener('pointerdown',e=>{arcAim(e);if(arcade?.phase!=='dance
 arcCanvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')arcAim(e)});
 $('arcReplay').onclick=openArcade;$('arcStart').onclick=startPong;$('arcView').onclick=()=>{arcade.index=arcade.lands.length-1;arcPhase('gallery')};
 for(const [id,d] of [['arcPrev',-1],['arcNext',1]])$(id).onclick=()=>{arcade.index=(arcade.index+d+arcade.lands.length)%arcade.lands.length};
-$('arcFree').onclick=()=>{arcade=null;startRound()};$('arcBack').onclick=()=>{arcade=null;buildMenu();showScreen('menu')};
+$('arcFree').onclick=()=>{const island=arcade.phase==='gallery'?arcade.lands[arcade.index]:null;arcade=null;startRound(island)};$('arcBack').onclick=()=>{arcade=null;buildMenu();showScreen('menu')};
 
 /* ---------- pauze ---------- */
 let paused=false;
@@ -1888,6 +1888,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.15.2','Vrij spelen vanuit Mijn rijk start op het eiland dat je bekijkt, met je eigen bouwwerken.'],
  ['1.15.1','Slangenpong toont je naam links, de stand in het midden en AI rechts.'],
  ['1.15.0','Speel Slangenpong in de arcadekast! Win tien punten voor het dansfeest en tik op een gast voor een blokjeslawine.'],
  ['1.14.0','De slangen springen en zwiepen op de dansvloer. Tik op een gast: hij spat uiteen in gekleurde blokjes en danst even later weer mee!'],
@@ -1935,7 +1936,7 @@ $('menuHelp').onclick=()=>openHelp('menu');$('islHelp').onclick=()=>openHelp('is
 $('helpBox').onclick=e=>{if(e.target.id==='helpBox')closeHelp()};
 $('howBtn').onclick=()=>{closeHelp();openTut()};
 $('tutGo').onclick=()=>{save.tut=true;store();if(tutThen)tutThen();else{buildMenu();showScreen('menu')}};
-$('pauseBtn').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('quit').onclick=quitGame;$('again').onclick=startRound;
+$('pauseBtn').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('quit').onclick=quitGame;$('again').onclick=()=>startRound(run.island);
 $('toIsland').onclick=openIsland;$('resIsland').onclick=openIsland;
 $('islBack').onclick=()=>{buildMenu();showScreen('menu')};
 $('resMenu').onclick=()=>{G.mode='menu';buildMenu();showScreen('menu')};
