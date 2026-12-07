@@ -490,10 +490,11 @@ sokzilla(c,x,y,R,a,col,c2,bite=0){ell(c,x,y,.89*R,.94*R,col);ell(c,x-.37*R,y-.85
  dot(c,bx,by,br,s>0?'#ffe272':'#b0e9fb');for(const j of [-1,1])dot(c,bx+j*br*.38,by,br*.18,'#3b304d')}
  ell(c,x+.16*R,y+(.54+.035*bite)*R,(.54-.09*bite)*R,(.24+.14*bite)*R,'#422246');
  for(const k of [-1,0,1])ln(c,x+(.1+k*.26)*R,y+(.68+.12*bite)*R,x+(.17+k*.26)*R,y+(.8+.16*bite)*R,.05*R,'#ffe6c0')},
-worm(c,x,y,R,a,col,c2){ell(c,x,y,.83*R,R,col);
+worm(c,x,y,R,a,col,c2,bite=0){ell(c,x,y,.83*R,R,col);
  for(const dy of [.4,.68])ell(c,x,y+dy*R,(.78-dy*.18)*R,.09*R,c2);
  for(const s of [-1,1])eye(c,x+s*.33*R,y-.28*R,.18*R,a,'#4e3240');
- c.strokeStyle='#85455a';c.lineWidth=.07*R;c.beginPath();c.arc(x,y-.05*R,.26*R,.2,Math.PI-.2);c.stroke()},
+ c.strokeStyle='#85455a';c.lineWidth=.07*R;c.beginPath();c.arc(x,y-.05*R,.26*R,.2,Math.PI-.2);c.stroke();
+ if(bite>0){c.save();c.clip();c.fillStyle='#653249';c.fillRect(x-.26*R,y+(.21-.21*bite)*R,.52*R,.22*R);c.restore()}},
 nevel(c,x,y,R,a,col,c2,bite=0){dot(c,x,y,R,col);ell(c,x,y-.13*R,.84*R,.56*R,c2);
  ell(c,x,y-.13*R,.75*R,.46*R,'#231d42');const dx=Math.cos(a)*.12*R,dy=Math.sin(a)*.09*R;
  for(const s of [-1,1])ell(c,x+dx+s*.33*R,y+dy-.13*R,.17*R,.12*R,'#82fff3');
@@ -533,12 +534,12 @@ const isOpen=i=>save.unlocked.includes(i);
 function unlockRandom(){const l=SK.map((_,i)=>i).filter(i=>!isOpen(i));if(!l.length)return -1;const i=l[Math.floor(rnd(0,l.length))];save.unlocked.push(i);return i}
 function drawSkinCard(x,s,peek=0,nod=0){x.clearRect(0,0,160,160);SQ=true;[[118,134],[84,150]].forEach(([px,py],k)=>{x.fillStyle=s.c[(k+1)%s.c.length];circ(x,px,py,22)});SQ=false;
  x.save();x.translate(80-peek*2,70-peek*3+nod*8);x.scale(1,1-nod*.12);drawHead(x,s,0,0,46,peek*1.5);x.restore()}
-const ownBite=new Set(['pacman','konijn','uil','wcobra','sokzilla','robot','nevel','haai']);
+const ownBite=new Set(['pacman','konijn','uil','wcobra','sokzilla','robot','nevel','haai','worm']);
 function drawHead(c,sk,x,y,R,a,bite){const col=sk.c[0],c2=sk.c[1]||sk.c[0];c.save();
  SQ=true;c.lineCap='square';if(sk.h!=='ghost'){c.fillStyle=sk.h==='pacman'?'#ffe000':sk.h==='panda'?'#fff':col;rrect(c,x-R,y-R*.7,2*R,2*R,R*.38);c.fill();c.fillStyle='rgba(0,0,0,.35)';c.fill()}
  try{HEADS[sk.h](c,x,y,R,a,col,c2,bite);
   if(bite>0&&!ownBite.has(sk.h)){
-   const beak=sk.h==='eend',fangs=sk.h==='vampier',my=y+R*(beak||fangs?.42:sk.h==='worm'?.14:.57);
+   const beak=sk.h==='eend',fangs=sk.h==='vampier',my=y+R*(beak||fangs?.42:.57);
    const w=R*(beak||fangs?.54:.38)*Math.sqrt(bite),h=R*.36*bite;
    c.beginPath();c.ellipse(x,my,w,h,0,0,Math.PI);c.closePath();c.fillStyle='#38182a';c.fill();
    if(fangs){for(const side of [-1,1])tri(c,x+(side*.55-.16)*w,my,x+(side*.55+.16)*w,my,x+side*.55*w,my+h*.64,'#fff')}
@@ -1957,6 +1958,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.18.4','Regenworm hapt met zijn eigen glimlach, zonder tweede mond.'],
  ['1.18.3','Haai spert zijn bek open en laat bij elke hap twee rijen puntige tanden zien.'],
  ['1.18.2','Bij een hap schuift het paarse driehoekje van de Nevelridder open en zie je even een turquoise gloed.'],
  ['1.18.1','Uil opent zijn snavel, Konijn knabbelt met zijn voortanden en Robot schuift zijn metalen kaken uit elkaar. Ook Sokzilla en De WCobra happen met hun eigen mond.'],
