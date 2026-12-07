@@ -235,8 +235,10 @@ const secondLap=[JUNGLE,FACTORY,MUSHROOM,
  {n:'Moddereiland',top:'#a07a54',side:'#664831',g:'#886647',chk:'rgba(53,34,19,.14)',out:'#493e31',deco:'mud'}
 ];
 const discoFloor=['#503372','#39697c','#824773','#56528b'];
+const GAME_LAND={n:'Game-land',top:'#505299',side:'#2e2759',g:'#343567',chk:'rgba(120,215,255,.10)',out:'#151429',deco:'arcade'};
 // Naam, silhouet en kleur van het eetbare insect per eilandthema.
 const BUGS={
+ arcade:['Pixelkever','kever','#63fbd2'],
  tree:['Lieveheersbeestje','kever','#f25144'],palm:['Duinvlinder','vlinder','#ff9650'],cactus:['Mestkever','kever','#43cab3'],
  volcano:['Vuurmot','vlinder','#ffb43d'],snow:['IJsmot','vlinder','#58a8df'],candy:['Suikerspin','spin','#ffcef1'],
  moon:['Maankever','kever','#a7f078'],rainbow:['Prismavlinder','vlinder','#fe86cf'],jungle:['Blauwe morpho','vlinder','#39aafa'],
@@ -327,9 +329,10 @@ function drawBug(b,style,s){
   face(top,q.col);
  }
 }
-const landOf=i=>{const special=secondLap[i-LANDS.length];if(special)return {...special,name:special.n};
+const landOf=i=>{const special=i===24?GAME_LAND:secondLap[i-LANDS.length];if(special)return {...special,name:special.n};
  const L=LANDS[i%LANDS.length];return {...L,name:L.n+(i>=LANDS.length?' '+(Math.floor(i/LANDS.length)+1):'')}};
 const propThemes={
+ arcade:{names:['Joystickboom','Arcadekast','Bonusmunten','Pixelpoort'],stone:'#403b64',trim:'#71eee2',accent:'#ff538e',leaf:'#ffd751'},
  mud:{names:['Moerasboom','Molshoop','Dotterbloemen','Leemburcht'],stone:'#826044',trim:'#c19868',accent:'#ffd34e',leaf:'#61804a'},
  nebula:{names:['Zonnemast','Sterrenkoepel','Lichtbakens','Orbitaalpoort'],stone:'#434358',trim:'#bccbe9',accent:'#55e9e3',leaf:'#746bc4'},
  pirate:{names:['Scheepsmast','Schatkist','Goudstukken','Havenfort'],stone:'#77503e',trim:'#f1c15e',accent:'#bf4845',leaf:'#ece0bc'},
@@ -682,7 +685,7 @@ function applyFruit(s,k){
 }
 /* ---------- plekken op de grond (per land) ---------- */
 const ZONES={pirate:{k:'water',tip:'Ondiep water! Hier zwem je langzamer.'},slime:{k:'gom',tip:'Snotpoel! Lekker glibberig, maar wel traag!'},factory:{k:'water',tip:'Plons! Koelwater maakt je traag'},palm:{k:'water',tip:'Plons! Water maakt je traag'},cactus:{k:'zand',tip:'Drijfzand! Langzaam...'},volcano:{k:'lava',tip:'Au heet! 🔥 Lava maakt je korter'},
- mud:{k:'zand',tip:'Sop! In de modder kruip je langzamer.'},snow:{k:'ijs',tip:'Glad ijs! Wiiii!'},candy:{k:'gom',tip:'Kauwgom! Plakkerig!'},moon:{k:'ijs',tip:'Maankrater! Glad!'},rainbow:{k:'turbo',tip:'Turbo! Zoem!'}};
+ arcade:{k:'turbo',tip:'Speedpad! Daar ga je!'},mud:{k:'zand',tip:'Sop! In de modder kruip je langzamer.'},snow:{k:'ijs',tip:'Glad ijs! Wiiii!'},candy:{k:'gom',tip:'Kauwgom! Plakkerig!'},moon:{k:'ijs',tip:'Maankrater! Glad!'},rainbow:{k:'turbo',tip:'Turbo! Zoem!'}};
 /* ---------- je eiland in het speelveld: 🌳 fruitboom · 🏠 slangetjes · 💧 vijver · 🌸 bolletjes · 🏰 muur ---------- */
 function islandCounts(){const n=[0,0,0,0,0,0,0];for(const v of save.tiles)if(v)n[v]++;return n}
 function placeSpot(r,A){for(let k=0;k<200;k++){const x=rnd(r+80,G.w-r-80),y=rnd(r+80,G.h-r-80);if(A.every(([ax,ay,ad])=>Math.hypot(x-ax,y-ay)>ad+r))return[x,y]}return null}
@@ -1169,6 +1172,13 @@ function spottedCap(emit,y,w,col){
 }
 function themedModel(emit,kind,biome){
  const t=propThemes[biome],{stone,trim,accent,leaf}=t;
+ if(biome==='arcade'){
+  if(kind===2){emit(0,0,0,45,36,10,stone);emit(0,0,10,9,9,38,trim);emit(0,0,48,25,25,21,accent);emit(13,9,10,8,7,4,leaf)}
+  else if(kind===3){emit(0,0,0,47,37,29,stone);emit(0,4,29,48,42,6,trim);emit(-9,12,35,5,5,7,accent);emit(9,12,35,6,6,3,leaf);
+   emit(0,-8,35,47,24,30,stone);emit(0,5,40,35,3,20,trim);emit(5,7,47,7,2,6,accent);emit(0,-5,65,50,31,7,accent)}
+  else if(kind===5){emit(0,0,0,8,4,16,leaf);emit(0,0,3,13,5,10,leaf);emit(0,3,5,3,2,7,'#fff5b4')}
+  else if(kind===6){for(const x of [-14,14]){emit(x,0,0,10,19,44,stone);emit(x,10,5,4,3,33,trim)}emit(0,0,44,38,21,10,accent);emit(0,12,46,16,3,5,leaf)}
+  return}
  if(biome==='mud'&&kind===3){
   emit(0,0,0,64,50,10,stone);emit(-2,-2,10,48,38,10,'#987150');emit(1,-4,20,30,26,8,trim);
   emit(0,25,0,23,17,13,'#976e4d');emit(0,34,0,15,2,9,'#3d2c21');
@@ -1652,6 +1662,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.11.0','Na Regenboog 3 wacht Game-land, met arcadekasten, joystickbomen, turbovakken en een eetbare Pixelkever.'],
  ['1.10.1','Het uitslagscherm is weer zonder gids. Je rondemoment staat kort bij de uitslag.'],
  ['1.10.0','Marcus viert jouw mooiste moment en helpt je met je eerste fruitboom. Gebouwde eilandstukjes blijven staan, ook als je er nog eens op tikt.'],
  ['1.9.1','Naast je som opent nu een Blox-schatkist. Ook in de uitleg herken je de vondsten aan hun blokicoontjes.'],

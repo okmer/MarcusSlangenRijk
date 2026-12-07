@@ -88,6 +88,11 @@ try {
    setupBoss();render();if(G.land.name!==name)throw Error('boss theme: '+name)}
  }
  if(landOf(23).name!=='Regenboog 3')throw Error('later land numbering changed');
+ save.land=24;buildTools();drawIsland();startRound();
+ if(G.land.name!=='Game-land'||!$('tools').textContent.includes('Arcadekast')||
+   !G.zones.some(z=>z.k==='turbo')||landOf(25).name!=='Strand 4')throw Error('Game-land progression');
+ cam.x=G.houses[0].x;cam.y=G.houses[0].y;render();
+ setupBoss();render();if(G.land.name!=='Game-land')throw Error('arcade boss theme');
  save.mathGroup=4;startRound();G.walls=[];G.zones=[];
  for(const chest of [false,true]){
   G.t=chest?11:4;fieldMathStep();render();

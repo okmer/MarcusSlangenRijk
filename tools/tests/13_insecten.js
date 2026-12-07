@@ -1,4 +1,4 @@
-for(let land=0;land<LANDS.length+secondLap.length;land++){
+for(let land=0;land<=24;land++){
  save.land=land;startRound();
  assert(G.bugs.length>0&&G.bugs.length<=3,'insecten in '+G.land.name);
  const b=G.bugs[0],x=b.x,y=b.y;snakes=[];stepBugs(.05);

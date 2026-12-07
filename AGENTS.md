@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- Game-land vervangt uitsluitend Gras 4 (`save.land === 24`), tussen Regenboog 3 en Strand 4. Bestaande tegelcodes en de nummering van latere landen blijven gelijk.
 - Het uitslagscherm noemt een rondemoment in de gewone tekst, zonder gids of portret. Eilandstukjes kosten 100 blokjes en bezette tegels kunnen niet worden overschreven.
 - In de verzamelronde lopen maximaal drie Blox-insecten vrij rond. Ze ontwijken slangenlijven, vluchten voor koppen en groeien niet. Speler en AI groeien per vangst met 10% van hun echte lengte (zonder meloenbonus). WebGL en Canvas delen het geanimeerde blokmodel; in het baasgevecht verschijnen geen insecten.
 - In Worstenland heeft gewoon land (1) geen sierboom; de Worstenboom (2) blijft een fruitboom. Dit geldt ook voor bestaande eilanden, zonder savewijziging.
