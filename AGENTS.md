@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- De parade en einddans delen een snoepdisco met de eigen slangenkoppen, een eenhoorn-dj en mangapanelen. Alleen op de einddans geeft tikken een extra snoepknal. De feestbeat volgt de bestaande dempknop; bij verminderde beweging tekenen we de show rustiger.
 - Game-land (24) sluit de bouwreeks af. Het 25e vakje archiveert het eiland maar wist het niet. START opent een veilige, bestuurbare parade langs opgeslagen eilanden; de Pixelpoort ontgrendelt `pixelCrown` en het dansfeest. De kast is opnieuw bereikbaar vanaf het eiland, ook bij bestaande saves met een gearchiveerd Game-land.
 - Game-land vervangt uitsluitend Gras 4 (`save.land === 24`), tussen Regenboog 3 en Strand 4. Bestaande tegelcodes en de nummering van latere landen blijven gelijk.
 - Het uitslagscherm noemt een rondemoment in de gewone tekst, zonder gids of portret. Eilandstukjes kosten 100 blokjes en bezette tegels kunnen niet worden overschreven.

@@ -72,6 +72,8 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #cabinet{width:min(720px,98%);box-sizing:border-box;background:#36315b;border:6px solid #7366a1;border-radius:16px;padding:8px;box-shadow:0 6px 0 #181429}
 #cabinet h2{color:#ffe260;font-size:clamp(20px,4vw,36px)}
 #arcScreen{width:100%;height:auto;display:block;background:#13172e;border-radius:10px;touch-action:none}
+#cabinet.party{width:min(1040px,98%,150vh);border-color:#b663db;background:linear-gradient(120deg,#502560,#24245e 55%,#5f2966);box-shadow:0 6px #241433,0 0 25px #ae41877a}
+#cabinet.party h2{color:#fff3a2;text-shadow:2px 3px #a82783}
 #arcCaption{margin:8px 0;color:#e5fff7}
 /* ---- Blox-stijl ---- */
 body.blox,body.blox button{font-family:"Avenir Next","Segoe UI",Arial,sans-serif}
@@ -1608,8 +1610,9 @@ function pixelCrown(ctx,x,y,r){
 function arcPhase(phase){
  arcade.phase=phase;arcade.t=0;
  const dance=phase==='dance',gallery=phase==='gallery',ready=phase==='ready';
+ arcade.pops=[];arcade.beat=-1;$('cabinet').classList.toggle('party',dance||phase==='parade');
  $('arcTitle').textContent=ready?'De arcadekast krijgt stroom!':dance?'Jouw Slangenrijk is compleet!':gallery?'Mijn Slangenrijk':'De slangenparade';
- $('arcCaption').textContent=ready?'Jouw laatste blokje zet de kast aan. Druk op START!':dance?'De gouden pixelkroon is van jou!':gallery?'Blader langs je eigen eilanden.':'Veeg of stuur met ↑ en ↓. Op naar de Pixelpoort!';
+ $('arcCaption').textContent=ready?'Jouw laatste blokje zet de kast aan. Druk op START!':dance?'De gouden pixelkroon is van jou! Tik op de dansvloer voor een snoepknal.':gallery?'Blader langs je eigen eilanden.':'Veeg of stuur met ↑ en ↓. Op naar de Pixelpoort!';
  for(const [id,visible] of [['arcStart',ready],['arcView',dance],['arcFree',dance||gallery],['arcPrev',gallery],['arcNext',gallery],['arcBack',gallery||ready]])$(id).hidden=!visible;
 }
 function openArcade(){if(!hasArcade())return;
@@ -1627,6 +1630,72 @@ function arcText(text,x,y,size,color='#fff'){acx.font=`900 ${size}px ${BF}`;acx.
 function arcSnake(sk,x,y,r,t,crowned=false){
  const pts=Array.from({length:6},(_,i)=>[x-i*r*.92,y+Math.sin(t-i*.66)*r*.35]);
  miniSnake(acx,pts,r,sk,0);if(crowned)pixelCrown(acx,x,pts[0][1]-r,r*.85)}
+const candyLights=['#ff69c4','#ffcb55','#72eed5','#a992ff','#ff875b','#75cbff'];
+const unicornDJ=SK.find(s=>s.h==='eenhoorn');
+function sweet(x,y,r,i,turn){
+ const v=acx,col=candyLights[i%6];v.save();v.translate(x,y);v.rotate(turn);
+ tri(v,-r*.6,0,-r*1.6,-r*.75,-r*1.6,r*.75,col);tri(v,r*.6,0,r*1.6,-r*.75,r*1.6,r*.75,col);
+ cube(v,0,-r*.7,2*r,r*.55,r*.85,col,1);v.fillStyle='#ffefdf';v.fillRect(-r*.22,-r*.7,r*.44,r*1.3);v.restore()}
+function candyBurst(x,y,r,f,i){
+ const v=acx,heart=i%3===0;v.save();v.globalAlpha=Math.min(1,(1-f)*2.8);
+ for(let j=0;j<20;j++){const a=j*TAU/20,z=1-(1-f)**2;
+  const dx=heart?Math.sin(a)**3:Math.cos(a),dy=heart?-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16:Math.sin(a);
+  const px=x+r*z*dx,py=y+r*z*dy+17*f*f,col=candyLights[(j+i)%6];
+  ln(v,px-dx*(1-f)*13,py-dy*(1-f)*13,px,py,2,col);
+  v.fillStyle=col;v.fillRect(px-2,py-2,4,4);
+  if(!(j%5))sweet(px,py,3.8,i+j,a+f*2);
+ }v.restore()}
+function discoStage(t,dance){
+ const v=acx,sky=v.createLinearGradient(0,0,0,360);
+ sky.addColorStop(0,'#241445');sky.addColorStop(.52,'#632567');sky.addColorStop(1,'#20265b');v.fillStyle=sky;v.fillRect(0,0,720,360);
+ v.save();v.globalAlpha=.16;
+ for(let i=0;i<6;i++){const x=i*150-15,end=x+Math.sin(t*.85+i)*115;
+  tri(v,x,0,end-62,310,end+62,310,candyLights[i])}v.restore();
+ // De vloer loopt in perspectief; de kleuren ademen zonder witte schermflits.
+ const floor=['#724288','#376588','#784a75','#446d78','#624789','#765568'];
+ for(let row=0;row<5;row++){const y=165+row*24+row*row*3,h=27+row*6;
+  for(let col=-2;col<14;col++){const x=360+(col-6)*(56+row*6),w=55+row*6,slant=(col-6)*3;
+   v.fillStyle=floor[((col+row+8)%6)];v.beginPath();v.moveTo(x,y);v.lineTo(x+w,y);v.lineTo(x+w+slant+4,y+h-2);v.lineTo(x+slant,y+h-2);v.fill()}}
+ for(let j=0;j<(dance?7:5);j++){const cycle=t*.58+j*.41,n=Math.floor(cycle),f=cycle-n;
+  const x=42+(j*157+n*79)%634,y=43+(j*31+n*17)%64,r=32+(j%3)*13;
+  if(f<.24){const py=160-(160-y)*f/.24;ln(v,x,py+13,x,py,2,candyLights[j%6])}
+  else candyBurst(x,y,r,(f-.24)/.76,j+n)}
+ // Spiegelbol met vierkante facetjes en een klein dj-podium.
+ ln(v,360,0,360,20,3,'#ccc3f3');
+ for(let row=-3;row<=3;row++)for(let col=-3;col<=3;col++){if(col*col+row*row>10)continue;
+  v.fillStyle=candyLights[(col+row+12+Math.floor(t*2))%6];v.fillRect(358+col*6,34+row*6,5,5)}
+ arcSnake(unicornDJ,92,122+Math.sin(t*3)*4,16,t*4);
+ cube(v,77,132,81,8,17,'#533679',2);
+ for(let j=0;j<10;j++){const h=4+7*(1+Math.sin(t*4+j));v.fillStyle=candyLights[j%6];v.fillRect(41+j*7.5,155-h,4,h)}
+ for(let i=0;i<8;i++){const x=(i*103+32)%720,y=146+Math.sin(t*2+i)*4;
+  ln(v,x,y,x,y-25,3,'#ffe8db');for(let j=0;j<3;j++)dot(v,x,y-27,12-j*3,j===1?'#fff1c8':candyLights[i%6])}
+}
+function partyRain(t,dance){
+ const n=calmHud?.matches?18:dance?92:58;
+ for(let i=0;i<n;i++){const x=((i*103.7+t*(9+i%13))%746)-13,y=(i*47+t*(22+i%37))%380-10;
+  if(i%8===0)sweet(x,y,4+i%4,i,Math.sin(t+i)*.65);
+  else{acx.fillStyle=candyLights[i%6];acx.fillRect(x,y,2+Math.abs(Math.sin(t+i))*4,3+i%3)}}
+}
+function mangaPanel(t){
+ const panel=Math.floor(t/2.6),sk=panel%3===0?unicornDJ:panel%3===1?SK[save.skin]:SK[(panel*7)%SK.length],v=acx;
+ v.save();v.translate(620,72);v.rotate(-.07);
+ v.beginPath();v.moveTo(-92,-48);v.lineTo(91,-48);v.lineTo(74,49);v.lineTo(-108,49);v.closePath();
+ v.fillStyle='#24203e';v.fill();v.strokeStyle='#fff0bb';v.lineWidth=4;v.stroke();v.clip();
+ v.fillStyle='#893672';v.fillRect(-104,-45,195,91);
+ for(let i=0;i<24;i++){const a=i*TAU/24,cs=Math.cos(a),sn=Math.sin(a);
+  tri(v,cs*135,sn*105,cs*135-sn*9,sn*105+cs*9,cs*52,sn*36,'#ffb05f')}
+ const kick=Math.exp(-((t%2.6)*6));drawHead(v,sk,-37,5,27+kick*7,-.4);
+ v.rotate(-.09);v.font=`900 23px ${BF}`;v.textAlign='center';v.lineWidth=5;v.strokeStyle='#301837';
+ const shout=['BOEM!','POEF!','KNAL!'][panel%3];v.strokeText(shout,37,8);v.fillStyle='#fff069';v.fillText(shout,37,8);v.restore();
+}
+function dancePose(sk,x,y,r,t,i,crowned=false){
+ const v=acx;v.save();v.translate(x,y);
+ // Gedraaide poses en squash-and-stretch houden de eigen slangenkoppen herkenbaar.
+ const jump=Math.max(0,Math.sin(t)),face=i%2?-1:1;
+ ell(v,-r*.8,4,r*1.6,r*.35,'rgba(24,12,43,.4)');v.translate(0,-jump*r*.55);
+ v.rotate(Math.sin(t*.5)*.16);v.scale(face*(1.12-.2*jump),.9+.25*jump);
+ arcSnake(sk,0,0,r,t,crowned);v.restore();
+}
 function drawArcade(){
  const a=arcade,t=a.t,v=acx;v.fillStyle='#14172c';v.fillRect(0,0,720,360);
  for(let i=0;i<36;i++){v.fillStyle=i%3?'#333961':'#716996';v.fillRect((i*97)%720,(i*71)%360,3,3)}
@@ -1638,24 +1707,35 @@ function drawArcade(){
  }else if(a.phase==='gallery'){
   const p=a.lands[a.index];arcText(landOf(p.l).name,360,48,30);arcMini(p,360,100,5);arcText(`${a.index+1} / ${a.lands.length}`,360,328,20);
  }else if(a.phase==='parade'){
+  const beat=calmHud?.matches?t*.24:t;discoStage(beat,false);
   const gate=a.lands.length*100+100-a.dist+155;
-  v.fillStyle='#343661';v.fillRect(0,188,720,108);
   for(let i=0;i<a.lands.length;i++){const x=245+i*100-a.dist;if(x<-75||x>800)continue;arcMini(a.lands[i],x,112,1.35)}
   themedSprite(v,GAME_LAND,6,gate,245,1.7);
   const joined=clamp(Math.floor((a.dist+10)/100),0,a.lands.length);
-  for(let i=joined;i>0;i--){const x=138-i*18,y=clamp(a.y+Math.sin(t*3-i*.5)*12,125,290);
-   if(x<8){const j=i-8;arcSnake(SK[i%SK.length],26+(j%8)*22,305+Math.floor(j/8)*17,6,t*5+i)}
-   else arcSnake(SK[i%SK.length],x,y,7,t*5+i)}
-  arcSnake(SK[save.skin],155,a.y,14,t*5);if(joined)arcText(`🐍 ${joined+1}`,65,37,22);
+  for(let i=joined;i>0;i--){const j=i-1,front=j<3,x=front?125-j*40:42+((j-3)%11)*63;
+   const y=front?a.y+Math.sin(beat*4-i)*12:287+Math.floor((j-3)/11)*36+Math.sin(beat*3+i)*8;
+   arcSnake(i%7===0?unicornDJ:SK[i%SK.length],x,y,front?9:10,beat*6+i)}
+  partyRain(beat,false);mangaPanel(beat);arcSnake(SK[save.skin],155,a.y,15,beat*5);if(joined)arcText(`🐍 ${joined+1}`,65,32,21);
  }else{
-  const colors=['#ffe067','#61eddb','#ff75b5'];for(let j=0;j<4;j++)for(let i=0;i<12;i++){
-   const f=(t*.65+j*.27)%1,ang=i*TAU/12;v.fillStyle=colors[(i+j)%3];v.fillRect(90+j*175+Math.cos(ang)*f*50,65+Math.sin(ang)*f*46,4,4)}
-  for(let j=0;j<2;j++)for(let i=0;i<12;i++){v.fillStyle=(i+j+Math.floor(t*2))%2?'#484274':'#38576c';v.fillRect(i*60,218+j*56,59,55)}
-  for(let i=0;i<5;i++){const beat=t*4+i,x=110+i*125+Math.sin(beat)*12,y=220+Math.cos(beat)*13+(i%2)*30;
-   arcSnake(i===2?SK[save.skin]:SK[(i*5+3)%SK.length],x,y,i===2?21:15,beat,i===2)}
-  arcText('FEEST!',360,88,40,'#ffe067');
+  const beat=calmHud?.matches?t*.24:t;discoStage(beat,true);
+  for(let i=0;i<20;i++){const b=beat*4+i,row=Math.floor(i/10);
+   arcSnake(i%6===0?unicornDJ:SK[(i*7)%SK.length],48+(i%10)*70+9*Math.sin(b),192+row*122+10*Math.cos(b),row?12:9,b)}
+  for(let i=0;i<5;i++){const b=beat*4+i,x=95+i*137+Math.sin(b)*14,y=248+Math.cos(b)*14;
+   dancePose(i===2?SK[save.skin]:i%2?unicornDJ:SK[(i*5+3)%SK.length],x,y,i===2?24:17,b,i,i===2)}
+  partyRain(beat,true);mangaPanel(beat);arcText('SNOEPDISCO!',360,119,38,'#fff1aa');
+  if(t<1.6&&!calmHud?.matches){const f=t/1.6;
+   candyBurst(172,134,115,f,2);candyBurst(545,137,123,f,3)}
+  for(const p of a.pops){const f=(t-p.start)/1.35;candyBurst(p.x,p.y,85,f,p.color);
+   v.save();v.globalAlpha=1-f;v.translate(clamp(p.x,52,668),clamp(p.y-23*f,32,338));v.rotate(-.16);
+   const word=['KNAL!','PATS!','POEF!'][p.color%3];v.font=`900 25px ${BF}`;v.textAlign='center';v.lineWidth=5;v.strokeStyle='#402040';v.strokeText(word,0,0);v.fillStyle='#ffec81';v.fillText(word,0,0);v.restore()}
  }}
 function stepArcade(dt){const a=arcade;a.t+=dt;
+ if(a.phase==='parade'||a.phase==='dance'){
+  const beat=Math.floor(a.t/.42);if(beat!==a.beat){a.beat=beat;
+   tone(BASS[beat%8]*2,.22,'triangle',.11);tone(120,.085,'sine',.10,48);
+   if(beat%2)tone(HAPPY[beat%8],.14,'triangle',.065);if(beat%8===6)SFX.firework()}
+  a.pops=a.pops.filter(p=>a.t-p.start<1.35);
+ }
  if(a.phase==='parade'){
   const dir=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
   if(dir)a.aim=clamp(a.aim+dir*235*dt,125,285);
@@ -1664,7 +1744,12 @@ function stepArcade(dt){const a=arcade;a.t+=dt;
   if(a.dist>=a.lands.length*100+100){save.pixelCrown=true;store();arcPhase('dance');SFX.win()}
  }drawArcade()}
 function arcAim(e){if(arcade?.phase==='parade'){const r=arcCanvas.getBoundingClientRect();arcade.aim=clamp((e.clientY-r.top)*360/r.height,125,285)}}
-arcCanvas.addEventListener('pointerdown',arcAim);arcCanvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')arcAim(e)});
+arcCanvas.addEventListener('pointerdown',e=>{arcAim(e);if(arcade?.phase!=='dance')return;
+ const r=arcCanvas.getBoundingClientRect(),a=arcade;
+ if(a.pops.length&&a.t-a.pops[a.pops.length-1].start<.15)return;
+ if(a.pops.length>=6)a.pops.shift();
+ a.pops.push({x:(e.clientX-r.left)*720/r.width,y:(e.clientY-r.top)*360/r.height,start:a.t,color:Math.floor(rnd(0,6))});SFX.plop(5)});
+arcCanvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')arcAim(e)});
 $('arcReplay').onclick=openArcade;$('arcStart').onclick=()=>arcPhase('parade');$('arcView').onclick=()=>{arcade.index=arcade.lands.length-1;arcPhase('gallery')};
 for(const [id,d] of [['arcPrev',-1],['arcNext',1]])$(id).onclick=()=>{arcade.index=(arcade.index+d+arcade.lands.length)%arcade.lands.length};
 $('arcFree').onclick=()=>{arcade=null;startRound()};$('arcBack').onclick=()=>{arcade=null;buildMenu();showScreen('menu')};
@@ -1748,6 +1833,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.13.0','De slangenparade is een snoepdisco! Dans met de eenhoorn-dj onder de spiegelbol en tik op de dansvloer voor snoepvuurwerk.'],
  ['1.12.0','Game-land sluit het rijk af! Zet de arcadekast aan, stuur de slangenparade en vier feest met dansende slangen en een gouden pixelkroon.'],
  ['1.11.0','Na Regenboog 3 wacht Game-land, met arcadekasten, joystickbomen, turbovakken en een eetbare Pixelkever.'],
  ['1.10.1','Het uitslagscherm is weer zonder gids. Je rondemoment staat kort bij de uitslag.'],

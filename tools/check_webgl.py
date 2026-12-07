@@ -125,6 +125,10 @@ try {
  const dance=arcCanvas.toDataURL();stepArcade(.2);
  if(arcade.phase!=='dance'||!JSON.parse(localStorage.getItem('slangenrijk')).pixelCrown||
     arcCanvas.toDataURL()===dance)throw Error('arcade dance or crown');
+ const stage=arcCanvas.getBoundingClientRect();
+ arcCanvas.dispatchEvent(new PointerEvent('pointerdown',{clientX:stage.left+stage.width/2,clientY:stage.top+stage.height/2}));
+ if(arcade.pops.length!==1||Math.abs(arcade.pops[0].x-360)>2)throw Error('candy burst from tap');
+ stepArcade(.35);stepArcade(1.1);if(arcade.pops.length)throw Error('expired candy burst');
  $('arcView').click();$('arcPrev').click();stepArcade(.02);
  if(arcade.lands[arcade.index].l!==23)throw Error('realm gallery');
  $('arcFree').click();if(G.mode!=='round'||G.land.name!=='Game-land')throw Error('free play');
