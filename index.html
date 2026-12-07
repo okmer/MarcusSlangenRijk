@@ -414,16 +414,23 @@ eend(c,x,y,R,a,col){dot(c,x,y,R,col);ell(c,x,y+.4*R,.6*R,.32*R,'#ff9f1a');ln(c,x
 draak(c,x,y,R,a,col,c2){tri(c,x-.7*R,y-.6*R,x-.95*R,y-1.45*R,x-.25*R,y-.9*R,c2);tri(c,x+.7*R,y-.6*R,x+.95*R,y-1.45*R,x+.25*R,y-.9*R,c2);
  dot(c,x,y,R,col);ell(c,x,y+.4*R,.6*R,.4*R,'#2fbf9b');dot(c,x-.2*R,y+.4*R,.07*R,'#063');dot(c,x+.2*R,y+.4*R,.07*R,'#063');
  for(const s of[-1,1]){dot(c,x+s*.42*R,y-.2*R,.24*R,'#ffeb3b');ell(c,x+s*.42*R+Math.cos(a)*.05*R,y-.2*R,.07*R,.2*R,'#c00')}},
-robot(c,x,y,R,a,col,c2){ln(c,x,y-.8*R,x,y-1.35*R,R*.08,'#555');dot(c,x,y-1.4*R,.15*R,'#e33');
+robot(c,x,y,R,a,col,c2,bite=0){ln(c,x,y-.8*R,x,y-1.35*R,R*.08,'#555');dot(c,x,y-1.4*R,.15*R,'#e33');
  c.fillStyle=col;c.fillRect(x-R,y-.85*R,2*R,1.7*R);c.fillStyle='#e8f0f4';c.fillRect(x-.8*R,y-.6*R,1.6*R,.7*R);
  c.fillStyle=c2;c.fillRect(x-.6*R+Math.cos(a)*.05*R,y-.45*R,.4*R,.35*R);c.fillRect(x+.2*R+Math.cos(a)*.05*R,y-.45*R,.4*R,.35*R);
- c.fillStyle='#333';c.fillRect(x-.55*R,y+.3*R,1.1*R,.35*R);c.fillStyle='#fff';for(let i=0;i<4;i++)c.fillRect(x-.5*R+i*.27*R,y+.34*R,.18*R,.27*R)},
-konijn(c,x,y,R,a,col,c2){for(const s of[-1,1]){ell(c,x+s*.45*R,y-1.15*R,.3*R,.85*R,col);ell(c,x+s*.45*R,y-1.1*R,.15*R,.6*R,c2)}
+ c.fillStyle='#333';c.fillRect(x-.55*R,y+.3*R,1.1*R,(.35+.2*bite)*R);
+ c.fillStyle='#fff';for(let i=0;i<4;i++){const tx=x-.5*R+i*.27*R;c.fillRect(tx,y+.34*R,.18*R,(.27-.13*bite)*R);
+  if(bite>0)c.fillRect(tx,y+(.61+.07*bite)*R,.18*R,.13*bite*R)}},
+konijn(c,x,y,R,a,col,c2,bite=0){for(const s of[-1,1]){ell(c,x+s*.45*R,y-1.15*R,.3*R,.85*R,col);ell(c,x+s*.45*R,y-1.1*R,.15*R,.6*R,c2)}
  dot(c,x,y,R,col);eye(c,x-.4*R,y-.15*R,.2*R,a);eye(c,x+.4*R,y-.15*R,.2*R,a);dot(c,x,y+.15*R,.12*R,'#ff7aa8');
- c.fillStyle='#fff';c.fillRect(x-.17*R,y+.3*R,.15*R,.25*R);c.fillRect(x+.02*R,y+.3*R,.15*R,.25*R)},
-uil(c,x,y,R,a,col,c2){tri(c,x-.9*R,y-.5*R,x-.7*R,y-1.3*R,x-.2*R,y-.85*R,col);tri(c,x+.9*R,y-.5*R,x+.7*R,y-1.3*R,x+.2*R,y-.85*R,col);
+ if(bite>0)ell(c,x,y+(.36+.13*bite)*R,(.18+.13*bite)*R,.28*bite*R,'#583640');
+ const teethY=y+(.3-.07*bite)*R;c.fillStyle='#fff';c.fillRect(x-.17*R,teethY,.15*R,.25*R);c.fillRect(x+.02*R,teethY,.15*R,.25*R)},
+uil(c,x,y,R,a,col,c2,bite=0){tri(c,x-.9*R,y-.5*R,x-.7*R,y-1.3*R,x-.2*R,y-.85*R,col);tri(c,x+.9*R,y-.5*R,x+.7*R,y-1.3*R,x+.2*R,y-.85*R,col);
  dot(c,x,y,R,col);for(const s of[-1,1]){dot(c,x+s*.42*R,y-.15*R,.4*R,c2);eye(c,x+s*.42*R,y-.15*R,.33*R,a,'#222')}
- tri(c,x-.15*R,y+.1*R,x+.15*R,y+.1*R,x,y+.5*R,'#ff9f1a')},
+ const w=(.15+.09*bite)*R;
+ if(bite>0){const jaw=y+(.27+.19*bite)*R;
+  tri(c,x-w,y+.1*R,x+w,y+.1*R,x,jaw+.12*R,'#663519');
+  tri(c,x-w*.62,jaw,x+w*.62,jaw,x,y+(.5+.18*bite)*R,'#e58517')}
+ tri(c,x-w,y+.1*R,x+w,y+.1*R,x,y+(.5-.24*bite)*R,'#ff9f1a')},
 eenhoorn(c,x,y,R,a){const cols=['#ff5d5d','#ffb84d','#ffe14d','#5ddf7a','#5da8ff','#b05dff'];
  for(let i=0;i<6;i++)dot(c,x-.9*R+i*.04*R,y-.9*R+i*.28*R,.3*R,cols[i]);
  tri(c,x-.18*R,y-.8*R,x+.18*R,y-.8*R,x,y-1.7*R,'#ffd700');dot(c,x,y,R,'#fff');
@@ -468,16 +475,17 @@ frikandel(c,x,y,R,a,col){ell(c,x,y,.86*R,1.08*R,col);
  dot(c,x+.35*R,y-.12*R,.34*R,'#ffc66c');dot(c,x+.35*R,y-.12*R,.25*R,'#803818');
  for(const s of [-1,1]){eye(c,x+s*.35*R,y-.12*R,.18*R,a);
  tri(c,x,y+.31*R,x+s*.68*R,y+.19*R,x+s*.34*R,y+.56*R,'#ffd12b')}},
-wcobra(c,x,y,R,a,col){ell(c,x,y-.12*R,1.15*R,1.09*R,'#fcffff');ell(c,x,y-.12*R,.88*R,.83*R,'#527d91');
+wcobra(c,x,y,R,a,col,c2,bite=0){ell(c,x,y-.12*R,1.15*R,1.09*R,'#fcffff');ell(c,x,y-.12*R,.88*R,.83*R,'#527d91');
  ell(c,x,y+.1*R,.65*R,.71*R,col);
  for(const s of [-1,1]){eye(c,x+s*.29*R,y,.16*R,a);ln(c,x+s*.12*R,y-.09*R,x+s*.49*R,y-.22*R,.09*R,'#174457')}
- ell(c,x,y+.46*R,.33*R,.09*R,'#173440');ell(c,x+.08*R,y+.79*R,.19*R,.33*R,'#fff');
- ln(c,x-.08*R,y+.81*R,x+.24*R,y+.81*R,.045*R,'#9cb6c1')},
-sokzilla(c,x,y,R,a,col,c2){ell(c,x,y,.89*R,.94*R,col);ell(c,x-.37*R,y-.85*R,.62*R,.24*R,c2);
+ ell(c,x,y+.46*R,(.33+.06*bite)*R,(.09+.13*bite)*R,'#173440');
+ ell(c,x+.08*R,y+(.79-.08*bite)*R,.19*R,(.33-.13*bite)*R,'#fff');
+ ln(c,x-.08*R,y+(.81-.08*bite)*R,x+.24*R,y+(.81-.08*bite)*R,.045*R,'#9cb6c1')},
+sokzilla(c,x,y,R,a,col,c2,bite=0){ell(c,x,y,.89*R,.94*R,col);ell(c,x-.37*R,y-.85*R,.62*R,.24*R,c2);
  for(const s of [-1,1]){const bx=x+s*.4*R,by=y-(s>0?.27:.08)*R,br=R*(s>0?.32:.23);
  dot(c,bx,by,br,s>0?'#ffe272':'#b0e9fb');for(const j of [-1,1])dot(c,bx+j*br*.38,by,br*.18,'#3b304d')}
- ell(c,x+.16*R,y+.54*R,.54*R,.24*R,'#422246');
- for(const k of [-1,0,1])ln(c,x+(.1+k*.26)*R,y+.68*R,x+(.17+k*.26)*R,y+.8*R,.05*R,'#ffe6c0')},
+ ell(c,x+.16*R,y+(.54+.035*bite)*R,(.54-.09*bite)*R,(.24+.14*bite)*R,'#422246');
+ for(const k of [-1,0,1])ln(c,x+(.1+k*.26)*R,y+(.68+.12*bite)*R,x+(.17+k*.26)*R,y+(.8+.16*bite)*R,.05*R,'#ffe6c0')},
 worm(c,x,y,R,a,col,c2){ell(c,x,y,.83*R,R,col);
  for(const dy of [.4,.68])ell(c,x,y+dy*R,(.78-dy*.18)*R,.09*R,c2);
  for(const s of [-1,1])eye(c,x+s*.33*R,y-.28*R,.18*R,a,'#4e3240');
@@ -517,10 +525,11 @@ const isOpen=i=>save.unlocked.includes(i);
 function unlockRandom(){const l=SK.map((_,i)=>i).filter(i=>!isOpen(i));if(!l.length)return -1;const i=l[Math.floor(rnd(0,l.length))];save.unlocked.push(i);return i}
 function drawSkinCard(x,s,peek=0,nod=0){x.clearRect(0,0,160,160);SQ=true;[[118,134],[84,150]].forEach(([px,py],k)=>{x.fillStyle=s.c[(k+1)%s.c.length];circ(x,px,py,22)});SQ=false;
  x.save();x.translate(80-peek*2,70-peek*3+nod*8);x.scale(1,1-nod*.12);drawHead(x,s,0,0,46,peek*1.5);x.restore()}
+const ownBite=new Set(['pacman','konijn','uil','wcobra','sokzilla','robot']);
 function drawHead(c,sk,x,y,R,a,bite){const col=sk.c[0],c2=sk.c[1]||sk.c[0];c.save();
  SQ=true;c.lineCap='square';if(sk.h!=='ghost'){c.fillStyle=sk.h==='pacman'?'#ffe000':sk.h==='panda'?'#fff':col;rrect(c,x-R,y-R*.7,2*R,2*R,R*.38);c.fill();c.fillStyle='rgba(0,0,0,.35)';c.fill()}
  try{HEADS[sk.h](c,x,y,R,a,col,c2,bite);
-  if(bite>0&&sk.h!=='pacman'){
+  if(bite>0&&!ownBite.has(sk.h)){
    const beak=sk.h==='eend',fangs=sk.h==='haai'||sk.h==='vampier',my=y+R*(beak||fangs?.42:sk.h==='worm'?.14:.57);
    const w=R*(beak||fangs?.54:.38)*Math.sqrt(bite),h=R*.36*bite;
    c.beginPath();c.ellipse(x,my,w,h,0,0,Math.PI);c.closePath();c.fillStyle='#38182a';c.fill();
@@ -1940,6 +1949,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.18.1','Uil opent zijn snavel, Konijn knabbelt met zijn voortanden en Robot schuift zijn metalen kaken uit elkaar. Ook Sokzilla en De WCobra happen met hun eigen mond.'],
  ['1.18.0','Hap! In de arena zie je de bek van een slang open en dicht gaan als ze iets eet.'],
  ['1.17.2','Je slang knikt even als je haar kiest. Daarna kijkt ze rustig rond.'],
  ['1.17.1','Tik op een slang om haar meteen te zien opkijken.'],

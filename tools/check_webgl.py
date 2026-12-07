@@ -8,6 +8,17 @@ root = Path(__file__).resolve().parents[1]
 chrome = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 probe = """
 try {
+ const face=document.createElement('canvas');face.width=face.height=96;
+ const fc=face.getContext('2d',{willReadFrequently:true});
+ for(const h of ['uil','konijn','sokzilla','wcobra','robot']){
+  const sk=SK.find(s=>s.h===h);
+  const paint=b=>{fc.clearRect(0,0,96,96);drawHead(fc,sk,48,48,24,0,b);return face.toDataURL()};
+  const resting=paint(),half=paint(.5),open=paint(1);
+  const pixels=fc.getImageData(0,0,96,96).data;
+  if(resting===half||half===open)throw Error('missing bite poses: '+h);
+  if(pixels.some((v,i)=>i%4===0&&v===250&&pixels[i+1]===128&&pixels[i+2]===148))throw Error('standard tongue on '+h);
+  if(paint(0)!==resting)throw Error('incorrect resting face: '+h);
+ }
  if(!menuBug.hidden)throw Error('early title visitor');
  if(!calmHud?.matches){
   const portrait=document.querySelector('.sk.sel canvas'),other=document.querySelector('.sk:not(.sel) canvas');
