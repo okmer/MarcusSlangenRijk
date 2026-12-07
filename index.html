@@ -146,11 +146,11 @@ body.blox #ic{border-radius:10px}
   <h1><span class="tb"><small>MARCUS'</small>SLANGEN RIJK<em>BLOX</em></span></h1>
   <small id="gameVersion"></small>
   <p id="info"></p>
+  <div id="skins"></div>
   <div class="menuFields">
     <label class="menuField" for="playerName">Spelersnaam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
     <label class="menuField" for="mathGroup">Rekenen <select id="mathGroup"><option value="0">Uit · vrij spelen</option><option value="4">Groep 4</option><option value="5">Groep 5</option><option value="6">Groep 6</option></select></label>
   </div>
-  <div id="skins"></div>
   <div class="menuActions"><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="blue">🏝 Mijn eiland</button></div>
 </div>
 
@@ -1520,6 +1520,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.1.2','Spelersnaam en rekengroep staan nu onder de slangen, vlak boven de speelknoppen.'],
  ['1.1.1','Het versienummer staat nu rechtsonder op het titelscherm.'],
  ['1.1.0','Bij Info vind je nu per versie wat er is veranderd.'],
  ['1.0.0','Steel blokjes uit gouden staarten. Bij moeilijke sommen verklapt het laatste cijfer het antwoord niet meer. Het titelscherm toont het versienummer.']
