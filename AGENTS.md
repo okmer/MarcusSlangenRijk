@@ -27,6 +27,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- Sinds 1.21.0 tekenen WebGL en Canvas de vijf power-ups en de veldschatkist met `fieldPickup`. Het grondvlak blijft op de oppakplek staan als het model beweegt of uit een boom valt. `pickupIcon` blijft voor HUD, uitleg en somkaartjes.
 - Sinds 1.20.0 krijgt elke 3D-kop zijn karakter ook van boven en opzij: bouw de grote omtrek met aaneengesloten blokken en gebruik kleinere blokjes voor herkenbare details. Verhoog daarvoor niet de schermresolutie of de botsingsstraal.
 - Sinds 1.19.0 bouwt `arenaHead` voor elke skin een draaibaar 3D-model uit blokjes. WebGL en Canvas delen deze modellen en de bestaande hapklok; `HEADS` blijft de illustratie voor menu en eiland. Houd bij nieuwe skins beide uitvoeringen herkenbaar.
 - De hapmond in de arena is alleen visueel: echte eet- en bijtmomenten starten per slang een korte animatie op de spelklok.

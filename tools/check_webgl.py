@@ -48,6 +48,18 @@ try {
  if(Boolean(v)!==EXPECT_GL)throw Error('unexpected renderer');
  const model=document.createElement('canvas');model.width=model.height=96;
  const mc=model.getContext('2d',{willReadFrequently:true});
+ for(const key of [...Object.keys(FR),'chest']){
+  const f={x:7,y:13,ph:.15};
+  const at=t=>{const parts=[];fieldPickup((...p)=>parts.push(p),f,key,t);return parts};
+  const rest=at(0),later=at(.8);f.drop=.5;const falling=at(0);
+  if(rest.length<=3||rest.some(p=>!p.slice(0,6).every(Number.isFinite)||Math.min(...p.slice(3,6))<=0))
+   throw Error('missing pickup volume: '+key);
+  if(rest.slice(0,3).some((p,i)=>p[0]!==f.x||p[1]!==f.y||String(p)!==String(later[i])||String(p)!==String(falling[i])))
+   throw Error('moving collection marker: '+key);
+  if(!rest.slice(3).every((p,i)=>Math.abs(falling[i+3][2]-p[2]-80)<.001)||
+     (!calmHud?.matches&&(rest[3][7]===later[3][7]||rest[3][2]===later[3][2])))
+   throw Error('missing pickup turn, bob or drop: '+key);
+ }
  for(const sk of SK){
   const pose=(a,bite)=>{
    if(v){v.begin(96,96,1,0,0,1,.5,'#141422');arenaHead(v.box,0,0,a,13,sk,sk.c,bite);v.finish(mc,96,96)}
