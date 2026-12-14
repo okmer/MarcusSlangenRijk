@@ -750,10 +750,12 @@ function moveSnake(s,dt){
  if(s.boss)spd=Math.min(player.chasePace??cruise(player),cruise(player)*ground)*(s.tired?.7:1);
  if(s.star>0)spd*=1.8;else if(s.fast>0)spd*=1.5;
  const tr=s.turn*SPEED*(z&&z.k==='ijs'?.25:1);
- if(s.boost&&s.len>14){spd*=1.7;s.len-=7*dt;if(Math.random()<.5)parts.push({x:s.x,y:s.y,vx:rnd(-30,30),vy:rnd(-30,30),l:.4,m:.4,r:4,c:'#fff'})}
+ const boosting=s.boost&&s.len>14;
+ if(boosting){spd*=1.7;s.len-=7*dt;if(s!==player&&Math.random()<.5)parts.push({x:s.x,y:s.y,vx:rnd(-30,30),vy:rnd(-30,30),l:.4,m:.4,r:4,c:'#fff'})}
  s.a+=clamp(normA(s.want-s.a),-tr*dt,tr*dt);
  s.x=clamp(s.x+Math.cos(s.a)*spd*dt,r,G.w-r);s.y=clamp(s.y+Math.sin(s.a)*spd*dt,r,G.h-r);
  if(G.walls&&G.walls.length)wallPush(s,r*.9);
+ if(s===player&&boosting)boostPixels(s,r);
  const n=Math.max(2,Math.floor(s.len)),g=s.segs;
  while(g.length<n){const l=g[g.length-1];g.push({x:l.x,y:l.y})}
  while(g.length>n)g.pop();
@@ -881,6 +883,43 @@ function zoneAt(x,y,m){for(const z of G.zones||[]){const dx=x-z.x,dy=y-z.y,r=z.r
 function addOrb(x,y,v){const h=rnd(0,360);v=v||rnd(2,4);if(x===undefined){for(let k=0;k<8;k++){x=rnd(30,G.w-30);y=rnd(30,G.h-30);if(!wallHit(x,y,14))break}}orbs.push({x,y,v,c:`hsl(${h},95%,60%)`,ph:rnd(0,TAU)})}
 function addGold(){addOrb(undefined,undefined,20);const o=orbs[orbs.length-1];o.gold=true;o.c='#ffd700'}
 function boom(x,y,col,n){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(60,260);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.7,m:.7,r:rnd(3,7),c:col})}}
+// Eén vast budget voor beide renderers, onafhankelijk van slanglengte en beeldfrequentie.
+const neon=['#46faff','#ff63cf','#ffe958','#8cff61'];
+const rays=Array.from({length:10},(_,i)=>[Math.cos(i*TAU/10),Math.sin(i*TAU/10)]);
+function boostPixels(s,r){
+ if(calmHud?.matches||G.t<(G.jetAt||0))return;
+ G.jetAt=G.t+.025;
+ G.neonUntil=Math.max(G.neonUntil||0,G.t+.3);
+ const trail=G.trail??=[],dx=Math.cos(s.a),dy=Math.sin(s.a);
+ for(const side of [-1,1]){
+  const i=G.jetIndex||0,p=trail[i]??={};G.jetIndex=(i+1)%24;
+  p.x=s.x-r*(dx+side*dy*1.35);p.y=s.y-r*(dy-side*dx*1.35);
+  p.t=G.t;p.r=r;p.color=neon[s.star>0?i%4:side===1?0:1]}}
+function pixelBurst(x,y,color){
+ if(calmHud?.matches)return;
+ const bursts=G.flashes??=[];
+ if(bursts.length===3)bursts.shift();
+ G.neonUntil=G.t+.46;
+ bursts.push({x,y,color,t:G.t})}
+function drawNeon(){
+ if(!(G.neonUntil>G.t)||calmHud?.matches)return;
+ c.save();
+ for(const p of G.trail||[]){
+  const life=1-(G.t-p.t)/.3;if(life<=0)continue;
+  const [x,y]=proj(p.x,p.y),h=y-p.r*cam.s,r=clamp(p.r*cam.s*.42,3,8)*life;
+  c.fillStyle=p.color;c.globalAlpha=.26*life;c.fillRect(x-2*r,h-2*r,4*r,4*r);
+  c.globalAlpha=life;c.fillRect(x-r,h-r,2*r,2*r);
+  if(life>.55){c.fillStyle='#fff';c.fillRect(x-r*.5,h-r*.5,r,r)}}
+ for(const f of G.flashes||[]){
+  const life=1-(G.t-f.t)/.46;if(life<=0)continue;
+  const [x,y]=proj(f.x,f.y),k=clamp(cam.s,.65,1.25),d=(22+58*(1-life*life))*k;
+  c.globalAlpha=life;c.fillStyle=f.color;
+  for(let i=0;i<rays.length;i++){
+   const [dx,dy]=rays[i],dist=i%2?d*.72:d,u=x+dx*dist,v=y+dy*dist*.75-14*k,r=k*(1+2*life);
+   if(i%2){c.fillRect(u-r,v-r,2*r,2*r);continue}
+   c.fillRect(u-3*r,v-r,6*r,2*r);c.fillRect(u-r,v-3*r,2*r,6*r);
+   c.fillStyle='#fff';c.fillRect(u-r,v-r,2*r,2*r);c.fillStyle=f.color}}
+ c.restore()}
 
 /* ---------- start ronde / baas ---------- */
 function spawnAI(small){
@@ -938,7 +977,7 @@ function setMsg(t,s){G.msg=t;G.msgT=s}
 function pop(x,y,t,col,size){pops.push({x,y,t:1.1,txt:t,col:col||'#fff',size:size||22})}
 const mult=()=>1+Math.min(4,Math.floor((G.combo||0)/10));
 function addCombo(n){const before=mult();G.combo=(G.combo||0)+n;G.comboT=1.3;run.best=Math.max(run.best,G.combo);
- const m=mult();if(m>before){pop(player.x,player.y-40,`COMBO x${m}!`,'#ff9f1a',34);[0,1,2].forEach(i=>tone(600+m*120+i*120,.1,'square',.1,0,i*.05));shake(4)}}
+ const m=mult();if(m>before){pixelBurst(player.x,player.y,neon[m-2]);pop(player.x,player.y-40,`COMBO x${m}!`,'#ff9f1a',34);[0,1,2].forEach(i=>tone(600+m*120+i*120,.1,'square',.1,0,i*.05));shake(4)}}
 function finish(win,why,quiet){
  closeFieldMath();G.mathPickup=null;
  G.mode='result';if(!quiet){win?SFX.win():SFX.lose();buzz(win?[60,40,60,40,200]:300)}
@@ -1013,7 +1052,7 @@ function answerField(q,v){
  if(v!==q.value){
   if(!run.practice)run.practice={kind:q.kind,text:q.text,wait:true};
   setMsg(q.text.replace('?',q.value),2);return}
- player.len*=1.2;missionPoint('sum');
+ player.len*=1.2;missionPoint('sum');pixelBurst(player.x,player.y,neon[3]);
  pop(player.x,player.y-28,'+20% lengte!','#ffe14d',24);SFX.gold()}
 $('skipMath').onclick=closeFieldMath;
 // Een tweede vinger op een antwoord mag de stuur- of boostvinger niet loslaten.
@@ -1199,7 +1238,7 @@ function update(dt){
  // bolletjes eten
  for(const s of snakes){if(!s.alive||s.boss)continue;const r=rad(s),pr=r+(s.mag>0?280:60),pull=pr*pr,eat=(r+12)*(r+12),ps=s.mag>0?600:330;
   for(let i=orbs.length-1;i>=0;i--){const o=orbs[i],dx=s.x-o.x,dy=s.y-o.y,d=dx*dx+dy*dy;
-   if(d<eat){startChomp(s);if(s===player){addCombo(o.gold?3:1);s.len+=o.v*(1+(mult()-1)*.25);boom(o.x,o.y,o.c,o.gold?20:3);if(o.gold){SFX.gold();shake(4);pop(o.x,o.y-30,'+20 GOUD! ✨','#ffd700',30)}else SFX.plop(Math.min(12,G.combo/4))}else s.len+=o.v*.5;orbs[i]=orbs[orbs.length-1];orbs.pop()}
+   if(d<eat){startChomp(s);if(s===player){addCombo(o.gold?3:1);s.len+=o.v*(1+(mult()-1)*.25);if(o.gold){pixelBurst(o.x,o.y,neon[2]);SFX.gold();shake(4);pop(o.x,o.y-30,'+20 GOUD! ✨','#ffd700',30)}else{boom(o.x,o.y,o.c,3);SFX.plop(Math.min(12,G.combo/4))}}else s.len+=o.v*.5;orbs[i]=orbs[orbs.length-1];orbs.pop()}
    else if(d<pull){const k=Math.min(1,ps*dt/Math.sqrt(d));o.x+=dx*k;o.y+=dy*k}}}
  for(const s of snakes){if(!s.alive||s.boss)continue;const lim=(rad(s)+24)*(rad(s)+24);
   for(let i=fruits.length-1;i>=0;i--){const f=fruits[i],dx=f.x-s.x,dy=f.y-s.y;if(dx*dx+dy*dy<lim){const msg=applyFruit(s,f.k);fruits.splice(i,1);boom(f.x,f.y,'#ffe14d',14);if(s===player){setMsg(msg,1.6);f.k==='s'?SFX.star():f.k==='h'?SFX.shield(true):SFX.power();buzz(30)}}}
@@ -1820,6 +1859,7 @@ function render(){
  const ANGRY=['#5a0f1a','#e74c3c','#5a0f1a','#ff9f1a'];
  if(!vox)for(const a of list){const rr=rad(a)*s,cols=a.angry?ANGRY:a.skin.c;if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
   const tail=goldTail(a);for(let i=a.segs.length-1;i>=1;i--)drawSeg(a,i,rr,i>=tail?'#ffd34d':a.star>0?`hsl(${(i*12+G.t*300)%360},90%,60%)`:cols[Math.floor(i/3)%cols.length]);drawStuds(a,rr);c.globalAlpha=1}
+ drawNeon();
  for(const a of list){const r=rad(a),rr=r*s,p=headScreen(a.x,a.y,a.a,r),cols=a.angry?ANGRY:a.skin.c;if(p[0]<-rr*4||p[0]>W+rr*4||p[1]<-rr*5||p[1]>H+rr*4)continue;
   if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
   if(!vox)ell(c,p[0]+rr*.2,p[1]+rr*.9,rr*1.2,rr*.65,'rgba(0,0,0,.25)');
@@ -2278,6 +2318,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.26.0','Boost met een neonspoor! Nieuwe combo’s, goud en goede sommen laten pixelsterren knallen.'],
  ['1.25.2','De drie vakjes boven de slangen zijn nu even breed en staan dichter bij elkaar.'],
  ['1.25.1','Naam, Rekenen en Missie staan nu naast elkaar als er genoeg ruimte is.'],
  ['1.25.0','Een som gemist? Na een ander kaartje kun je zo’n som nog eens oefenen.'],

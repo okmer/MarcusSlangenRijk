@@ -218,6 +218,18 @@ try {
  setupBoss();if(G.land.name!=='Regenboog 3'||!G.trees.length||G.houses.length)throw Error('selected boss arena');
  finish(false);$('again').click();if(G.land.name!=='Regenboog 3'||save.land!==24)throw Error('replay changed island or progression');
  startRound();if(G.land.name!=='Game-land'||!G.houses.length)throw Error('normal play did not return to current island');
+ if(!calmHud?.matches){
+  player.len=120;player.boost=true;player.a=player.want=0;G.walls=[];G.zones=[];
+  for(let i=0;i<120;i++){G.t+=1/60;moveSnake(player,1/60)}
+  cam.x=player.x;cam.y=player.y;
+  const paintNeon=()=>{c.clearRect(0,0,W,H);drawNeon();return cv.toDataURL()};
+  c.clearRect(0,0,W,H);const blank=cv.toDataURL(),trail=paintNeon();
+  if(trail===blank||G.trail.length>24)throw Error('missing or unbounded boost trail');
+  for(let i=0;i<4;i++)addCombo(10);
+  const spark=paintNeon();
+  if(spark===trail||spark!==paintNeon()||G.flashes.length>3)throw Error('combo effects or paused frame');
+  G.t+=.5;if(paintNeon()!==blank)throw Error('stale neon effects');
+ }
  document.title='probe passed';
 }catch(e){document.title='probe failed: '+e.message}
 """
