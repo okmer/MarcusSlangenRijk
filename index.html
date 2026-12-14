@@ -138,7 +138,7 @@ body.blox #ic{border-radius:10px}
   <p id="info"></p>
   <div class="menuFields">
     <label class="menuField" for="playerName">Spelersnaam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
-    <label class="menuField" for="mathGroup">Rekenen <select id="mathGroup"><option value="0">Uit · vrij spelen</option><option value="4">Groep 4</option><option value="5">Groep 5</option><option value="6">Groep 6</option></select></label>
+    <label class="menuField" for="mathGroup">Rekenen <select id="mathGroup"><option value="0">Uit · vrij spelen</option><option value="4">Groep 4</option><option value="5">Groep 5</option><option value="6">Groep 6</option><option value="7">Groep 7</option></select></label>
   </div>
   <div id="skins"></div>
   <div class="menuActions"><button id="play" class="green">▶ Spelen!</button><button id="toIsland">🏝 Mijn eiland</button></div>
@@ -198,27 +198,43 @@ const cleanName=value=>(typeof value==='string'&&value.trim().slice(0,16).trim()
 save.playerName=cleanName(save.playerName);
 if(!Array.isArray(save.tiles)||save.tiles.length!==25)save.tiles=Array(25).fill(0);
 const store=()=>{try{localStorage.setItem('slangenrijk',JSON.stringify(save))}catch(e){}};
-save.mathGroup=[4,5,6].includes(save.mathGroup)?save.mathGroup:0;
+save.mathGroup=[4,5,6,7].includes(save.mathGroup)?save.mathGroup:0;
 $('mathGroup').value=String(save.mathGroup);
 $('mathGroup').onchange=()=>{save.mathGroup=Number($('mathGroup').value);store()};
-function mathQuestion(group){
- const int=(lo,hi)=>Math.floor(rnd(lo,hi+1)),kind=int(0,2);
- let a,b,text,value;
- if(group===6&&kind!==0){b=kind===1?4:2;a=int(3,24);value=a;text=`${kind===1?'Een kwart':'De helft'} van ${a*b} = ?`}
- else if(group===5&&kind!==0){a=int(2,10);b=int(2,10);value=kind===1?a*b:a;text=kind===1?`${a} × ${b} = ?`:`${a*b} : ${b} = ?`}
- else{const max=group===4?100:group===5?1000:5000;a=int(12,max/2);b=int(2,Math.min(a-1,max/2));const minus=Math.random()<.5;value=minus?a-b:a+b;text=`${a} ${minus?'−':'+'} ${b} = ?`}
- let options;
- if(group>=5&&(kind===0||value>=10)){
-  const max=kind===0?(group===5?1000:5000):group===5?100:a*b;
-  const offsets=value>=100?[-100,-20,-10,10,20,100]:[-20,-10,10,20];
-  const pool=offsets.map(d=>value+d).filter(v=>v>0&&v<=max);
-  options=[];
-  while(pool.length&&options.length<2)options.push(pool.splice(int(0,pool.length-1),1)[0]);
-  // Bij kleine breuksommen is er soms maar één passend alternatief met dezelfde eenheid.
-  if(options.length<2)options.push(value-1);
- }else options=[value+int(1,4),value>5?value-int(1,5):value+int(5,9)];
- options.splice(int(0,2),0,value);
+const mathInt=(lo,hi)=>Math.floor(rnd(lo,hi+1));
+function mathPick(list){return list[mathInt(0,list.length-1)]}
+function choices(text,value,steps,max){
+ const pool=steps.flatMap(d=>[value-d,value+d]).filter(v=>v>0&&v<=max);
+ const options=[];
+ while(pool.length&&options.length<2)options.push(pool.splice(mathInt(0,pool.length-1),1)[0]);
+ for(let d=1;options.length<2&&d<max;d++)for(const v of [value-d,value+d])
+  if(options.length<2&&v>0&&v<=max&&!options.includes(v))options.push(v);
+ options.splice(mathInt(0,2),0,value);
  return {text,value,options}}
+function mathQuestion(group){
+ const kinds=['plus','min','keer','deel'];
+ if(group>=5)kinds.push('gat');
+ if(group>=6)kinds.push('breuk','breuk');
+ if(group===7)kinds.push('komma','procent','procent');
+ const kind=mathPick(kinds);
+ if(kind==='komma'){
+  const p=mathPick([10,20,25,40,50,60,75,80,90]);
+  return choices(`${String(p/100).replace('.',',')} = ?%`,p,[10,20],100)}
+ if(kind==='procent'){
+  const p=mathPick([10,20,25,50,75]),n=mathInt(1,5)*100;
+  return choices(`${p}% van ${n} = ?`,p*n/100,[10,20,50],n)}
+ if(kind==='breuk'){
+  const [label,num,den]=mathPick([['½',1,2],['¼',1,4],['¾',3,4],['⅓',1,3],['⅔',2,3]]);
+  const unit=mathInt(4,12),value=num*unit;
+  return choices(`${label} van ${unit*den} = ?`,value,value>=10?[10,20]:[1,2,3],unit*den)}
+ if(kind==='plus'||kind==='min'){
+  const scale=group===4?1:group===5?10:100;
+  const a=mathInt(12,50)*scale,b=mathInt(2,a/scale-1)*scale;
+  const minus=kind==='min';
+  return choices(`${a} ${minus?'−':'+'} ${b} = ?`,minus?a-b:a+b,[1,2,3].map(d=>d*scale),100*scale)}
+ const a=mathInt(2,10),b=group===4?mathPick([2,5,10]):mathInt(2,10);
+ if(kind==='keer')return choices(`${a} × ${b} = ?`,a*b,group>=5&&a*b>=10?[10,20]:[1,2,3],100);
+ return choices(kind==='gat'?`${b} × ? = ${a*b}`:`${a*b} : ${b} = ?`,a,[1,2,3],10)}
 function showQuestion(box,q,answer){
  box.innerHTML='';const title=document.createElement('p');title.textContent=q.text;box.appendChild(title);
  for(const v of q.options){const b=document.createElement('button');b.textContent=String(v);b.className='blue';b.onclick=()=>answer(v);box.appendChild(b)}box.hidden=false}
@@ -2178,6 +2194,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.22.0','Kies groep 4, 5, 6 of 7 en oefen onderweg met tafels, breuken en procenten!'],
  ['1.21.0','Power-ups en schatkisten zijn nu echte 3D-blokjes. Kruip over het lichte vakje eronder om ze te pakken.'],
  ['1.20.0','De 3D-koppen hebben fijnere blokjes en een eigen vorm: van de flaporen van Hond tot de kieuwen van Haai.'],
  ['1.19.0','Alle slangen hebben in de arena een echte 3D-blokjeskop die meedraait en hapt.'],
