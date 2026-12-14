@@ -147,6 +147,7 @@ body.blox #ic{border-radius:10px}
     <label class="menuField" for="playerName">Spelersnaam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
     <label class="menuField" for="mathGroup">Rekenen <select id="mathGroup"><option value="0">Uit · vrij spelen</option><option value="4">Groep 4</option><option value="5">Groep 5</option><option value="6">Groep 6</option><option value="7">Groep 7</option></select></label>
   </div>
+  <label class="menuField" for="mission">Missie <select id="mission"><option value="">Geen missie</option><option value="bug">🐞 Vang 2 beestjes</option><option id="sumMission" value="sum">➕ 3 sommen goed</option></select></label>
   <div id="skins"></div>
   <div class="menuActions"><button id="play" class="green">▶ Spelen!</button><button id="toIsland">🏝 Mijn eiland</button></div>
 </div>
@@ -207,7 +208,13 @@ if(!Array.isArray(save.tiles)||save.tiles.length!==25)save.tiles=Array(25).fill(
 const store=()=>{try{localStorage.setItem('slangenrijk',JSON.stringify(save))}catch(e){}};
 save.mathGroup=[4,5,6,7].includes(save.mathGroup)?save.mathGroup:0;
 $('mathGroup').value=String(save.mathGroup);
-$('mathGroup').onchange=()=>{save.mathGroup=Number($('mathGroup').value);store()};
+function syncMission(){
+ $('sumMission').disabled=!save.mathGroup;
+ if(!save.mathGroup&&save.mission==='sum')save.mission='';
+ $('mission').value=save.mission||''}
+syncMission();
+$('mission').onchange=()=>{save.mission=$('mission').value;store()};
+$('mathGroup').onchange=()=>{save.mathGroup=Number($('mathGroup').value);syncMission();store()};
 const mathInt=(lo,hi)=>Math.floor(rnd(lo,hi+1));
 function mathPick(list){return list[mathInt(0,list.length-1)]}
 function choices(text,value,steps,max){
@@ -318,7 +325,7 @@ function stepBugs(dt){
   for(const s of snakes){if(!s.alive||s.boss)continue;
    const d=Math.hypot(s.x-b.x,s.y-b.y);
    if(d<=rad(s)+BUG_RADIUS){startChomp(s);s.len*=1.1;G.bugs.splice(i,1);
-    if(s===player){run.bug=name;pop(b.x,b.y-22,name+' +10%',col,18);SFX.plop(5)}break}
+    if(s===player){run.bug=name;missionPoint('bug');pop(b.x,b.y-22,name+' +10%',col,18);SFX.plop(5)}break}
    if(d<hd){hd=d;threat=s}
   }
   if(G.bugs[i]!==b)continue;
@@ -889,9 +896,15 @@ function emerge(h){
  const pl=player?player.len:12;let len=h.tiny?rnd(6,Math.max(8,Math.min(22,pl*.6))):h.small?rnd(8,40):Math.max(6,pl*rnd(.3,.8));len=Math.min(len,60+pl*1.2);
  const s=mkSnake(h.x,h.y,len,SK[Math.floor(rnd(0,SK.length))],{ai:true,base:rnd(120,150),turn:rnd(3,4.5)});
  s.a=h.a;s.want=h.a;for(const g of s.segs){g.x=h.x;g.y=h.y}updBB(s);s.invuln=3;snakes.push(s)}
+function missionPoint(kind){
+ if(run.mission!==kind||run.progress>=run.goal)return;
+ if(++run.progress===run.goal){
+  save.flags=(save.flags||0)+1;store();setMsg('🚩 Vlag verdiend!',2);SFX.star()}}
 function startRound(island=null){
  G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(island?.l??save.land),small:false};
  paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0,raids:0,chests:0,island};ptr.swipe=null;
+ if(save.mission==='bug'||(save.mission==='sum'&&save.mathGroup)){
+  run.mission=save.mission;run.progress=0;run.goal=run.mission==='bug'?2:3}
  makeField(6,[[G.w/2,G.h/2,320]]);
  player=mkSnake(G.w/2,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
  for(let i=0;i<G.aiCount;i++)spawnAI();
@@ -934,6 +947,7 @@ function finish(win,why,quiet){
  if(win)got.forEach((g,i)=>{if(g)tone(880+i*220,.25,'triangle',.18,0,.3+i*.35+1.3)});
  const moment=run.bug?`Je ving een ${run.bug.toLowerCase()}!`:run.raids?`Je hapte ${run.raids} keer in een gouden staart!`:G.bites?`Je beet ${G.bites} keer in de eindbaas!`:`Grootste combo: ${run.best}.`;
  G.rewardText=`Je krijgt ${gain} blokjes${n?` (incl. ${n*100} sterren-bonus)`:''}! ${moment} ${win?'Volgende baas':'Probeer opnieuw, baas'}: ${bossLen(save.boss)} bolletjes lang.`;
+ if(run.mission)G.rewardText+=run.progress===run.goal?' 🚩 Een nieuwe vlag voor je eiland!':` Missie: ${run.progress}/${run.goal}.`;
  $('resText').textContent=`${G.rewardText} Totaal: ${save.blocks} 🧱.`;
  G.puzzles=save.mathGroup?run.chests+(G.boss?1:0):0;
  G.question=null;$('resultMath').hidden=true;offerPuzzle();
@@ -991,7 +1005,7 @@ function answerField(q,v){
  if(paused||!fieldMathMode()||G.fieldQuestion!==q||!player.alive)return;
  closeFieldMath();
  if(v!==q.value){setMsg(q.text.replace('?',q.value),2);return}
- player.len*=1.2;
+ player.len*=1.2;missionPoint('sum');
  pop(player.x,player.y-28,'+20% lengte!','#ffe14d',24);SFX.gold()}
 $('skipMath').onclick=closeFieldMath;
 // Een tweede vinger op een antwoord mag de stuur- of boostvinger niet loslaten.
@@ -1821,6 +1835,7 @@ function pill(t,x,y,size,col,al,bg,icon){c.font=`800 ${size}px ${BF}`;const iw=i
 const calmHud=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 function hud(){
  const p=player,fs=clamp(W/48,15,21);let ly=pill(`🐍 ${p.alive?lengthLabel(p):0}`,12,12,fs+3,'#fff','left');
+ if(run.mission)ly=pill(run.progress===run.goal?'🚩 ✓':`${run.mission==='bug'?'🐞':'➕'} ${run.progress}/${run.goal}`,12,ly,fs,'#ffe14d','left');
  for(const [icon,{timer}] of Object.entries(FR)){const t=p[timer];if(!p.alive||!timer||!(t>0))continue;
   const ending=t<=3,light=58+(calmHud?.matches?0:6*Math.cos(t*TAU));
   ly=pill(`${Math.ceil(t)}s${ending?' !':''}`,12,ly,fs,ending?'#241600':'#fff','left',ending?`hsl(42,95%,${light}%)`:null,icon)}
@@ -1929,6 +1944,14 @@ function drawIsland(){
  ic.font='bold 22px "Trebuchet MS",Arial';ic.textAlign='left';ic.fillStyle='#fff';ic.strokeStyle='rgba(0,0,0,.5)';ic.lineWidth=4;
  const t=`Land: ${L.name}  ${built}/25`;ic.strokeText(t,14,32);ic.fillText(t,14,32);
  const t2=`🧱 ${save.blocks}  (1 stukje = 100 blokjes)`;ic.textAlign='right';ic.strokeText(t2,IW-14,32);ic.fillText(t2,IW-14,32);
+ if(save.flags){
+  const colors=['#ff5168','#ffe14d','#46f8c1','#b493ff','#ff9427'];
+  for(let i=0;i<Math.min(10,save.flags);i++){
+   const x=16+i*23,y=51+Math.round(12*Math.sin(i*Math.PI/9));
+   ic.fillStyle='#283850';ic.fillRect(x-2,y-3,23,4);
+   ic.fillStyle=colors[(save.flags-1-i)%colors.length];
+   for(let j=0;j<5;j++)ic.fillRect(x+j*2,y+j*5,19-j*4,5)}
+  if(save.flags>10){ic.textAlign='left';ic.fillStyle='#fff';ic.fillText(`× ${save.flags}`,250,73)}}
  const past=(save.past||[]).slice(-8);
  if(past.length)past.forEach((pz,k)=>{const q=landOf(pz.l),cx=50+k*92,cy=IH-50;for(let a=0;a<N;a++)for(let b=0;b<N;b++){const x=cx+(a-b)*8,y=cy+(a+b)*4;
    ic.fillStyle=q.side;ic.fillRect(x-8,y,16,4);ic.beginPath();ic.moveTo(x,y-4);ic.lineTo(x+8,y);ic.lineTo(x,y+4);ic.lineTo(x-8,y);ic.closePath();ic.fillStyle=q.top;ic.fill();
@@ -2245,6 +2268,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.24.0','Kies een missie: vang twee beestjes of maak drie sommen goed. Verdien een vlag voor je eiland!'],
  ['1.23.0','Neem schatkisten mee! Los na het spelen eilandpuzzels op met plaatjes, hints en alle tijd.'],
  ['1.22.0','Kies groep 4, 5, 6 of 7 en oefen onderweg met tafels, breuken en procenten!'],
  ['1.21.0','Power-ups en schatkisten zijn nu echte 3D-blokjes. Kruip over het lichte vakje eronder om ze te pakken.'],
@@ -2292,6 +2316,7 @@ $('gameVersion').textContent=`Versie ${releases[0][0]}`;
 const releaseNotes=`<details><summary>Wat is er nieuw?</summary>${releases.map(([version,note])=>`<p><b>Versie ${version}</b><br>${note}</p>`).join('')}</details>`;
 const HELP={
  menu:`<p>🐍 Eet bolletjes en kleinere slangen. Ben je kleiner? Hap in een gouden staart voor extra lengte en maak dat je wegkomt! Pas op voor de kop en het gewone lijf.</p>
+ <p>🚩 Kies een missie voor een vlag op je eiland. Vang twee beestjes of beantwoord drie pluskaartjes goed in één spel. Ook bij verlies blijft je vlag!</p>
  <p>Rekenen staat standaard uit. Kies groep 4 t/m 7. Pak een ${pickupLabel('plus')} plusje voor +20% lengte bij een goed antwoord. Tik of druk op 1, 2 of 3. Na 12 seconden verdwijnt de som vanzelf.</p>
  <p>Elke ${pickupLabel('chest')} kist gaat mee naar de uitslag, ook bij verlies. De baas geeft nog één puzzel. Verdien 100 🧱 per puzzel zonder klok. Vraag een 💡 hint, probeer opnieuw of sla over. Open je kisten voordat je verdergaat!</p>
 <p>👆 iPad: veeg met je vinger om te sturen. 🚀 = sneller (kost lengte). ⏸ = pauze.<br>💻 Computer: muis, pijltjes of WASD. Spatie = sneller, P = pauze.</p>
