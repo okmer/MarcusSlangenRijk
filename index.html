@@ -58,9 +58,9 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #helpCard summary{cursor:pointer;padding:8px 0;font-weight:bold}
 #helpCard #howBtn{display:block;margin:10px auto 2px}
 #helpClose{position:absolute;top:8px;right:8px;width:46px;height:46px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#e74c3c;border-bottom-color:#922}
-.menuFields{display:grid;grid-template-columns:1fr 1.2fr 1.3fr;gap:8px 16px;width:min(900px,100%)}
-.menuField{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-width:0;text-align:left;font-weight:bold}
-@media(max-width:799px){.menuField{grid-template-columns:1fr;gap:4px}}
+.menuFields{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:8px 16px;width:100%}
+.menuField{display:grid;grid-template-columns:auto 192px;align-items:center;gap:8px;min-width:0;text-align:left;font-weight:bold}
+@media(max-width:839px){.menuFields{grid-template-columns:repeat(3,minmax(0,192px))}.menuField{grid-template-columns:1fr;gap:4px}}
 @media(max-width:599px){.menuFields{grid-template-columns:1fr;max-width:340px}.menuField{grid-template-columns:5em minmax(0,1fr)}}
 .menuField input,.menuField select{box-sizing:border-box;width:100%;height:36px;padding:6px 10px;border:2px solid #7693a8;border-radius:8px;background-color:#fff;color:#17212b;font:inherit;font-size:16px}
 .mathBox{color:white;background:#202936;border-radius:12px;padding:8px;text-align:center;font-weight:bold}
@@ -2278,6 +2278,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.25.2','De drie vakjes boven de slangen zijn nu even breed en staan dichter bij elkaar.'],
  ['1.25.1','Naam, Rekenen en Missie staan nu naast elkaar als er genoeg ruimte is.'],
  ['1.25.0','Een som gemist? Na een ander kaartje kun je zo’n som nog eens oefenen.'],
  ['1.24.0','Kies een missie: vang twee beestjes of maak drie sommen goed. Verdien een vlag voor je eiland!'],
