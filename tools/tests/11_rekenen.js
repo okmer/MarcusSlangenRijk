@@ -5,7 +5,10 @@ assert(JSON.parse(__ls.slangenrijk).mathGroup===5,'groep bewaard');
 for(const win of [false,true]){
  result(win);const base=save.blocks;assert(!els.mathOffer.hidden,'keuze na elke baas');
  els.mathOffer.onclick();const q=G.question,btn=els.resultMath.children.find(b=>b.textContent===String(win?q.value:q.options.find(v=>v!==q.value)));
- btn.onclick();btn.onclick();els.mathOffer.onclick();assert(save.blocks===base+(win?100:0)&&!G.question,'eenmalige bonus, geen straf');
+ btn.onclick();btn.onclick();els.mathOffer.onclick();assert(save.blocks===base+(win?100:0),'eenmalige bonus, geen straf');
+ if(!win){assert(G.question===q&&els.resultMath.children[4].children.length,'hint na fout');
+  els.resultMath.children.find(b=>b.textContent===String(q.value)).onclick();assert(save.blocks===base+100,'herkansen')}
+ assert(!G.question&&els.mathOffer.hidden,'puzzel afgerond');
 }
 for(const g of [4,5,6,7])for(let i=0;i<500;i++){const q=mathQuestion(g);
  assert(q.options.length===3&&new Set(q.options).size===3&&q.options.includes(q.value),'drie verschillende antwoorden');
@@ -22,8 +25,21 @@ field();assert(!G.mathPickup.chest,'eerste bol');const orb=pickup(),len=player.l
 setPause(true);answerField(orb,orb.value);assert(player.len===len&&els.fieldMath.hidden,'pauze beschermt');
 setPause(false);assert(!els.fieldMath.hidden,'kaart terug');answerField(orb,orb.value);assert(Math.abs(player.len-14.4)<1e-8,'20% groei voor een korte slang');
 G.t=36;fieldMathStep();assert(G.mathPickup.chest,'tweede vondst is een kist');const chest=pickup(),before=save.blocks;
-answerField(chest,chest.value);answerField(chest,chest.value);assert(JSON.parse(__ls.slangenrijk).blocks===before+100,'kist eenmalig opgeslagen');
+assert(!chest&&run.chests===1&&save.blocks===before,'kist gaat ongeopend mee');
 fieldMathStep();assert(!G.mathPickup,'geen dubbele vondst in hetzelfde tijdvak');
+setupBoss();finish(false);assert(G.puzzles===2,'kist plus baaspuzzel bij verlies');
+els.mathOffer.onclick();const skipPuzzle=els.resultMath.children.find(b=>b.textContent==='Overslaan');
+skipPuzzle.onclick();skipPuzzle.onclick();assert(G.puzzles===1&&save.blocks===before+200,'overslaan kost geen blokjes');
+save.mathGroup=6;result(true);const tiles=save.tiles.join(),balance=save.blocks;els.mathOffer.onclick();
+const grid=els.resultMath.children[1],check=els.resultMath.children[2];
+grid.children[0].onclick();grid.children[0].onclick();check.onclick();
+assert(G.question&&balance===save.blocks,'water ongedaan maken en opnieuw proberen');
+for(let i=0;i<parseInt(G.question.text.split(' ')[2])*5;i++)grid.children[i].onclick();
+check.onclick();check.onclick();assert(!G.question&&save.blocks===balance+100&&tiles===save.tiles.join(),'waterrooster is los van bouweiland');
+for(const g of [4,5,7])for(let i=0;i<100;i++){
+ const q=islandPuzzle(g),n=q.text.match(/\d+/g).map(Number);
+ const expected=g===4?20-n[0]:g===5?n[0]*100-n[2]:n[0]+n[0]*n[1]/100;
+ assert(q.value===expected&&new Set(q.options).size===3&&q.options.includes(expected),'eilandpuzzel '+q.text)}
 field();let balls=0,chests=0;for(let t=4;t<60;t+=7){G.t=t;fieldMathStep();assert(G.mathPickup,'nieuwe vondst bij speler');if(G.mathPickup.chest)chests++;else balls++}
 assert(balls===5&&chests===3,'vijf bollen en drie kisten, ook als je ze voorbij rijdt');
 field();const expiry=pickup(),oldBlocks=save.blocks;G.t+=11.9;fieldMathStep();assert(!els.fieldMath.hidden,'tijd om te antwoorden');

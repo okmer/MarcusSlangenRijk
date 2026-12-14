@@ -28,6 +28,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- 1.23.0: `run.chests` gaat mee naar de uitslag, plus één puzzel na de baas. Eén goed antwoord per puzzel geeft 100 blokjes. Hints en herkansen zijn gratis. Het oefenrooster verandert geen bouwtegels.
 - 1.22.0: korte veldsommen voor groep 4 t/m 7. Tafels blijven terugkomen; vanaf groep 5 ontbrekende factoren, vanaf 6 breuken en in 7 ook kommagetallen en procenten.
 - Sinds 1.21.0 tekenen WebGL en Canvas de vijf power-ups en de veldschatkist met `fieldPickup`. Het grondvlak blijft op de oppakplek staan als het model beweegt of uit een boom valt. `pickupIcon` blijft voor HUD, uitleg en somkaartjes.
 - Sinds 1.20.0 krijgt elke 3D-kop zijn karakter ook van boven en opzij: bouw de grote omtrek met aaneengesloten blokken en gebruik kleinere blokjes voor herkenbare details. Verhoog daarvoor niet de schermresolutie of de botsingsstraal.

@@ -158,16 +158,24 @@ try {
  for(const chest of [false,true]){
   G.t=chest?11:4;fieldMathStep();render();
   player.x=G.mathPickup.x;player.y=G.mathPickup.y;fieldMathStep();
-  const q=G.fieldQuestion,i=q.options.indexOf(q.value),len=player.len,blocks=save.blocks;
+  if(chest){
+   if(run.chests!==1||!$('fieldMath').hidden)throw Error('chest not collected');
+   setupBoss();finish(false);$('mathOffer').click();
+   const puzzle=G.question,before=save.blocks;
+   $('resultMath').children[1+puzzle.options.indexOf(puzzle.value)].click();
+   if(save.blocks!==before+100||G.puzzles!==1)throw Error('chest reward');
+   continue
+  }
+  const q=G.fieldQuestion,i=q.options.indexOf(q.value),len=player.len;
   const buttons=$('fieldAnswers').querySelectorAll('button');
   const icon=$('fieldIcon'),expected=document.createElement('canvas');
-  expected.width=icon.width;expected.height=icon.height;paintPickup(expected,chest?'openChest':'plus');
+  expected.width=icon.width;expected.height=icon.height;paintPickup(expected,'plus');
   if(icon.toDataURL()!==expected.toDataURL()||icon.getBoundingClientRect().width<28||
     !icon.getContext('2d').getImageData(0,0,icon.width,icon.height).data.some(Boolean))
    throw Error('missing pickup illustration on maths card');
   if(buttons.length!==3||!buttons[i].getBoundingClientRect().width)throw Error('missing answer controls');
-  if(chest)buttons[i].click();else window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit'+(i+1)}));
-  if(!$('fieldMath').hidden||(chest?save.blocks!==blocks+100:Math.abs(player.len-len*1.2)>1e-8))throw Error('field reward');
+  window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit'+(i+1)}));
+  if(!$('fieldMath').hidden||Math.abs(player.len-len*1.2)>1e-8)throw Error('field reward');
  }
  save.land=0;save.tiles=Array(25).fill(0);save.stars={};startRound();setupBoss();finish(true);
  $('resIsland').click();

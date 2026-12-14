@@ -71,6 +71,13 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .pickupLabel{width:1.35em;height:1.35em;vertical-align:middle}
 #skipMath{font-size:14px}
 #result{justify-content:safe center}
+#resultMath{box-sizing:border-box;width:min(440px,100%);flex:none}
+#resultMath .pool{display:grid;grid-template-columns:repeat(5,1fr);max-width:250px;margin:auto}
+#resultMath .pool button{min-width:0;margin:2px;padding:0;background:#50843d;border-color:#345b28;font-size:16px}
+#resultMath .pool button[aria-pressed=true]{background:#1686db;border-color:#0b5387}
+.mathHint{color:#ffe14d;margin:6px auto}
+.mathHint span{display:inline-block;padding:5px;margin:2px;background:#465268;border-radius:5px;color:white}
+.mathHint .lit{background:#007d74;outline:1px solid #61ffe0}
 #arcade{justify-content:safe center}
 #cabinet{width:min(720px,98%);box-sizing:border-box;background:#36315b;border:6px solid #7366a1;border-radius:16px;padding:8px;box-shadow:0 6px 0 #181429}
 #cabinet h2{color:#ffe260;font-size:clamp(20px,4vw,36px)}
@@ -884,7 +891,7 @@ function emerge(h){
  s.a=h.a;s.want=h.a;for(const g of s.segs){g.x=h.x;g.y=h.y}updBB(s);s.invuln=3;snakes.push(s)}
 function startRound(island=null){
  G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(island?.l??save.land),small:false};
- paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0,raids:0,island};ptr.swipe=null;
+ paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0,raids:0,chests:0,island};ptr.swipe=null;
  makeField(6,[[G.w/2,G.h/2,320]]);
  player=mkSnake(G.w/2,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
  for(let i=0;i<G.aiCount;i++)spawnAI();
@@ -928,14 +935,55 @@ function finish(win,why,quiet){
  const moment=run.bug?`Je ving een ${run.bug.toLowerCase()}!`:run.raids?`Je hapte ${run.raids} keer in een gouden staart!`:G.bites?`Je beet ${G.bites} keer in de eindbaas!`:`Grootste combo: ${run.best}.`;
  G.rewardText=`Je krijgt ${gain} blokjes${n?` (incl. ${n*100} sterren-bonus)`:''}! ${moment} ${win?'Volgende baas':'Probeer opnieuw, baas'}: ${bossLen(save.boss)} bolletjes lang.`;
  $('resText').textContent=`${G.rewardText} Totaal: ${save.blocks} 🧱.`;
- G.mathOffer=!!(save.mathGroup&&G.boss);$('mathOffer').hidden=!G.mathOffer;$('resultMath').hidden=true;
+ G.puzzles=save.mathGroup?run.chests+(G.boss?1:0):0;
+ G.question=null;$('resultMath').hidden=true;offerPuzzle();
  showScreen('result');buildMenu()}
+function offerPuzzle(){
+ const b=$('mathOffer');b.hidden=!G.puzzles;
+ b.textContent=`🔑 ${G.puzzles}× eilandpuzzel · +100 🧱 per stuk`}
+function islandPuzzle(group){
+ if(group===4){
+  const have=mathInt(6,18);
+  return {...choices(`🐍 Je bent ${have} lang. Hoeveel bolletjes nog tot 20?`,20-have,[1,2,3],20),
+   parts:Array(20).fill('●'),lit:have,hint:`Tel de grijze bolletjes. Samen met de groene zijn het er 20.`}}
+ if(group===5){
+  const tiles=mathInt(3,9),cost=tiles*100,need=mathPick([25,50,75,125,150,175,225]);
+  return {...choices(`🏝 ${tiles} vakjes van 100 🧱. Je hebt ${cost-need}. Hoeveel kom je tekort?`,need,[50,100],cost),
+   parts:Array(tiles).fill(100),lit:Math.floor((cost-need)/100),hint:`Samen ${cost} 🧱. Vul ${cost-need} aan tot het volgende honderdtal.`}}
+ if(group===6){
+  const rows=mathInt(1,4);
+  return {text:`💧 Maak ${rows}/5 van de 25 vakjes water.`,value:rows*5,grid:true,
+   parts:Array(5).fill('•••••'),lit:rows,hint:`Eén vijfde is één rij. Tel ${rows} × 5 vakjes.`}}
+ const den=mathPick([4,5,10]),unit=mathInt(2,10)*5,len=den*unit,p=100/den;
+ return {...choices(`🐍 Je bent ${len} lang en groeit ${p}%. Hoe lang ben je nu?`,len+unit,[5,10,unit+10],len*2),
+  parts:[...Array(den).fill(unit),`+${unit}`],lit:den,hint:`${p}% is één van ${den} gelijke stukken. Tel er één stuk bij.`}}
+function puzzleButton(box,label,action){
+ const b=document.createElement('button');b.textContent=label;b.onclick=action;box.appendChild(b);return b}
 $('mathOffer').onclick=()=>{
- if(!G.mathOffer||G.mode!=='result')return;G.mathOffer=false;$('mathOffer').hidden=true;
- const q=G.question=mathQuestion(save.mathGroup),box=$('resultMath');
- showQuestion(box,q,v=>{if(G.question!==q||G.mode!=='result')return;G.question=null;
-  if(v===q.value){save.blocks+=100;store();buildMenu();$('resText').textContent=`${G.rewardText} Totaal: ${save.blocks} 🧱.`}
-  box.textContent=v===q.value?'Goed! +100 🧱 voor één eilandstukje!':`${q.text.replace('?',q.value)}. Je houdt je blokjes!`})};
+ if(!G.puzzles||G.question||G.mode!=='result')return;
+ $('mathOffer').hidden=true;
+ const q=G.question=islandPuzzle(save.mathGroup),box=$('resultMath'),hint=document.createElement('div');
+ function reveal(){
+  hint.innerHTML='';hint.className='mathHint';
+  q.parts.forEach((part,i)=>{const s=document.createElement('span');s.textContent=part;if(i<q.lit)s.className='lit';hint.appendChild(s)});
+  const p=document.createElement('p');p.textContent=q.hint;hint.appendChild(p)}
+ function answer(v){
+  if(G.question!==q||G.mode!=='result'||!$('result').classList.contains('on'))return;
+  if(v!==null&&v!==q.value){reveal();return}
+  G.question=null;G.puzzles--;
+  if(v!==null){save.blocks+=100;store();buildMenu();$('resText').textContent=`${G.rewardText} Totaal: ${save.blocks} 🧱.`}
+  box.textContent=v===null?'Overgeslagen. Je houdt je blokjes!':`Goed! ${v} klopt. +100 🧱 voor één eilandstukje!`;
+  offerPuzzle()}
+ showQuestion(box,{...q,options:q.options||[]},answer);
+ if(q.grid){
+  const grid=document.createElement('div');grid.className='pool';box.appendChild(grid);
+  let count=0;
+  for(let i=0;i<25;i++){
+   let water=false;
+   const b=puzzleButton(grid,'🌱',()=>{water=!water;count+=water?1:-1;b.textContent=water?'💧':'🌱';b.setAttribute('aria-pressed',String(water))});
+   b.setAttribute('aria-label',`Vakje ${i+1} water`);b.setAttribute('aria-pressed','false')}
+  puzzleButton(box,'Klaar',()=>answer(count)).className='green'}
+ box.appendChild(hint);puzzleButton(box,'💡 Hint',reveal);puzzleButton(box,'Overslaan',()=>answer(null))};
 
 function closeFieldMath(){G.fieldQuestion=null;$('fieldMath').hidden=true}
 function fieldMathMode(){return G.mode==='round'||G.mode==='boss'}
@@ -943,8 +991,8 @@ function answerField(q,v){
  if(paused||!fieldMathMode()||G.fieldQuestion!==q||!player.alive)return;
  closeFieldMath();
  if(v!==q.value){setMsg(q.text.replace('?',q.value),2);return}
- if(q.chest){save.blocks+=100;store()}else player.len*=1.2;
- pop(player.x,player.y-28,q.chest?'+100 🧱':'+20% lengte!','#ffe14d',24);SFX.gold()}
+ player.len*=1.2;
+ pop(player.x,player.y-28,'+20% lengte!','#ffe14d',24);SFX.gold()}
 $('skipMath').onclick=closeFieldMath;
 // Een tweede vinger op een antwoord mag de stuur- of boostvinger niet loslaten.
 for(const type of ['pointerup','pointercancel'])$('fieldMath').addEventListener(type,e=>e.stopPropagation());
@@ -960,10 +1008,12 @@ function fieldMathStep(){
    const a=player.a+(i?i*2.4:0),x=clamp(player.x+Math.cos(a)*160,40,G.w-40),y=clamp(player.y+Math.sin(a)*160,40,G.h-40);
    if(wallHit(x,y,30)||zoneAt(x,y,20)||Math.hypot(x-player.x,y-player.y)<80)continue;
    G.mathPickup={x,y,chest:!boss&&(slot===1||slot===4||slot===6)};G.mathSlot=slot;break}}
- const f=G.mathPickup;if(G.fieldQuestion||!f||Math.hypot(player.x-f.x,player.y-f.y)>rad(player)+24)return;
- G.mathPickup=null;const q=G.fieldQuestion=mathQuestion(save.mathGroup);q.chest=f.chest;q.until=G.t+12;
- $('fieldPrize').textContent=f.chest?'Schatkist · +100 🧱':'Rekenplus · +20% lengte';
- paintPickup($('fieldIcon'),f.chest?'openChest':'plus');
+ const f=G.mathPickup;if(!f||Math.hypot(player.x-f.x,player.y-f.y)>rad(player)+24)return;
+ if(f.chest){G.mathPickup=null;run.chests++;pop(player.x,player.y-28,'Kist mee!','#ffe14d',22);SFX.gold();return}
+ if(G.fieldQuestion)return;
+ G.mathPickup=null;const q=G.fieldQuestion=mathQuestion(save.mathGroup);q.until=G.t+12;
+ $('fieldPrize').textContent='Rekenplus · +20% lengte';
+ paintPickup($('fieldIcon'),'plus');
  showQuestion($('fieldAnswers'),q,v=>answerField(q,v));$('fieldMath').hidden=false}
 
 /* ---------- invoer ---------- */
@@ -1776,6 +1826,7 @@ function hud(){
   ly=pill(`${Math.ceil(t)}s${ending?' !':''}`,12,ly,fs,ending?'#241600':'#fff','left',ending?`hsl(42,95%,${light}%)`:null,icon)}
  if(p.alive&&p.shield)ly=pill('schild',12,ly,fs,'#bfeaff','left',null,'h');
  let ry=pill(`🧱 ${save.blocks}`,W-12,12,fs+3,'#ffe14d','right');
+ if(run.chests)ry=pill(String(run.chests),W-12,ry,fs,'#ffe14d','right',null,'chest');
  if(G.combo>=5)ry=pill(`🔥 ${G.combo}${mult()>1?'  x'+mult():''}`,W-12,ry,fs,mult()>1?'#ff9f1a':'#fff','right',mult()>1?'rgba(226,35,26,.75)':null);
  if(W>560&&(G.mode==='round'||G.mode==='boss'||G.mode==='intro')){const L=snakes.filter(a=>a.alive).sort((a,b)=>combatLength(b)-combatLength(a)),top=L.slice(0,5);if(p.alive&&!top.includes(p))top.push(p);
   const bw=200,rh=22,x0=W-12-bw;c.fillStyle='rgba(15,17,21,.6)';rrect(c,x0,ry,bw,30+top.length*rh,10);c.fill();
@@ -2194,6 +2245,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.23.0','Neem schatkisten mee! Los na het spelen eilandpuzzels op met plaatjes, hints en alle tijd.'],
  ['1.22.0','Kies groep 4, 5, 6 of 7 en oefen onderweg met tafels, breuken en procenten!'],
  ['1.21.0','Power-ups en schatkisten zijn nu echte 3D-blokjes. Kruip over het lichte vakje eronder om ze te pakken.'],
  ['1.20.0','De 3D-koppen hebben fijnere blokjes en een eigen vorm: van de flaporen van Hond tot de kieuwen van Haai.'],
@@ -2240,7 +2292,8 @@ $('gameVersion').textContent=`Versie ${releases[0][0]}`;
 const releaseNotes=`<details><summary>Wat is er nieuw?</summary>${releases.map(([version,note])=>`<p><b>Versie ${version}</b><br>${note}</p>`).join('')}</details>`;
 const HELP={
  menu:`<p>🐍 Eet bolletjes en kleinere slangen. Ben je kleiner? Hap in een gouden staart voor extra lengte en maak dat je wegkomt! Pas op voor de kop en het gewone lijf.</p>
- <p>Rekenen staat standaard uit. Kies een groep en slang naar een zwevend ${pickupLabel('plus')} plusje voor +20% lengte (100 wordt 120) of een ${pickupLabel('chest')} schatkist voor 100 🧱. Tik op het antwoord of druk op 1, 2 of 3. Speel gerust door: na 12 seconden verdwijnt de som vanzelf. Na de eindbaas kun je zonder tijdslimiet nog één eilandstukje verdienen.</p>
+ <p>Rekenen staat standaard uit. Kies groep 4 t/m 7. Pak een ${pickupLabel('plus')} plusje voor +20% lengte bij een goed antwoord. Tik of druk op 1, 2 of 3. Na 12 seconden verdwijnt de som vanzelf.</p>
+ <p>Elke ${pickupLabel('chest')} kist gaat mee naar de uitslag, ook bij verlies. De baas geeft nog één puzzel. Verdien 100 🧱 per puzzel zonder klok. Vraag een 💡 hint, probeer opnieuw of sla over. Open je kisten voordat je verdergaat!</p>
 <p>👆 iPad: veeg met je vinger om te sturen. 🚀 = sneller (kost lengte). ⏸ = pauze.<br>💻 Computer: muis, pijltjes of WASD. Spatie = sneller, P = pauze.</p>
 <p>${pickupLegend} (vangt één treffer op)<br>✨ Gouden bolletje = +20!</p>
 <p>🌋 Elk land heeft eigen plekken: water, drijfzand, lava, ijs, kauwgom, turbo...</p>
