@@ -7,10 +7,11 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Gemaakt door een vader (@RemkoAllseas) met zijn zoon **Marcus (7)**. Marcus bedenkt de features; de UI is Nederlands.
 - Doelgroep: Marcus (7). De **Blox-stijl** is voor kinderen van ongeveer 10 jaar.
 - Het moet speelbaar zijn op de **iPad** (vegen om te sturen) en op de computer (muis of toetsen).
+- Het spel staat online op **gewoonmarcus.nl**. Alleen `index.html` wordt geüpload; er is geen handout of ander materiaal. Verwijs spelers dus naar gewoonmarcus.nl, nooit naar radicalpolder.com (dat is een ander project).
 
 ## Werkafspraken (voorkeuren van de gebruiker)
 - Antwoord **in het Nederlands** (of in de taal van de vraag) en houd het kort.
-- Bouw grotere verzoeken **één punt per keer**. Doe na elk punt een eigen testrun en daarna een **git commit**, met de trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+- Bouw grotere verzoeken **één punt per keer**. Doe na elk punt een eigen testrun en daarna een **git commit**, met de trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`. Push elke commit ook naar GitHub. Deze repo heeft nog geen remote; vraag de URL als die ontbreekt.
 - Houd het één standalone HTML-bestand, zonder dependencies of build.
 - Kinderen lezen weinig: zet uitleg achter een ℹ️-knop of in plaatjes, niet als tekst in beeld.
 - Het spel moet eerlijk en op skill blijven. Geen onverwachte grote slangen: nieuwe slangen komen uit holletjes en je ziet eerst 2 seconden een waarschuwing.
