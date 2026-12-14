@@ -44,8 +44,13 @@ field();let balls=0,chests=0;for(let t=4;t<60;t+=7){G.t=t;fieldMathStep();assert
 assert(balls===5&&chests===3,'vijf bollen en drie kisten, ook als je ze voorbij rijdt');
 field();const expiry=pickup(),oldBlocks=save.blocks;G.t+=11.9;fieldMathStep();assert(!els.fieldMath.hidden,'tijd om te antwoorden');
 G.t+=.11;fieldMathStep();answerField(expiry,expiry.value);assert(els.fieldMath.hidden&&player.len===12&&save.blocks===oldBlocks,'na 12 speelseconden stil weg zonder straf');
-field();const skip=pickup();els.skipMath.onclick();answerField(skip,skip.value);assert(els.fieldMath.hidden&&player.len===12,'overslaan');
-G.t=36;fieldMathStep();pickup();G.time=.001;update(.01);assert(G.mode==='intro'&&els.fieldMath.hidden&&!G.fieldQuestion,'geen som tijdens baasintro');
+field();const skip=pickup();els.skipMath.onclick();answerField(skip,skip.value);assert(els.fieldMath.hidden&&player.len===12&&!run.practice,'overslaan');
+field();const missed=pickup();answerField(missed,-1);
+G.t=18;fieldMathStep();pickup();els.skipMath.onclick();
+setupBoss();G.walls=[];G.zones=[];G.t=4;fieldMathStep();
+const retry=pickup();assert(retry.kind===missed.kind&&!run.practice,'zelfde soort na tussenkaart en baasovergang');
+field();
+pickup();G.time=.001;update(.01);assert(G.mode==='intro'&&els.fieldMath.hidden&&!G.fieldQuestion,'geen som tijdens baasintro');
 save.mathGroup=0;field();assert(!G.mathPickup&&!G.fieldQuestion,'geen vondsten tijdens vrij spelen');
 setupBoss();G.t=4;fieldMathStep();assert(!G.mathPickup,'vrij baasgevecht zonder sommen');
 save.mathGroup=4;G.walls=[];G.zones=[];G.t=4;update(.01);assert(G.mathPickup&&!G.mathPickup.chest,'rekenbol in baasgevecht');

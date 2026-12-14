@@ -225,12 +225,16 @@ function choices(text,value,steps,max){
   if(options.length<2&&v>0&&v<=max&&!options.includes(v))options.push(v);
  options.splice(mathInt(0,2),0,value);
  return {text,value,options}}
-function mathQuestion(group){
+function mathQuestion(group,practice=null){
  const kinds=['plus','min','keer','deel'];
  if(group>=5)kinds.push('gat');
  if(group>=6)kinds.push('breuk','breuk');
  if(group===7)kinds.push('komma','procent','procent');
- const kind=mathPick(kinds);
+ const kind=practice?practice.kind:mathPick(kinds);
+ let q=makeSum(group,kind);
+ for(let i=0;practice&&q.text===practice.text&&i<8;i++)q=makeSum(group,kind);
+ return {...q,kind}}
+function makeSum(group,kind){
  if(kind==='komma'){
   const p=mathPick([10,20,25,40,50,60,75,80,90]);
   return choices(`${String(p/100).replace('.',',')} = ?%`,p,[10,20],100)}
@@ -1004,7 +1008,9 @@ function fieldMathMode(){return G.mode==='round'||G.mode==='boss'}
 function answerField(q,v){
  if(paused||!fieldMathMode()||G.fieldQuestion!==q||!player.alive)return;
  closeFieldMath();
- if(v!==q.value){setMsg(q.text.replace('?',q.value),2);return}
+ if(v!==q.value){
+  if(!run.practice)run.practice={kind:q.kind,text:q.text,wait:true};
+  setMsg(q.text.replace('?',q.value),2);return}
  player.len*=1.2;missionPoint('sum');
  pop(player.x,player.y-28,'+20% lengte!','#ffe14d',24);SFX.gold()}
 $('skipMath').onclick=closeFieldMath;
@@ -1025,7 +1031,9 @@ function fieldMathStep(){
  const f=G.mathPickup;if(!f||Math.hypot(player.x-f.x,player.y-f.y)>rad(player)+24)return;
  if(f.chest){G.mathPickup=null;run.chests++;pop(player.x,player.y-28,'Kist mee!','#ffe14d',22);SFX.gold();return}
  if(G.fieldQuestion)return;
- G.mathPickup=null;const q=G.fieldQuestion=mathQuestion(save.mathGroup);q.until=G.t+12;
+ const practice=run.practice;
+ G.mathPickup=null;const q=G.fieldQuestion=mathQuestion(save.mathGroup,practice?.wait?null:practice);q.until=G.t+12;
+ if(practice?.wait)practice.wait=false;else run.practice=null;
  $('fieldPrize').textContent='Rekenplus · +20% lengte';
  paintPickup($('fieldIcon'),'plus');
  showQuestion($('fieldAnswers'),q,v=>answerField(q,v));$('fieldMath').hidden=false}
@@ -2268,6 +2276,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.25.0','Een som gemist? Na een ander kaartje kun je zo’n som nog eens oefenen.'],
  ['1.24.0','Kies een missie: vang twee beestjes of maak drie sommen goed. Verdien een vlag voor je eiland!'],
  ['1.23.0','Neem schatkisten mee! Los na het spelen eilandpuzzels op met plaatjes, hints en alle tijd.'],
  ['1.22.0','Kies groep 4, 5, 6 of 7 en oefen onderweg met tafels, breuken en procenten!'],
