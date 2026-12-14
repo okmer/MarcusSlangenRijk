@@ -28,6 +28,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- 1.25.1: Naam, Rekenen en Missie delen één rij boven de slangen. Onder 600 px staan de velden onder elkaar.
 - 1.25.0: `run.practice` bewaart één fout somtype tot na een tussenkaartje, ook over de baasovergang. Geen oefenlijst buiten de ronde; overslaan en verlopen tellen niet als fout.
 - 1.24.0: `save.mission` kiest twee insecten of drie goede rekenplussen. Voortgang op `run` telt door bij de baas. `save.flags` telt blijvende eilandvlaggen, maximaal één per spel en onafhankelijk van winst.
 - 1.23.0: `run.chests` gaat mee naar de uitslag, plus één puzzel na de baas. Eén goed antwoord per puzzel geeft 100 blokjes. Hints en herkansen zijn gratis. Het oefenrooster verandert geen bouwtegels.
