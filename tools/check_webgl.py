@@ -218,6 +218,11 @@ try {
  setupBoss();if(G.land.name!=='Regenboog 3'||!G.trees.length||G.houses.length)throw Error('selected boss arena');
  finish(false);$('again').click();if(G.land.name!=='Regenboog 3'||save.land!==24)throw Error('replay changed island or progression');
  startRound();if(G.land.name!=='Game-land'||!G.houses.length)throw Error('normal play did not return to current island');
+ render();
+ place(player,G.pipe.x,G.pipe.y);update(.001);render();
+ if(G.mode!=='nest'||G.bugs.length!==6)throw Error('bonus pipe entry');
+ G.time=.01;update(.02);render();
+ if(G.mode!=='round'||G.pipe||!G.houses.length)throw Error('bonus pipe return');
  if(!calmHud?.matches){
   player.len=120;player.boost=true;player.a=player.want=0;G.walls=[];G.zones=[];
   for(let i=0;i<120;i++){G.t+=1/60;moveSnake(player,1/60)}

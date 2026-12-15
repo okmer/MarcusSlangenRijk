@@ -624,7 +624,7 @@ const SFX={
 };
 const BASS=[55,55,65.4,55,73.4,55,65.4,49],HAPPY=[523,659,784,659,587,698,880,698];
 function music(){
- if(!AC||save.mute)return;const boss=G.mode==='boss',round=G.mode==='round';if(!boss&&!round)return;
+ if(!AC||save.mute)return;const boss=G.mode==='boss',round=G.mode==='round'||G.mode==='nest';if(!boss&&!round)return;
  const st=60/(boss?(G.boss&&G.boss.angry?175:140):112)/2;
  if(musicT<AC.currentTime)musicT=AC.currentTime+.05;
  while(musicT<AC.currentTime+.25){const i=musicStep++%8,d=musicT-AC.currentTime;
@@ -750,8 +750,8 @@ function moveSnake(s,dt){
  if(s.boss)spd=Math.min(player.chasePace??cruise(player),cruise(player)*ground)*(s.tired?.7:1);
  if(s.star>0)spd*=1.8;else if(s.fast>0)spd*=1.5;
  const tr=s.turn*SPEED*(z&&z.k==='ijs'?.25:1);
- const boosting=s.boost&&s.len>14;
- if(boosting){spd*=1.7;s.len-=7*dt;if(s!==player&&Math.random()<.5)parts.push({x:s.x,y:s.y,vx:rnd(-30,30),vy:rnd(-30,30),l:.4,m:.4,r:4,c:'#fff'})}
+ const boosting=s.boost&&(s.len>14||G.mode==='nest');
+ if(boosting){spd*=1.7;if(G.mode!=='nest')s.len-=7*dt;if(s!==player&&Math.random()<.5)parts.push({x:s.x,y:s.y,vx:rnd(-30,30),vy:rnd(-30,30),l:.4,m:.4,r:4,c:'#fff'})}
  s.a+=clamp(normA(s.want-s.a),-tr*dt,tr*dt);
  s.x=clamp(s.x+Math.cos(s.a)*spd*dt,r,G.w-r);s.y=clamp(s.y+Math.sin(s.a)*spd*dt,r,G.h-r);
  if(G.walls&&G.walls.length)wallPush(s,r*.9);
@@ -945,6 +945,33 @@ function missionPoint(kind){
  if(run.mission!==kind||run.progress>=run.goal)return;
  if(++run.progress===run.goal){
   save.flags=(save.flags||0)+1;store();setMsg('🚩 Vlag verdiend!',2);SFX.star()}}
+const nestSpots=[[300,300],[540,140],[780,300],[540,460],[200,120],[200,480]];
+function nestPipe(box,{x,y}){
+ const block=(w,d,h,t,col,dx=0)=>box(x+dx,y,h,w,d,t,col,0);
+ block(94,94,1,6,'#522a93');block(70,70,7,29,'#00b6b0');
+ block(74,74,15,6,'#ff53ba');block(88,88,36,12,'#44ffda');
+ block(68,68,48,2,'#125776');block(56,56,50,2,'#251446');
+ const z=70+(calmHud?.matches?0:5*Math.sin(G.t*4));
+ for(let i=-2;i<=2;i++)block(8,9,z+Math.abs(i)*7,8,'#ffdf39',i*8);
+ block(8,9,z+8,21,'#ffdf39')}
+function enterNest(){
+ G.pipe=null;
+ // Bewaar de hele arena, inclusief lopende timers en de open rekenkaart.
+ const outside={G,player,snakes,orbs,parts,fruits,holes,pops,cam};
+ G={mode:'nest',outside,w:900,h:600,t:0,time:8,land:secondLap.find(l=>l.deco==='disco'),
+  zones:[],walls:[],flowers:[],trees:[],houses:[],bugWait:10,
+  bugs:nestSpots.map(([x,y])=>({x,y,a:rnd(0,TAU),ph:rnd(0,TAU)}))};
+ player=mkSnake(120,300,player.len,player.skin,{base:150,turn:5.5});
+ player.a=player.want=0;place(player,120,300);
+ snakes=[player];orbs=[];parts=[];fruits=[];holes=[];pops=[];
+ cam={x:450,y:300,s:0};frameArena();ptr.swipe=null;
+ showScreen('none');SFX.power()}
+function leaveNest(){
+ const caught=nestSpots.length-G.bugs.length,len=player.len;
+ ({G,player,snakes,orbs,parts,fruits,holes,pops,cam}=G.outside);
+ player.len=len;player.invuln=Math.max(player.invuln,2);ptr.swipe=null;
+ frameArena();showScreen('none');setMsg(`🐞 ${caught}/${nestSpots.length} gevangen!`,1.6);
+ if(caught){SFX.gold();pixelBurst(player.x,player.y,neon[1])}}
 function startRound(island=null){
  G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(island?.l??save.land),small:false};
  paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0,raids:0,chests:0,island};ptr.swipe=null;
@@ -952,6 +979,8 @@ function startRound(island=null){
   run.mission=save.mission;run.progress=0;run.goal=run.mission==='bug'?2:3}
  makeField(6,[[G.w/2,G.h/2,320]]);
  player=mkSnake(G.w/2,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
+ const side=player.a+(Math.random()<.5?-1:1)*1.15;
+ G.pipe={x:player.x+215*Math.cos(side),y:player.y+215*Math.sin(side)};
  for(let i=0;i<G.aiCount;i++)spawnAI();
  G.bugs=[];G.bugWait=10;for(let i=0;i<BUG_LIMIT;i++)spawnBug();
  for(let i=0;i<G.orbCount;i++)addOrb();
@@ -1217,6 +1246,10 @@ function update(dt){
  G.t+=dt;if(G.msgT>0)G.msgT-=dt;if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=0}
  for(let i=pops.length-1;i>=0;i--){pops[i].t-=dt;pops[i].y-=40*dt;if(pops[i].t<=0)pops.splice(i,1)}if(G.shake>0)G.shake=Math.max(0,G.shake-30*dt);
  if(G.mode==='victory'){victoryUpdate(dt);return}
+ if(G.mode==='nest'){
+  cam.s=0;frameArena();playerControl();moveSnake(player,dt);stepBugs(dt);stepParts(dt);
+  G.time-=dt;if(G.time<=0||!G.bugs.length)leaveNest();
+  return}
  const active=G.mode==='round'||G.mode==='intro'||G.mode==='boss';if(!active)return;
  if(player.alive)playerControl();
  for(const s of snakes){if(!s.alive)continue;if(s.invuln>0)s.invuln-=dt;if(s.fast>0)s.fast-=dt;if(s.big>0)s.big-=dt;if(s.star>0)s.star-=dt;
@@ -1252,7 +1285,9 @@ function update(dt){
   fieldMathStep();
   if(player.alive&&combatLength(player)>combatLength(b)&&!G.told){G.told=true;setMsg('Je bent groter! Pak hem!',3)}
   if(player.alive&&combatLength(player)<=combatLength(b))G.told=false}
- if(G.mode==='round'){G.time-=dt;if(G.time<=0){closeFieldMath();G.mathPickup=null;G.mode='intro';G.intro=3;player.invuln=99;setMsg(`Eindbaas komt eraan: ${bossLen(save.boss)} bolletjes lang!`,3)}else fieldMathStep()}
+ if(G.mode==='round'){G.time-=dt;if(G.time<=0){closeFieldMath();G.mathPickup=null;G.pipe=null;G.mode='intro';G.intro=3;player.invuln=99;setMsg(`Eindbaas komt eraan: ${bossLen(save.boss)} bolletjes lang!`,3)}
+  else if(G.pipe&&player.alive&&Math.hypot(player.x-G.pipe.x,player.y-G.pipe.y)<rad(player)+32){enterNest();return}
+  else fieldMathStep()}
  else if(G.mode==='intro'){G.intro-=dt;if(G.intro<=0){setupBoss();return}}
  // respawn en aanvullen
  if(!player.alive&&G.mode==='round'){G.respawn-=dt;if(G.respawn<=0){player.len=Math.max(12,Math.floor(G.lastLen*.3));player.alive=true;player.a=rnd(0,TAU);place(player,rnd(300,G.w-300),rnd(300,G.h-300));player.invuln=2.5;snakes.push(player)}}
@@ -1809,6 +1844,7 @@ function voxelArena(v,L){
  if(pickup&&!pickup.chest&&seen(pickup.x,pickup.y)){
   const a=.27,cs=Math.cos(a),sn=Math.sin(a);
   for(const [dx,dz] of plusBlocks)box(pickup.x+dx*15*cs,pickup.y+dx*15*sn,plusHeight(T)+dz*15,14,14,14,'#35decd',a)}
+ if(G.pipe&&seen(G.pipe.x,G.pipe.y))nestPipe(box,G.pipe);
  if(G.bugs)for(const b of G.bugs)if(seen(b.x,b.y))bugModel(box,b,BUGS[L.deco]);
  if(G.mode==='victory'){const d=G.dead;voxelBody(box,seen,d,d.segs.length-d.popped,d.r,d.cols,1);
   if(!d.boomed)arenaHead(box,d.segs[0].x+Math.sin(G.vic*40)*3/s,d.segs[0].y,d.a,d.r,d.skin,d.cols,0)}
@@ -1843,6 +1879,9 @@ function render(){
  for(const h of G.houses||[])if(vis(h.x,h.y,80))drawHouse(h,s);
  for(const t of G.trees||[])if(vis(t.x,t.y,80))drawTree(t,s,T);
  }
+ if(G.pipe&&vis(G.pipe.x,G.pipe.y,110)){
+  if(!vox){const pieces=[];nestPipe((x,y,h,w,d,t,col,a)=>pieces.push({x,y,h,w,d,t,col,a}),G.pipe);paintBoxes(c,pieces,s,proj)}
+  const [x,y]=proj(G.pipe.x,G.pipe.y);txt('🐞 BONUS',x,y+26*s+17,17,'#ffe14d')}
  if(!vox&&G.bugs)for(const b of G.bugs)if(vis(b.x,b.y,30))drawBug(b,BUGS[L.deco],s);
  if(!vox)for(const f of fruits)if(vis(f.x,f.y,160))canvasPickup(f,f.k,T);
  if(G.mathPickup){const f=G.mathPickup,[x,y]=proj(f.x,f.y),k=Math.max(.65,s);
@@ -1895,6 +1934,7 @@ function hud(){
   c.font=`800 13px ${BF}`;c.fillStyle='#aab';c.textAlign='left';c.fillText('SPELERS',x0+10,ry+20);c.textAlign='right';c.fillText('LENGTE',x0+bw-10,ry+20);
   top.forEach((a,i)=>{const y=ry+30+i*rh;if(a===p){c.fillStyle='rgba(51,95,255,.55)';c.fillRect(x0+4,y,bw-8,rh)}c.font=`700 14px ${BF}`;c.fillStyle=a.boss?'#ff8a8a':'#fff';c.textAlign='left';
    c.fillText(`${L.indexOf(a)+1}. ${nameOf(a)}`.slice(0,20),x0+10,y+16);c.textAlign='right';c.fillText(lengthLabel(a),x0+bw-10,y+16)})}
+ if(G.mode==='nest')pill(`🐞 Disconest ${nestSpots.length-G.bugs.length}/${nestSpots.length}  ·  ${Math.ceil(G.time)}s`,W/2,W<600?92:12,fs+2,'#ffe14d');
  if(G.mode==='round'||G.mode==='intro'){const t=Math.max(0,Math.ceil(G.time));pill(`⏱ ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`,W/2,12,fs+5,t<=10?'#ff6b6b':'#fff')}
  if(G.mode==='boss'){const b=G.boss,bw=Math.min(440,W*.5),hp=Math.max(0,b.len/b.maxHp),bx=W/2-bw/2;
   c.fillStyle='rgba(15,17,21,.7)';rrect(c,bx-5,10,bw+10,40,12);c.fill();
@@ -1902,7 +1942,9 @@ function hud(){
   c.fillStyle='rgba(255,255,255,.85)';c.fillRect(bx+bw*.7-1,12,3,36);
   txt(`👑 EINDBAAS ${b.angry?'😡':''}  ${Math.floor(b.len)}  ·  ${Math.max(0,Math.ceil(G.time))}s`,W/2,37,17,'#fff');
   pill(`Jij ${lengthLabel(p)}  vs  Baas ${lengthLabel(b)}`,W/2,58,15,combatLength(p)>combatLength(b)?'#7dffb5':'#fff');bossArrow(b)}
- if(G.msgT>0)txt(G.msg,W/2,H*.32,clamp(W/24,20,42),'#ffe14d')}
+ if(G.msgT>0){
+  const y=G.pipe&&G.t<3&&proj(G.pipe.x,G.pipe.y)[1]<H*.55?.75:.32;
+  txt(G.msg,W/2,H*y,clamp(W/24,20,42),'#ffe14d')}}
 
 /* ---------- eiland ---------- */
 const ic=$('ic').getContext('2d'),IW=900,IH=480,N=5,TW=110,TH=55,BH=26,OX=450,OY=70;let hover=null,islMsg='',islMsgT=0;
@@ -2236,7 +2278,7 @@ $('arcFree').onclick=()=>{const island=arcade.phase==='gallery'?arcade.lands[arc
 
 /* ---------- pauze ---------- */
 let paused=false;
-const playing=()=>G.mode==='round'||G.mode==='intro'||G.mode==='boss'||G.mode==='victory';
+const playing=()=>G.mode==='round'||G.mode==='nest'||G.mode==='intro'||G.mode==='boss'||G.mode==='victory';
 function setPause(on){
  if(on&&(!playing()||paused))return;paused=on;
  for(const k in keys)keys[k]=false;btnBoost=false;ptr.down=false;ptr.sx=null;
@@ -2315,6 +2357,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.27.0','Duik in de bonusbuis! In het disconest heb je 8 seconden om 6 neonkevers te vangen.'],
  ['1.26.1','Je slangenkop blijft goed zichtbaar: geen kringen meer bij de ster, het schild en de magneet.'],
  ['1.26.0','Boost met een neonspoor! Nieuwe combo’s, goud en goede sommen laten pixelsterren knallen.'],
  ['1.25.2','De drie vakjes boven de slangen zijn nu even breed en staan dichter bij elkaar.'],
@@ -2368,6 +2411,7 @@ $('gameVersion').textContent=`Versie ${releases[0][0]}`;
 const releaseNotes=`<details><summary>Wat is er nieuw?</summary>${releases.map(([version,note])=>`<p><b>Versie ${version}</b><br>${note}</p>`).join('')}</details>`;
 const HELP={
  menu:`<p>🐍 Eet bolletjes en kleinere slangen. Ben je kleiner? Hap in een gouden staart voor extra lengte en maak dat je wegkomt! Pas op voor de kop en het gewone lijf.</p>
+ <p>🐞 Kruip één keer per ronde in de BONUS-buis bij de start. Vang in 8 seconden zo veel mogelijk neonkevers: +10% per kever! Boosten is er gratis. Je ronde en power-ups wachten op je.</p>
  <p>🚩 Kies een missie voor een vlag op je eiland. Vang twee beestjes of beantwoord drie pluskaartjes goed in één spel. Ook bij verlies blijft je vlag!</p>
  <p>Rekenen staat standaard uit. Kies groep 4 t/m 7. Pak een ${pickupLabel('plus')} plusje voor +20% lengte bij een goed antwoord. Tik of druk op 1, 2 of 3. Na 12 seconden verdwijnt de som vanzelf.</p>
  <p>Elke ${pickupLabel('chest')} kist gaat mee naar de uitslag, ook bij verlies. De baas geeft nog één puzzel. Verdien 100 🧱 per puzzel zonder klok. Vraag een 💡 hint, probeer opnieuw of sla over. Open je kisten voordat je verdergaat!</p>
