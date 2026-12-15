@@ -28,6 +28,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- 1.26.1: ster, schild en magneet tekenen geen kringen meer rond de kop. De HUD toont nog steeds de actieve power-ups.
 - 1.26.0: `drawNeon` gebruikt de spelklok en wereldposities voor maximaal 24 boostpixels en drie sterrenknallen. Beide renderers delen de laag; bij verminderde beweging blijven de effecten uit.
 - 1.25.2: de drie menuvelden zijn even breed en staan als compacte groep gecentreerd boven de slangen.
 - 1.25.1: Naam, Rekenen en Missie delen één rij boven de slangen. Onder 600 px staan de velden onder elkaar.

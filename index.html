@@ -1866,9 +1866,6 @@ function render(){
   const R=rr*1.3,hy=p[1];
   if(a.boss)drawCrown(p[0],hy-R*.9,R)
   if(a.angry||(G.mode==='round'&&a.robbedUntil>G.t)){c.globalAlpha=.3+.2*Math.sin(G.t*12);c.fillStyle='#ff2020';circ(c,p[0],hy,R*1.7);c.globalAlpha=1}
-  if(a.star>0){c.globalAlpha=.45;c.fillStyle=`hsl(${(G.t*400)%360},100%,60%)`;circ(c,p[0],hy,R*1.5);c.globalAlpha=1}
-  if(a.shield){c.globalAlpha=.18;c.fillStyle='#7cd3ff';circ(c,p[0],hy,R*1.7);c.globalAlpha=.85;c.strokeStyle='#bfeaff';c.lineWidth=3;c.beginPath();c.arc(p[0],hy,R*1.7,0,TAU);c.stroke();c.globalAlpha=1}
-  if(a.mag>0){c.globalAlpha=.25+.15*Math.sin(G.t*8);c.strokeStyle='#ff4d6d';c.lineWidth=2;c.beginPath();c.arc(p[0],hy,R*2.4+6*Math.sin(G.t*5),0,TAU);c.stroke();c.globalAlpha=1}
   if(!vox)canvasHead(a.x,a.y,a.a,r,a.skin,cols,mouthOpen(a));if(a===player&&save.pixelCrown)pixelCrown(c,p[0],hy-R,R*.65);c.globalAlpha=1;
   if(G.mode!=='victory'){const big=a===player||a.boss,y=hy-R*(a.boss?2.3:1.75);
    txt(nameOf(a),p[0],y-14,big?16:13,a.boss?'#ff6b6b':a===player?'#7dffb5':'#fff');
@@ -2318,6 +2315,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.26.1','Je slangenkop blijft goed zichtbaar: geen kringen meer bij de ster, het schild en de magneet.'],
  ['1.26.0','Boost met een neonspoor! Nieuwe combo’s, goud en goede sommen laten pixelsterren knallen.'],
  ['1.25.2','De drie vakjes boven de slangen zijn nu even breed en staan dichter bij elkaar.'],
  ['1.25.1','Naam, Rekenen en Missie staan nu naast elkaar als er genoeg ruimte is.'],
