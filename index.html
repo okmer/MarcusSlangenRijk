@@ -920,6 +920,70 @@ function drawNeon(){
    c.fillRect(u-3*r,v-r,6*r,2*r);c.fillRect(u-r,v-3*r,2*r,6*r);
    c.fillStyle='#fff';c.fillRect(u-r,v-r,2*r,2*r);c.fillStyle=f.color}}
  c.restore()}
+// Vast laag deeltjesbudget voor land-sfeer (parallax, zonder allocaties per frame).
+const WEATHER={
+ tree:{k:'leaf',vx:15,vy:18,c:['#b8ff6b','#fff282','#7ee058']},
+ palm:{k:'bubble',vx:24,vy:-14,c:['#ffffff','#8ae8ff','#fff5b0']},
+ cactus:{k:'mote',vx:44,vy:8,c:['#ffe09e','#f2b75c','#fff4cf']},
+ volcano:{k:'ember',vx:10,vy:-52,c:['#ff9f1a','#ff4800','#ffe866']},
+ snow:{k:'snow',vx:14,vy:40,c:['#ffffff','#d6f0ff','#eaf7ff']},
+ candy:{k:'confetti',vx:10,vy:28,c:['#ff6ec7','#72f5ff','#ffe659','#9eff82']},
+ moon:{k:'star',vx:-6,vy:-6,c:['#ffffff','#cdd9ff','#ffe899']},
+ rainbow:{k:'star',vx:12,vy:-16,c:['#ff63cf','#46faff','#ffe958','#8cff61','#b594fa']},
+ jungle:{k:'leaf',vx:-14,vy:18,c:['#9ef066','#ffe97d','#5be09d']},
+ factory:{k:'ember',vx:16,vy:-34,c:['#d2e4ed','#ffb940','#ffffff']},
+ mushroom:{k:'bubble',vx:10,vy:-18,c:['#ff9f7f','#ffe08a','#c99eff']},
+ sausage:{k:'bubble',vx:8,vy:-28,c:['#fff4cc','#ffe08a','#ffffff']},
+ shadow:{k:'star',vx:-10,vy:-14,c:['#b594fa','#7b63b8','#e2d4ff']},
+ grave:{k:'bubble',vx:-12,vy:-20,c:['#c4f4db','#8fd4b8','#ffffff']},
+ disco:{k:'confetti',vx:8,vy:32,c:['#46faff','#ff63cf','#ffe958','#b594fa']},
+ slime:{k:'bubble',vx:4,vy:-26,c:['#d1ff4d','#85e02b','#efff9e']},
+ cookie:{k:'mote',vx:18,vy:22,c:['#fff3cf','#a3643d','#ffd78a']},
+ xmas:{k:'snow',vx:12,vy:38,c:['#ffffff','#d6f0ff','#ffe14d']},
+ easter:{k:'confetti',vx:16,vy:22,c:['#ffb3dc','#fff07c','#9ef0ff','#c99eff']},
+ music:{k:'star',vx:14,vy:-22,c:['#ffce46','#ff63cf','#63e6ff']},
+ pirate:{k:'bubble',vx:26,vy:-12,c:['#ffffff','#7ee0ff','#ffe14d']},
+ nebula:{k:'star',vx:-12,vy:-10,c:['#78eff5','#e08cff','#ffe14d','#ffffff']},
+ mud:{k:'snow',vx:18,vy:46,c:['#d8c2a6','#a8d2e6','#ede1d1']},
+ arcade:{k:'confetti',vx:0,vy:-30,c:['#46faff','#ff63cf','#8cff61','#ffe958']}
+};
+const WEATHER_SEEDS=Array.from({length:28},(_,i)=>({
+ x:((i*73+19)%97)/97,y:((i*41+11)%89)/89,d:.45+((i*29)%55)/100,ph:i*1.37,sz:2.4+(i%4)*.9,ci:i
+}));
+function drawWeather(L){
+ if(calmHud?.matches||!W||!H)return;
+ const w=WEATHER[G.mode==='nest'?'disco':L.deco];if(!w)return;
+ const T=G.t,sw=W+48,sh=H+48,k=w.k,wrap=(v,m)=>((v%m)+m)%m;
+ c.save();
+ for(const p of WEATHER_SEEDS){
+  const par=.22+p.d*.28,sway=Math.sin(T*(1.4+p.d)+p.ph)*(k==='snow'||k==='leaf'||k==='confetti'?18:7);
+  const x=wrap(p.x*sw+w.vx*T*p.d-cam.x*cam.s*par+sway,sw)-24;
+  const y=wrap(p.y*sh+w.vy*T*p.d-cam.y*cam.s*TILT*par,sh)-24;
+  const r=p.sz*(.75+p.d*.45),col=w.c[p.ci%w.c.length];
+  if(k==='ember'){
+   const glow=.55+.45*Math.sin(T*7+p.ph);
+   c.fillStyle=col;c.globalAlpha=.22*glow;c.fillRect(x-r*2,y-r*2,r*4,r*4);
+   c.globalAlpha=.72*glow;c.fillRect(x-r,y-r,r*2,r*2);
+  }else if(k==='star'){
+   const tw=.25+.6*(.5+.5*Math.sin(T*3.4+p.ph));
+   c.fillStyle=col;c.globalAlpha=tw;
+   c.fillRect(x-r*1.8,y-r*.45,r*3.6,r*.9);c.fillRect(x-r*.45,y-r*1.8,r*.9,r*3.6);
+   c.fillStyle='#fff';c.fillRect(x-r*.45,y-r*.45,r*.9,r*.9);
+  }else if(k==='bubble'){
+   c.fillStyle=col;c.globalAlpha=.26+.14*p.d;c.fillRect(x-r*1.2,y-r*1.2,r*2.4,r*2.4);
+   c.fillStyle='#fff';c.globalAlpha=.68;c.fillRect(x-r*.8,y-r*.8,r*.75,r*.75);
+  }else if(k==='confetti'){
+   const rw=Math.max(1.5,r*1.5*Math.abs(Math.cos(T*4+p.ph)));
+   c.fillStyle=col;c.globalAlpha=.58;c.fillRect(x-rw,y-r,rw*2,r*2);
+  }else if(k==='leaf'){
+   const rw=r*(1.2+.4*Math.sin(T*3+p.ph));
+   c.fillStyle=col;c.globalAlpha=.46;c.fillRect(x-rw,y-r*.7,rw*2,r*1.4);
+  }else{
+   c.fillStyle=col;c.globalAlpha=k==='snow'?.48+.24*p.d:.4;c.fillRect(x-r,y-r,r*2,r*2);
+  }
+ }
+ c.restore()
+}
 
 /* ---------- start ronde / baas ---------- */
 function spawnAI(small){
@@ -1960,7 +2024,7 @@ function render(){
    txt(lengthLabel(a),p[0],y,big?14:12,a.big>0?'#ffe14d':'#fff')}}
  for(const p of parts){const q=proj(p.x,p.y),r=p.r*s+1;c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;c.fillRect(q[0]-r,q[1]-8-r,r*2,r*2)}c.globalAlpha=1;
  for(const q of pops){const p=proj(q.x,q.y);c.globalAlpha=Math.min(1,q.t*2);txt(q.txt,p[0],p[1],q.size,q.col);c.globalAlpha=1}
- c.restore();hud();if(G.mode==='victory')drawVictory()}
+ c.restore();drawWeather(L);hud();if(G.mode==='victory')drawVictory()}
 function bossArrow(b){if(!b.alive)return;const q=proj(b.x,b.y);if(q[0]<0||q[0]>W||q[1]<0||q[1]>H){const ang=Math.atan2(q[1]-H/2,q[0]-W/2),ex=W/2+Math.cos(ang)*Math.min(W/2-30,(H/2-30)/Math.abs(Math.sin(ang)||1e-6)*Math.abs(Math.cos(ang))),ey=H/2+Math.sin(ang)*Math.min(H/2-30,(W/2-30)/Math.abs(Math.cos(ang)||1e-6)*Math.abs(Math.sin(ang)));
  c.save();c.translate(clamp(ex,30,W-30),clamp(ey,30,H-30));c.rotate(ang);c.fillStyle='#ff3b3b';tri(c,22,0,-14,-16,-14,16);c.restore()}}
 function pill(t,x,y,size,col,al,bg,icon){c.font=`800 ${size}px ${BF}`;const iw=icon?size*1.35:0,w=c.measureText(t).width+size*1.1+iw,h=size*1.6,x0=al==='left'?x:al==='right'?x-w:x-w/2;
@@ -2404,6 +2468,7 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioIni
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.29.0','Elk land heeft nu eigen sfeer in de lucht: van sneeuwvlokjes en lavavonkjes tot sterren en confetti!'],
  ['1.28.0','Waar duikt de bonus op? Zoek de gele pijl boven een grot, piramide of ruimtepoort!'],
  ['1.27.0','Duik in de bonusbuis! In het disconest heb je 8 seconden om 6 neonkevers te vangen.'],
  ['1.26.1','Je slangenkop blijft goed zichtbaar: geen kringen meer bij de ster, het schild en de magneet.'],
