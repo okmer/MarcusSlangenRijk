@@ -17,6 +17,8 @@ save.unlocked=SK.map((_,i)=>i);startRound();step(60*64);finish(true);assert(els.
 save.blocks=500;buildMenu();
 const rowBtns=r=>els.styleBar.children[r].children.slice(1);
 assert(rowBtns(0).length===HATS.length&&rowBtns(1).length===TRAILS.length,'style chips rendered');
+assert(rowBtns(0).every(b=>b.children[0]&&typeof b.children[0].getContext==='function'&&b.children[0].width===88),'hats render 3D voxel canvas');
+assert(rowBtns(1).every(b=>b.children[0]&&typeof b.children[0].getContext==='function'&&b.children[0].width===92),'trails render 3D voxel canvas');
 rowBtns(0)[1].onclick();assert(!hatOpen('prop'),'confirm step for hat');
 rowBtns(0)[1].onclick();assert(hatOpen('prop')&&save.hat==='prop'&&save.blocks===350,'bought hat');
 rowBtns(1)[1].onclick();rowBtns(1)[1].onclick();assert(trailOpen('fire')&&save.trail==='fire'&&save.blocks===200,'bought trail');
