@@ -1110,6 +1110,12 @@ const SFX={
  star(){for(let i=0;i<8;i++)tone(800+i*150,.1,'sine',.12,0,i*.04)},
  hurt(){tone(420,.4,'sawtooth',.18,70)},
  warn(){tone(880,.07,'square',.06)},
+ weapon(k){({ring:()=>{tone(220,.5,'triangle',.14,660);tone(330,.5,'sine',.08,990,.08)},
+  blobs:()=>[0,.12,.24].forEach((t,i)=>tone(300-i*40,.14,'sine',.16,120,t)),
+  bolts:()=>[0,.08,.16].forEach(t=>tone(1500,.07,'square',.06,500,t)),
+  meteor:()=>{tone(1800,.75,'sine',.1,260);tone(90,.3,'sawtooth',.1,45,.7)},
+  beam:()=>{tone(140,.9,'sawtooth',.08,560);tone(280,.9,'square',.035,1120)},
+  venom:()=>{tone(180,.25,'sawtooth',.12,90);tone(900,.18,'square',.05,200,.12);tone(160,.2,'sine',.12,60,.26)}}[k]||SFX.warn)()},
  win(){[523,523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.22,0,i*.15))},
  lose(){[392,370,349,330].forEach((f,i)=>tone(f,i===3?.7:.3,'sawtooth',.14,i===3?240:0,i*.3))},
  boss(){tone(110,.7,'sawtooth',.25,55);tone(82,.9,'square',.2,41,.3)},
@@ -1123,15 +1129,36 @@ const SFX={
  bigBoom(){tone(90,.9,'sawtooth',.3,30);tone(60,1.1,'square',.2,25,.05);tone(1400,.4,'triangle',.08,300)},
  firework(){tone(rnd(500,800),.35,'triangle',.07,rnd(1200,1800));for(let i=0;i<6;i++)tone(rnd(1500,3200),.03,'square',.035,0,.32+i*.045)}
 };
-const BASS=[55,55,65.4,55,73.4,55,65.4,49],HAPPY=[523,659,784,659,587,698,880,698];
+const SCALES={maj:[0,2,4,5,7,9,11],pent:[0,2,4,7,9],min:[0,2,3,5,7,8,10],dor:[0,2,3,5,7,9,10],harm:[0,2,3,5,7,8,11],blues:[0,3,5,6,7,10],whole:[0,2,4,6,8,10],mixo:[0,2,4,5,7,9,10]};
+// deco: [root (MIDI), scale, bpm, lead wave]
+const LAND_MUSIC={tree:[60,'maj',112,'triangle'],palm:[62,'pent',104,'sine'],cactus:[57,'harm',100,'triangle'],volcano:[52,'min',124,'square'],snow:[67,'pent',92,'sine'],
+ candy:[64,'maj',124,'square'],moon:[59,'whole',88,'sine'],rainbow:[60,'pent',120,'triangle'],jungle:[57,'dor',116,'triangle'],factory:[50,'min',128,'square'],
+ mushroom:[62,'dor',100,'sine'],sausage:[55,'mixo',118,'square'],shadow:[50,'harm',96,'sawtooth'],grave:[52,'harm',88,'triangle'],disco:[57,'dor',126,'square'],
+ slime:[53,'blues',108,'sawtooth'],cookie:[62,'maj',108,'triangle'],xmas:[64,'maj',104,'sine'],easter:[65,'pent',114,'triangle'],music:[60,'mixo',120,'square'],
+ pirate:[55,'dor',112,'sawtooth'],nebula:[61,'whole',90,'sine'],mud:[50,'blues',100,'triangle'],arcade:[60,'pent',132,'square']};
+const BASS=[55,55,65.4,55,73.4,55,65.4,49],HAPPY=[523,659,784,659,587,698,880,698],MENU_MUSIC=[60,'pent',84,'sine'];
+const MEL=[[0,null,2,4,null,4,2,null,3,null,5,4,null,2,1,null],[4,null,5,7,null,5,4,null,2,null,4,3,null,1,0,null]],BOSS_BASS=[0,0,3,0,5,0,3,-2];
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+const degree=(sc,d)=>{const n=sc.length;return sc[((d%n)+n)%n]+12*Math.floor(d/n)};
+function musicStyle(){return LAND_MUSIC[G?.land?.deco]||LAND_MUSIC.tree}
+function scheduleMusic(style,kind,vol=1){
+ const [root,scale,bpm,wave]=style,sc=SCALES[scale],boss=kind==='boss',calm=kind==='calm';
+ const st=60/(boss?(G.boss&&G.boss.angry?175:140):calm?bpm*.75:bpm)/(boss?4:2);
+ if(musicT<AC.currentTime)musicT=AC.currentTime+.05;
+ while(musicT<AC.currentTime+.25){const i=musicStep++,d=musicT-AC.currentTime;
+  if(boss){const b=mtof(33+root%12+BOSS_BASS[(i>>1)%8]);if(i%2===0){tone(b,st*1.8,'sawtooth',.07*vol,0,d);if(i%4===0)tone(b*4,.05,'square',.03*vol,0,d)}}
+  else{const m=MEL[(i>>4)%2][i%16];if(m!==null)tone(mtof(root+degree(sc,m)),st*(calm?1.6:1.2),calm?'sine':wave,(calm?.024:wave==='square'||wave==='sawtooth'?.022:.035)*vol,0,d);
+   if(i%4===0)tone(mtof(root-24+degree(sc,(i>>2)%4===2?4:0)),st*2.6,'triangle',(calm?.03:.045)*vol,0,d);
+   if(!calm&&i%2===1)tone(2600,.02,'triangle',.008*vol,0,d)}
+  musicT+=st}}
 function music(){
  if(!AC||save.mute)return;const boss=G.mode==='boss',round=G.mode==='round'||G.mode==='nest';if(!boss&&!round)return;
- const st=60/(boss?(G.boss&&G.boss.angry?175:140):112)/2;
- if(musicT<AC.currentTime)musicT=AC.currentTime+.05;
- while(musicT<AC.currentTime+.25){const i=musicStep++%8,d=musicT-AC.currentTime;
-  if(boss){tone(BASS[i],st*.9,'sawtooth',.07,0,d);if(i%2===0)tone(BASS[i]*4,.05,'square',.03,0,d)}
-  else if(i%2===0)tone(HAPPY[i],st*1.6,'triangle',.035,0,d);
-  musicT+=st}}
+ scheduleMusic(musicStyle(),boss?'boss':'round')}
+function calmMusic(){
+ if(!AC||save.mute||AC.state!=='running'||document.hidden)return;
+ const menu=$('menu').classList.contains('on'),isl=$('island').classList.contains('on');if(!menu&&!isl)return;
+ scheduleMusic(isl?LAND_MUSIC[landOf(save.land).deco]||MENU_MUSIC:MENU_MUSIC,'calm')}
+setInterval(calmMusic,120);
 function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
 function shake(a){G.shake=Math.max(G.shake||0,a)}
 
@@ -2253,7 +2280,7 @@ function launchBossWeapon(b){
  }else if(w.k==='beam'){
   H.push({k:'beam',x:b.x,y:b.y,a:ang,len:480,hw:34,t:0,warn:1.35,dur:.65,hit:false,w,deco});
  }
- SFX.warn();pop(b.x,b.y-50,`${w.name}!`,w.c2,24,weaponIcon(w))}
+ SFX.weapon(w.k);pop(b.x,b.y-50,`${w.name}!`,w.c2,24,weaponIcon(w))}
 function stepBossWeapons(dt){
  const b=G.boss,H=G.hazards;if(!b||!b.alive||!H)return;
  const live=players().filter(a=>a.alive);
@@ -4198,6 +4225,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.48.0','Elk land heeft nu zijn eigen muziekje, het menu en je eiland hebben rustige muziek en elk baaswapen klinkt anders.'],
  ['1.47.1','Op de telefoon staan naam, rekenen en missie compacter, zodat je sneller bij de slangen bent.'],
  ['1.47.0','De uitleg is nu een rij plaatjeskaarten met korte zinnen. De lange tekst staat voor ouders onder één knop.'],
  ['1.46.0','De baasintro en het overwinningsfeest tonen nu echte 3D-koppen en een 3D-kroon, ook op de verslagen baas.'],
