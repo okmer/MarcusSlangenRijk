@@ -167,13 +167,20 @@ body.blox button.blue{background:#335fff}
 .twoPGroup button{margin:0;padding:8px 13px;font-size:15px;min-height:40px;box-shadow:0 3px 0 rgba(0,0,0,.45)}
 @media (max-width:739px),(max-height:459px){.twoPGroup{display:none}}
 @media(max-width:900px){
- .lobbyMain{grid-template-columns:1fr;gap:10px}
+ .lobbyMain{grid-template-columns:minmax(0,1fr);gap:10px}
  .heroCard{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px}
  #heroStage{width:170px;flex:none}
- .heroInfo{flex:1 1 180px;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left}
- .heroBtns{grid-template-columns:1fr 1fr}
+ .heroInfo{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left}
+ .heroBtns{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .heroBtns button{min-width:0}
  #skins{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
 }
+@media(max-width:520px){
+ #menu h1{padding-right:64px}
+ .heroBtns{grid-template-columns:minmax(0,1fr)}
+ #skins{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+}
+@media(max-width:520px),(max-height:459px){.screen,#menu{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
 #styleBar{width:100%;margin:4px 0 0;display:flex;flex-direction:column;gap:12px}
 .styleRow{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:8px}
 .styleLbl{width:100%;font-size:12px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:#8fd3ff;margin:0;text-align:center}
@@ -3926,6 +3933,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.42.2','Het menu past nu netjes op telefoons, zonder zijwaarts schuiven, en de hoekknoppen bedekken geen knoppen meer.'],
  ['1.42.1','Het podium onder jouw slang in het menu en de winkel heeft weer de echte kleuren van je land, zonder zwarte vakjes.'],
  ['1.42.0','Nieuwe slangen-aanval voor de eindbaas: Gifspuug! De baas spuugt 3D-gifklodders die op het veld neerkomen als borrelende gifplassen met damp. Verder zijn alle baaswapens (ook de richtrails van Pixelstralen), spawn-holletjes, de baaskroon, schildkristallen en boost-sporen echte 3D-voxels geworden, en staat de miniradar nu altijd precies in het midden met de 3 knoppen links (in 2P naast de linker turboknop).'],
  ['1.41.2','Nettere knoppen onderaan tijdens het spelen: de miniradar, pauze, geluid en volledig scherm staan nu samen gecentreerd onder-midden (geen overlap meer met de linker raketknop in 2P), de 2P-raketkleuren kloppen nu met P1 (links groen) en P2 (rechts blauw), en 2P is uitgeschakeld op telefoons (wel op iPad en computer).'],
