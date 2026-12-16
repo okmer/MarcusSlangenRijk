@@ -45,3 +45,17 @@ for(const lvl of [0,4]){
 save.boss=0;toBoss();let t=0;while(G.mode==='boss'&&t<60*120){player.want=player.a;step(1);t++}
 print('passief: mode',G.mode,'hits',G.hits,'tijd',(t/60).toFixed(1));
 assert(G.mode==='result'||G.mode==='victory','passive ends');
+// c) lengtecap en landspecifieke wapens
+assert(bossLen(0)===500&&bossLen(1)===800&&bossLen(2)===1000,'eerste drie bazen ongewijzigd');
+assert(bossLen(20)===1600&&bossLen(50)===1600,'hoge bazen worden niet oneindig lang');
+for(const land of [0,1,3,4,7]){
+ save.land=land;startRound();setupBoss();const b=G.boss;
+ assert(b.weapon&&b.weapon.name&&b.weapon.k,'baas heeft landwapen');
+ b.wpnT=0;step(1);assert(G.hazards.length>0,'baaswapen start na cooldown');
+ const boxes=[];voxelHazards((...x)=>boxes.push(x),()=>true,1);
+ step(100);
+}
+// schild blokt wapen en wapen doodt nooit direct
+save.land=3;startRound();setupBoss();player.invuln=0;player.shield=true;const l0=player.len;
+weaponHit(player,G.boss.weapon);assert(!player.shield&&player.len===l0,'schild blokt baaswapen');
+player.invuln=0;weaponHit(player,G.boss.weapon);assert(player.alive&&player.len>=12&&player.len<l0,'wapen krimpt zonder one-shot');

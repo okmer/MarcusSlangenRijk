@@ -28,6 +28,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- 1.34.0: `bossLen()` vlakt af met een maximum van 1600 bolletjes (levels 0–2 blijven 500/800/1000); elke wereld geeft de eindbaas een eigen landwapen (`BOSS_WEAPONS`, 5 patronen: schokgolf, meteoren/kanonskogels, projectielen, klodderpoelen en straal) met duidelijke waarschuwing, 3D WebGL + Canvas tekenen en schildblok.
 - 1.33.0: `HATS` (7 3D-blokhoedjes via `voxelHat()` in WebGL en Canvas, o.a. draaiende propellerpet, feesthoed, headset, koksmuts, tovenaar, piraat, kroon) en `TRAILS` (6 boost-sporen in `boostPixels`/`drawNeon` met vast 24-deeltjesbudget). Vrij te spelen met blokjes in `#styleBar`; achterwaarts compatibel met oudere saves.
 - 1.32.0: `drawRadar()` toont een Blox-miniradar (speler, slangen, baas, bonus, goud, kist, zones) alleen op grotere schermen (`W >= 740 && H >= 460`, iPad/Chromebook). Op kleine/mobiele schermen schakelt `#fieldMath` via media-query over naar een compacte enkelregelige balk bovenaan met voortgangsbalkje op grotere schermen.
 - 1.31.0: `archBody()` berekent via een O(n)-celrooster per 3e segment een zachte 3D-boog (`sg.z`) zodra een slang zijn eigen oudere lijf kruist. Alleen visueel (WebGL + Canvas); botsingen en `headScreen` op vlakke slangen blijven ongewijzigd.
