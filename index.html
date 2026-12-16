@@ -480,12 +480,16 @@ function drawTrophyVoxel(cv,id,scale=1.18){
    for(const [dx,dz] of plusBlocks)box(dx*8,0,18+dz*8,7,7,7,'#35decd',.25);
   }
  })}
+// Voxel colours must be hex: blend an rgba overlay (like LANDS[].chk) onto a hex base.
+function overHex(base,over){const m=over.match(/[\d.]+/g).map(Number),a=m[3]??1,n=parseInt(base.slice(1,7),16);
+ return '#'+[n>>16,n>>8&255,n&255].map((v,i)=>Math.round(v*(1-a)+m[i]*a).toString(16).padStart(2,'0')).join('')}
 function drawHeroStage(cv){
  const sk=SK[save.skin]||SK[0],L=landOf(save.land),tr=trailById(save.trail),cols=tr.cols||['#46faff','#ff63cf'];
  const m=hatMount(sk,save.hat),tall=save.hat==='party'||save.hat==='wiz'||(save.hat!=='none'&&m.z>2.25)||sk.h==='konijn'||sk.h==='eenhoorn';
+ const alt=overHex(L.g,L.chk);
  drawVoxelThumb(cv,'#162336',tall?1.30:1.44,.44,tall?-24:-16,box=>{
   box(0,4,-11,96,68,6,'#22334c',0,.95);
-  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)box(i*29,4+j*20,-5,28,19,5,(i+j)%2?L.chk:L.g,0,1.04);
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)box(i*29,4+j*20,-5,28,19,5,(i+j)%2?alt:L.g,0,(i+j)%2?.96:1.04);
   for(let i=0;i<6;i++){
    const tx=-38+i*6,ty=-8+Math.sin(i*1.2)*7,col=cols[i%cols.length];
    if(tr.id==='star'){box(tx,ty,5+(i%3)*3,8,3,3,col,i*.4);box(tx,ty,5+(i%3)*3,3,8,3,col,i*.4)}
@@ -3922,6 +3926,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.42.1','Het podium onder jouw slang in het menu en de winkel heeft weer de echte kleuren van je land, zonder zwarte vakjes.'],
  ['1.42.0','Nieuwe slangen-aanval voor de eindbaas: Gifspuug! De baas spuugt 3D-gifklodders die op het veld neerkomen als borrelende gifplassen met damp. Verder zijn alle baaswapens (ook de richtrails van Pixelstralen), spawn-holletjes, de baaskroon, schildkristallen en boost-sporen echte 3D-voxels geworden, en staat de miniradar nu altijd precies in het midden met de 3 knoppen links (in 2P naast de linker turboknop).'],
  ['1.41.2','Nettere knoppen onderaan tijdens het spelen: de miniradar, pauze, geluid en volledig scherm staan nu samen gecentreerd onder-midden (geen overlap meer met de linker raketknop in 2P), de 2P-raketkleuren kloppen nu met P1 (links groen) en P2 (rechts blauw), en 2P is uitgeschakeld op telefoons (wel op iPad en computer).'],
  ['1.41.1','Kroon en hoedjes passen nu strak op elke slang! De 3D-kroon is opnieuw vormgegeven met fluwelen binnenkant, alle hoedjes ontwijken oren, hoorns, ogen en petten, en de Game-land Pixelkroon botst niet meer met 3D-hoedjes.'],
