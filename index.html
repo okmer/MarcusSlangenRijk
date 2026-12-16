@@ -631,7 +631,6 @@ const ICON_PIX={
  yes:[{G:'#21c25e',W:['#ffffff',1.25]},['.GGGGGG.','GGGGGGWG','GGGGGWWG','GWGGWWGG','GWWWWGGG','GGWWGGGG','GGGGGGGG','.GGGGGG.']],
  no:[{R:'#ff3b4f',W:['#ffffff',1.25]},['.RRRRRR.','RWRRRRWR','RRWRRWRR','RRRWWRRR','RRRWWRRR','RRWRRWRR','RWRRRRWR','.RRRRRR.']],
  rocket:[{R:'#ff3b4f',W:'#eef3fa',B:['#3fa9ff',1.25],O:'#ff9f1a',Y:'#ffe14d'},['...R...','..RRR..','..WWW..','..WBW..','..WWW..','.RWWWR.','RR.W.RR','..OYO..','...O...']],
- crown:[{Y:'#ffc21a',D:'#d49b00',R:['#ff3b4f',1.3],B:['#3fa9ff',1.3],L:'#fff1a0'},['L...L...L','Y..YYY..Y','YY.YYY.YY','YYYYYYYYY','YRYYBYYRY','YYYYYYYYY','DDDDDDDDD']],
  bolt:[{Y:'#ffd21a',L:['#fff5a8',1.2]},['....YYY','...YLY.','..YLY..','.YLLLYY','....LY.','...YY..','..YY...','.Y.....']],
  gem:[{L:'#8fe4ff',W:'#ffffff',M:'#2fb8ff',D:'#1b86d6'},['..LLLLL..','.LLWLLLL.','LLLLLLLLL','.MMMMMMM.','..MDMMM..','...MDM...','....M....']]
 };
@@ -654,11 +653,16 @@ function drawResIcon(cv,id,bg='#162033'){
  if(id.startsWith('wp:')){const [,kind,c1,c2]=id.split(':'),cz={ring:7,blobs:9,meteor:13,beam:9,venom:13}[kind]||16;
   return drawVoxelThumb(cv,bg,(kind==='beam'?1.5:1.75)*k,.44,-1.78*cz,box=>weaponModel(box,kind,c1,c2))}
  if(id==='brick')return drawBrickStack(cv,bg);
+ if(id==='crown')return drawVoxelThumb(cv,bg,1.3*k,.5,-21,box=>{
+  const L=[];voxelHat((...q)=>L.push(q),0,0,Math.PI/2-.42,30,'crown');
+  const mid=i=>(Math.min(...L.map(q=>q[i]))+Math.max(...L.map(q=>q[i])))/2,mx=mid(0),my=mid(1),mz=Math.min(...L.map(q=>q[2]));
+  for(const q of L)box(q[0]-mx,q[1]-my,q[2]-mz,...q.slice(3))});
  if(id==='star')return drawStarVoxel(cv,true,bg);
  if(id==='gold')return drawVoxelThumb(cv,bg,1.3*k,.44,-28,box=>{box(0,0,3,20,20,20,'#ffd447',.6,1.05);box(14,-9,27,5,5,5,'#fff7c2',.6);box(-13,7,23,4,4,4,'#ffffff')});
  if(id==='p1'||id==='bite')return drawMiniHead(cv,SK[save.skin]||SK[0],save.hat,bg);
  if(id==='p2')return drawMiniHead(cv,SK[save.skin2%SK.length]||SK[0],save.hat,bg);
  if(id==='boss')return drawMiniHead(cv,BOSS_ICON,'crown',bg);
+ if(id.startsWith('bosshead:'))return drawMiniHead(cv,{...BOSS_ICON,h:id.slice(9)},'crown',bg);
  if(id==='time')return drawVoxelThumb(cv,bg,1.45*k,.44,-31,box=>{
   box(0,0,1,22,22,4,'#c98a00');box(0,0,26,22,22,4,'#c98a00');
   for(const [x,y] of [[-9,-9],[9,-9],[-9,9],[9,9]])box(x,y,5,3,3,21,'#8a5a20');
@@ -672,14 +676,16 @@ function drawResIcon(cv,id,bg='#162033'){
  drawTrophyVoxel(cv,id,(bg?1:1.25)*k,bg)}
 // Transparent voxel icons for canvas text, pills and buttons (cached per id; the player icons follow skin and hat).
 const hudIcons=new Map();
-function hudIcon(id){
- const key=id==='p1'||id==='bite'?`p1:${save.skin}:${save.hat}`:id==='p2'?`p2:${save.skin2}:${save.hat}`:id;
+function hudIcon(id,res=72){
+ const key=(id==='p1'||id==='bite'?`p1:${save.skin}:${save.hat}`:id==='p2'?`p2:${save.skin2}:${save.hat}`:id)+'@'+res;
  let cv=hudIcons.get(key);if(cv)return cv;
- cv=document.createElement('canvas');cv.width=cv.height=72;drawResIcon(cv,id,null);
+ cv=document.createElement('canvas');cv.width=cv.height=res;drawResIcon(cv,id,null);
  if(hudIcons.size>80)hudIcons.clear();hudIcons.set(key,cv);return cv}
-function drawIcon(ctx,id,x,y,size){
+function drawIcon(ctx,id,x,y,size,flip=false){
  if(pickupArt[id])return pickupIcon(ctx,id,x,y,size);
- const z=size*(id==='p1'||id==='p2'||id==='bite'?1.08:1.3);ctx.drawImage(hudIcon(id),x-z/2,y-z/2,z,z)}
+ const z=size*(id==='p1'||id==='p2'||id==='bite'||id.startsWith('bosshead:')?1.08:1.3),need=z*(window.devicePixelRatio||1),img=hudIcon(id,need>200?320:need>90?160:72);
+ if(!flip)return ctx.drawImage(img,x-z/2,y-z/2,z,z);
+ ctx.save();ctx.translate(x,y);ctx.scale(-1,1);ctx.drawImage(img,-z/2,-z/2,z,z);ctx.restore()}
 function renderTrophies(){
  const box=$('trophyBody');if(!box)return;
  const board=ensureBoard(),r=ensureRecords(),got=new Set(earnedTrophies().map(t=>t.id));
@@ -2478,12 +2484,11 @@ function drawBossIntro(){
  // linker & rechter VS-kaarten
  const cw=clamp(W*.34,150,290),ch=bandH-34,cy=H/2,gap=clamp(W*.06,28,64);
  const lx=W/2-gap-cw/2-(1-enter)*W*.45,rx=W/2+gap+cw/2+(1-enter)*W*.45;
- const card=(cx,bg,border,title,sub,sk,crown,subIcon)=>{
+ const card=(cx,bg,border,title,sub,head,crown,subIcon)=>{
   c.save();c.translate(cx,cy);c.fillStyle=bg;rrect(c,-cw/2,-ch/2,cw,ch,16);c.fill();
   c.strokeStyle=border;c.lineWidth=4;rrect(c,-cw/2,-ch/2,cw,ch,16);c.stroke();
   const hr=clamp(ch*.22,22,44);
-  SQ=true;drawHead(c,sk,0,-ch*.12,hr,crown?Math.PI:0);SQ=false;
-  if(crown)drawCrown(0,-ch*.12-hr*1.25,hr*1.1);
+  drawIcon(c,head,0,-ch*.12-hr*.35,hr*(crown?3.4:3.1),crown);
   txt(title,0,ch*.24,clamp(cw*.09,14,22),border);
   txt(sub,0,ch*.40,clamp(cw*.075,12,17),'#fff',null,subIcon);
   c.restore()};
@@ -2491,8 +2496,8 @@ function drawBossIntro(){
  const wp=bossWeapon(G.land.deco);
  const p1Title=player2?`${nameOf(player)} & P2`:nameOf(player);
  const p1Sub=player2?`Lengte ${lengthLabel(player)} + ${lengthLabel(player2)}`:`Lengte ${lengthLabel(player)}`;
- card(lx,'rgba(19,50,128,.92)','#62b5ff',p1Title,p1Sub,player.skin,false);
- card(rx,'rgba(118,16,38,.94)','#ff7272','EINDBAAS',`${bossLen(save.boss)} · ${wp.name}`,bs,true,weaponIcon(wp));
+ card(lx,'rgba(19,50,128,.92)','#62b5ff',p1Title,p1Sub,'p1',false);
+ card(rx,'rgba(118,16,38,.94)','#ff7272','EINDBAAS',`${bossLen(save.boss)} · ${wp.name}`,'bosshead:'+bs.h,true,weaponIcon(wp));
  // VS-embleem + afteller
  const popS=calm?1:1+.08*Math.sin(G.t*14);
  c.save();c.translate(W/2,cy-10);c.scale(popS,popS);
@@ -2523,8 +2528,8 @@ function victoryUpdate(dt){
 function drawDead(s,body=true){
  const d=G.dead,n=d.segs.length,rr=d.r*s;
  if(body)for(let i=n-1-d.popped;i>=1;i--)drawSeg(d,i,rr,d.cols[Math.floor(i/3)%d.cols.length]);
- if(!d.boomed){const lift=d.segs[0]?.z||0,x=d.segs[0].x+Math.sin(G.vic*40)*3/s,y=d.segs[0].y,p=headScreen(x,y,d.a,d.r,lift),R=rr*1.3;
-  if(body)canvasHead(x,y,d.a,d.r,d.skin,d.cols,0,lift);drawCrown(p[0],p[1]-R*.9,R)}}
+ if(body&&!d.boomed){const lift=d.segs[0]?.z||0,x=d.segs[0].x+Math.sin(G.vic*40)*3/s,y=d.segs[0].y,hp=[];
+  canvasHead(x,y,d.a,d.r,d.skin,d.cols,0,lift);voxelHat((bx,by,h,w,dp,t,col,ang)=>hp.push({x:bx,y:by,h,w,d:dp,t,col,a:ang}),x,y,d.a,d.r,'crown',lift,G.t,d.skin);paintBoxes(c,hp,s,proj)}}
 function drawVictory(){
  const v=G.vic;if(!G.crown)return;const t=v-1.35,cr=G.crown,ez=x=>1-Math.pow(1-clamp(x,0,1),3);
  const big=Math.min(W,H)*.2,tx=W/2,ty=H*.4;let x,y,k,rot;
@@ -2534,7 +2539,7 @@ function drawVictory(){
  if(t>1.2){c.save();c.translate(x,y-k*.4);c.rotate(v*.6);c.globalAlpha=clamp((t-1.2)*2,0,.35);c.fillStyle='#ffe14d';
   for(let i=0;i<12;i++){c.rotate(TAU/12);c.beginPath();c.moveTo(0,0);c.lineTo(-k*.25,-k*3.2);c.lineTo(k*.25,-k*3.2);c.closePath();c.fill()}c.restore();c.globalAlpha=1}
  if(t>.45&&t<1.5&&Math.random()<.8){const [wx,wy]=unproject(x,y);parts.push({x:wx+rnd(-10,10),y:wy+rnd(-10,10)+8,vx:rnd(-30,30),vy:rnd(-30,30),l:.6,m:.6,r:rnd(3,6),c:'#ffe14d'})}
- c.save();c.translate(x,y+(t>1.5?Math.sin(v*3)*6:0));c.rotate(rot);drawCrown(0,k*.45,k,true);c.restore();
+ c.save();c.translate(x,y+(t>1.5?Math.sin(v*3)*6:0));c.rotate(rot);drawIcon(c,'crown',0,0,k*1.6);c.restore();
  if(t>.9){const e=clamp((t-.9)/.35,0,1),sc=e<1?e*1.25:1+.04*Math.sin(v*6);c.save();c.translate(W/2,H*.68);c.scale(sc,sc);
   {const fs=clamp(W/12,30,84);txt('GEWONNEN!',0,0,fs,'#ffe14d');c.font=`800 ${fs}px ${BF}`;const hw=c.measureText('GEWONNEN!').width/2+fs*.85;drawIcon(c,'boss1',-hw,-fs*.36,fs*1.05);drawIcon(c,'boss1',hw,-fs*.36,fs*1.05)}txt('Jij bent nu de koning!',0,clamp(W/14,30,64),clamp(W/26,18,36),'#fff');c.restore()}
  if(v>3.2)txt('tik om verder te gaan',W/2,H-24,18,'rgba(255,255,255,.7)')}
@@ -2566,9 +2571,6 @@ function drawZone(z,T,s){const p=proj(z.x,z.y),rx=z.r*s,ry=z.r*s*TILT,[a,b]=ZC[z
  else if(z.k==='ijs'){ell(c,p[0],p[1],rx*.85,ry*.85,b);ln(c,p[0]-rx*.5,p[1]-ry*.2,p[0]-rx*.1,p[1]-ry*.5,4*s,'#fff');ln(c,p[0]+rx*.1,p[1]+ry*.3,p[0]+rx*.45,p[1],4*s,'#fff')}
  else if(z.k==='gom'){for(let i=0;i<5;i++){const ang=i*1.3+z.x,k=.5+.5*Math.sin(T*2+i);dot(c,p[0]+Math.cos(ang)*rx*.5,p[1]+Math.sin(ang)*ry*.5,(6+8*k)*s,b)}}
  else if(z.k==='turbo'){for(let i=0;i<6;i++){c.globalAlpha=.85;ell(c,p[0],p[1],rx*(1-i/7),ry*(1-i/7),`hsl(${(i*55+T*200)%360},90%,60%)`)}c.globalAlpha=1;drawIcon(c,'bolt',p[0],p[1]-6*s,Math.max(18,40*s))}}
-function drawCrown(x,y,k,gems){c.fillStyle='#ffd700';c.beginPath();c.moveTo(x-k*.8,y);c.lineTo(x-k*.8,y-k*.7);c.lineTo(x-k*.4,y-k*.35);c.lineTo(x,y-k*.9);c.lineTo(x+k*.4,y-k*.35);c.lineTo(x+k*.8,y-k*.7);c.lineTo(x+k*.8,y);c.closePath();c.fill();
- if(gems){c.fillStyle='#e6a800';c.fillRect(x-k*.8,y-k*.16,k*1.6,k*.16);dot(c,x,y-k*.3,k*.11,'#e8203a');dot(c,x-k*.45,y-k*.22,k*.08,'#2e86de');dot(c,x+k*.45,y-k*.22,k*.08,'#2ecc71');
-  for(const[px,py]of[[-.8,-.7],[0,-.9],[.8,-.7]])dot(c,x+px*k,y+py*k,k*.08,'#fff3a0');c.fillStyle='rgba(255,255,255,.45)';c.fillRect(x-k*.7,y-k*.6,k*.12,k*.4)}}
 function drawFlowers(f,s,T){const p=proj(f.x,f.y);ell(c,p[0],p[1],f.r*s,f.r*s*TILT,'rgba(140,230,100,.35)');
  for(let i=0;i<9;i++){const a=i*2.4,d=(i%3+1)/3.4*f.r,x=p[0]+Math.cos(a)*d*s,y=p[1]+Math.sin(a)*d*s*TILT,col=['#ff6fa8','#ffe14d','#c77dff','#fff'][i%4],k=s*(1+.08*Math.sin(T*3+i));
   if(propThemes[G.land.deco]){themedSprite(c,G.land,5,x,y,k);continue}
@@ -3153,7 +3155,7 @@ function voxelArena(v,L){
  voxelHazards(box,seen,T);
  voxelNeon(box,seen,T);
  if(G.mode==='victory'){const d=G.dead;voxelBody(box,seen,d,d.segs.length-d.popped,d.r,d.cols,1);
-  if(!d.boomed)arenaHead(box,d.segs[0].x+Math.sin(G.vic*40)*3/s,d.segs[0].y,d.a,d.r,d.skin,d.cols,0,1,d.segs[0]?.z||0)}
+  if(!d.boomed){const hx=d.segs[0].x+Math.sin(G.vic*40)*3/s,lift=d.segs[0]?.z||0;arenaHead(box,hx,d.segs[0].y,d.a,d.r,d.skin,d.cols,0,1,lift);voxelHat(box,hx,d.segs[0].y,d.a,d.r,'crown',lift,T,d.skin)}}
  for(const a of players())if(a.alive&&G.mode!=='victory'&&seen(a.x,a.y))playerMarker(box,a,T,s);
  for(const a of snakes)if(a.alive){
   const r=rad(a),cols=a.angry?['#82223b','#ff6139']:a.skin.c,lift=a.segs[0]?.z||0;
@@ -4185,6 +4187,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.46.0','De baasintro en het overwinningsfeest tonen nu echte 3D-koppen en een 3D-kroon, ook op de verslagen baas.'],
  ['1.45.0','Geen emoji meer in het spel: de balk bovenin, berichten, namen, knoppen, de baasintro en de uitleg tonen nu echte 3D-blokjesicoontjes.'],
  ['1.44.0','Pauze en uitslag zijn nu mooie Blox-kaarten: je 3D-slang op een podium, blokjes die optellen, voxelsterren en een balk met hoe ver je eiland is.'],
  ['1.43.0','Je vindt je eigen slang nu meteen: een gekleurde ring op de grond (groen voor P1, blauw voor P2) en bij de start een pijl boven je hoofd. Kleine slangen zie je ook iets dichterbij.'],
