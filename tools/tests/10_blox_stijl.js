@@ -23,3 +23,4 @@ const ow=W,oh=H;W=1024;H=768;assert(showRadar(),'radar shown on iPad/Chromebook 
 W=390;H=844;assert(!showRadar(),'radar hidden on narrow mobile screen');
 W=667;H=375;assert(!showRadar(),'radar hidden on short mobile landscape');
 W=ow;H=oh;
+for(const h of HATS){const boxes=[];voxelHat((...x)=>boxes.push(x),100,100,0,12,h.id,0,1);assert(h.id==='none'?boxes.length===0:boxes.length>0,'3D hat '+h.id)}

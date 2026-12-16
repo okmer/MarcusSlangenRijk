@@ -13,3 +13,11 @@ assert(save.unlocked.length===before+1,'gift on win');print(els.resGift.textCont
 const b2=save.unlocked.length;startRound();step(60*64);finish(false);assert(save.unlocked.length===b2,'no gift on loss');
 // alles vrij -> geen crash
 save.unlocked=SK.map((_,i)=>i);startRound();step(60*64);finish(true);assert(els.resGift.textContent==='','no gift left');
+// hoedjes en boost-sporen kopen en kiezen
+save.blocks=500;buildMenu();
+const rowBtns=r=>els.styleBar.children[r].children.slice(1);
+assert(rowBtns(0).length===HATS.length&&rowBtns(1).length===TRAILS.length,'style chips rendered');
+rowBtns(0)[1].onclick();assert(!hatOpen('prop'),'confirm step for hat');
+rowBtns(0)[1].onclick();assert(hatOpen('prop')&&save.hat==='prop'&&save.blocks===350,'bought hat');
+rowBtns(1)[1].onclick();rowBtns(1)[1].onclick();assert(trailOpen('fire')&&save.trail==='fire'&&save.blocks===200,'bought trail');
+startRound();assert(player.hat==='prop'&&player.trail==='fire','player wears chosen hat and trail');
