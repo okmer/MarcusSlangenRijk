@@ -23,3 +23,6 @@ rowBtns(0)[1].onclick();assert(!hatOpen('prop'),'confirm step for hat');
 rowBtns(0)[1].onclick();assert(hatOpen('prop')&&save.hat==='prop'&&save.blocks===350,'bought hat');
 rowBtns(1)[1].onclick();rowBtns(1)[1].onclick();assert(trailOpen('fire')&&save.trail==='fire'&&save.blocks===200,'bought trail');
 startRound();assert(player.hat==='prop'&&player.trail==='fire','player wears chosen hat and trail');
+// Hoeden- & Stijlwinkel modal opent en sluit
+els.shopBtn.onclick();assert(els.shopBox.classList.contains('on'),'hat shop opens');
+els.shopClose.onclick();assert(!els.shopBox.classList.contains('on'),'hat shop closes');

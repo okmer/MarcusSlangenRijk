@@ -18,22 +18,19 @@ button{font:bold clamp(16px,3vw,24px) "Trebuchet MS",Arial,sans-serif;color:#fff
 button:active{transform:translateY(3px);border-bottom-width:2px}
 button.blue{background:#2e86de;border-bottom-color:#1b4f8a}
 button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
-#skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:min(900px,100%);margin:8px 0}
-.sk{background:rgba(255,255,255,.12);border:3px solid transparent;border-radius:14px;padding:4px;cursor:pointer;font-size:13px}
+#skins{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;width:100%;margin:0}
+.sk{background:rgba(255,255,255,.12);border:2.5px solid transparent;border-radius:10px;padding:4px 3px 5px;cursor:pointer;font-size:11px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0}
 .sk.sel{border-color:#ffe14d;background:rgba(255,225,77,.25)}
-.sk canvas{width:80px;height:80px}
+.sk canvas{width:54px;height:54px;display:block;margin-bottom:2px}
 .sk.lock canvas{filter:grayscale(1) brightness(.6)}
 .sk.lock[data-head="worm"] canvas{filter:none}
 .sk.lock{background:rgba(0,0,0,.25)}
 .sk.buy{border-color:#2ecc71;background:rgba(46,204,113,.3)}
-.sk small{display:block;font-weight:bold;color:#ffe14d}
+.sk small{display:inline-flex;align-items:center;gap:3px;font-weight:bold;color:#ffe14d;font-size:10px;margin-top:1px}
 #resSkin{display:none;width:110px;height:110px}
 #boostBtn,#boostBtn2{position:fixed;bottom:22px;width:84px;height:84px;border-radius:50%;font-size:36px;padding:0;display:none;opacity:.85;z-index:5}
 #boostBtn{right:18px}
 #boostBtn2{left:18px}
-#twoPlayerBar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(560px,100%);margin:2px 0 4px}
-#twoPlayerBar button{margin:0;padding:8px 14px;font-size:16px;min-height:40px}
-#twoPlayerBar .p2Chip{background:#2c303a;border:2px solid #495266;color:#e7ecf7;font-size:15px}
 #resStars{margin:6px 0 2px}
 .star{display:inline-block;margin:0 6px;text-align:center;font-size:14px;animation:pop .6s both}
 .star b{display:block;font-size:clamp(48px,10vw,80px);line-height:1.1}
@@ -67,11 +64,16 @@ body.twoP #boostBtn{background:#335fff;box-shadow:0 5px 0 #1b3699,0 0 0 3px rgba
 #helpCard p{margin:10px 0;line-height:1.4}
 #helpCard summary{cursor:pointer;padding:8px 0;font-weight:bold}
 #helpCard #howBtn{display:block;margin:10px auto 2px}
-#helpClose,#trophyClose{position:absolute;top:8px;right:8px;width:46px;height:46px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#e74c3c;border-bottom-color:#922}
-#trophyBox{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65);padding:14px;box-sizing:border-box}
-#trophyBox.on{display:flex}
-#trophyCard{position:relative;background:#192336;color:#fff;border:2px solid rgba(255,255,255,.16);border-radius:20px;padding:16px 22px;width:min(680px,96vw);max-height:90%;overflow:auto;text-align:left;box-shadow:0 12px 44px rgba(0,0,0,.6)}
-#trophyCard h2{text-align:center;margin:0 0 10px;color:#ffe14d}
+#helpClose,#trophyClose,#shopClose{position:absolute;top:8px;right:8px;width:44px;height:44px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#e74c3c;border-bottom-color:#922}
+#trophyBox,#shopBox{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.68);padding:14px;box-sizing:border-box}
+#trophyBox.on,#shopBox.on{display:flex}
+#trophyCard,#shopCard{position:relative;background:#192336;color:#fff;border:2px solid rgba(255,255,255,.16);border-radius:20px;padding:16px 22px;width:min(740px,96vw);max-height:92%;overflow:auto;text-align:left;box-shadow:0 14px 48px rgba(0,0,0,.65)}
+#trophyCard h2,#shopCard h2{text-align:center;margin:0 0 8px;color:#ffe14d}
+.shopTop{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin:6px 0 12px;background:rgba(0,0,0,.26);border-radius:14px;padding:10px 14px;border:1.5px solid rgba(255,255,255,.1)}
+#shopStage{display:block;width:210px;height:132px;border-radius:10px;background:#162233}
+.shopMeta{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:170px}
+.shopBal{display:inline-flex;align-items:center;gap:6px;background:rgba(255,225,77,.14);border:1.5px solid rgba(255,225,77,.45);color:#ffe14d;padding:5px 12px;border-radius:999px;font-weight:900;font-size:16px}
+.shopSub{font-size:13px;color:#b8cbe0;font-weight:700}
 #trophyCard h3{margin:14px 0 8px;font-size:15px;letter-spacing:.6px;text-transform:uppercase;color:#8fd3ff}
 .boardList{display:grid;gap:8px}
 .boardItem{background:rgba(255,255,255,.07);border-radius:12px;padding:9px 12px;display:grid;gap:5px}
@@ -88,11 +90,11 @@ body.twoP #boostBtn{background:#335fff;box-shadow:0 5px 0 #1b3699,0 0 0 3px rgba
 .trCard .ico{font-size:26px;line-height:1.1}
 .trCard b{display:block;font-size:13px;margin:2px 0}
 .trCard small{display:block;font-size:11px;color:#cddae8;line-height:1.25}
-.menuFields{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:8px 16px;width:100%}
-.menuField{display:grid;grid-template-columns:auto 192px;align-items:center;gap:8px;min-width:0;text-align:left;font-weight:bold}
-@media(max-width:839px){.menuFields{grid-template-columns:repeat(3,minmax(0,192px))}.menuField{grid-template-columns:1fr;gap:4px}}
-@media(max-width:599px){.menuFields{grid-template-columns:1fr;max-width:340px}.menuField{grid-template-columns:5em minmax(0,1fr)}}
-.menuField input,.menuField select{box-sizing:border-box;width:100%;height:36px;padding:6px 10px;border:2px solid #7693a8;border-radius:8px;background-color:#fff;color:#17212b;font:inherit;font-size:16px}
+.menuFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-bottom:8px}
+.menuField{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;text-align:left;font-size:11px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;color:#93aecb}
+.menuField input,.menuField select{box-sizing:border-box;width:100%;height:34px;padding:4px 9px;border:2px solid #324663;border-radius:9px;background-color:#152030;color:#f3f8ff;font:700 14px "Avenir Next","Segoe UI",Arial,sans-serif}
+.menuField input:focus,.menuField select:focus{outline:none;border-color:#5bb8ff;background-color:#1a2940}
+@media(max-width:599px){.menuFields{grid-template-columns:1fr}}
 .mathBox{color:white;background:#202936;border-radius:12px;padding:8px;text-align:center;font-weight:bold}
 .mathBox button{min-width:44px;min-height:44px;padding:6px;margin:3px}
 #fieldMath{position:fixed;right:max(6px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:6;border:2px solid #68dfed;pointer-events:none;background:rgba(24,32,44,.9);max-width:250px}
@@ -132,37 +134,65 @@ body.twoP #boostBtn{background:#335fff;box-shadow:0 5px 0 #1b3699,0 0 0 3px rgba
 body.blox,body.blox button{font-family:"Avenir Next","Segoe UI",Arial,sans-serif}
 body.blox .screen{background:radial-gradient(circle,rgba(255,255,255,.06) 3px,transparent 4px) 0 0/22px 22px,linear-gradient(180deg,#24344d,#0d1117)}
 body.blox #result,body.blox #pause{background:rgba(12,14,18,.85)}
-body.blox h1 .tb{display:inline-block;font-weight:900;color:#fff;font-size:1.05em;line-height:.95;-webkit-text-stroke:3px #111;paint-order:stroke fill;text-shadow:0 6px 0 #111;transform:rotate(-3deg);margin:10px 0 4px;letter-spacing:1px}
-body.blox h1 .tb small{display:block;font-size:.45em;letter-spacing:3px}
+#menu{padding:10px 16px 14px;justify-content:safe center;gap:8px}
+body.blox h1{font-size:clamp(26px,4.4vw,46px);margin:2px 0 0}
+body.blox h1 .tb{display:inline-block;font-weight:900;color:#fff;font-size:1.05em;line-height:.95;-webkit-text-stroke:3px #111;paint-order:stroke fill;text-shadow:0 5px 0 #111;transform:rotate(-2.5deg);margin:4px 0 2px;letter-spacing:1px}
+body.blox h1 .tb small{display:block;font-size:.42em;letter-spacing:3px}
 #gameVersion{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));pointer-events:none;color:#b0bbca;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
-body.blox h1 .tb em{display:inline-block;font-style:normal;font-size:.48em;background:#e2231a;color:#fff;-webkit-text-stroke:0;text-shadow:none;padding:4px 14px;border-radius:8px;transform:rotate(7deg) translateY(-6px);margin-left:12px;box-shadow:0 5px 0 #7a0f0a}
+body.blox h1 .tb em{display:inline-block;font-style:normal;font-size:.46em;background:#e2231a;color:#fff;-webkit-text-stroke:0;text-shadow:none;padding:3px 12px;border-radius:8px;transform:rotate(6deg) translateY(-4px);margin-left:10px;box-shadow:0 4px 0 #7a0f0a}
 body.blox h2{font-weight:900;text-transform:uppercase;letter-spacing:1px}
 body.blox button{font-weight:800;border:0;border-radius:10px;background:#393b3d;box-shadow:0 5px 0 rgba(0,0,0,.5)}
 body.blox button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.5)}
 body.blox button.green{background:#00b06f}
 body.blox button.blue{background:#335fff}
-.menuActions{display:grid;grid-template-columns: minmax(0,3fr) minmax(0,2fr);gap:12px;width:min(560px,100%);margin:6px 0}
-.menuActions button{margin:0;padding:12px 8px;min-height:48px}
-body.blox .menuActions button{font-size:clamp(22px,4vw,34px)}
-body.blox #toIsland{background:#374967;font-size:clamp(16px,3vw,24px)}
-#styleBar{width:min(940px,100%);margin:8px 0 6px;display:flex;flex-direction:column;gap:8px}
-.styleRow{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:6px}
-.styleLbl{width:100%;font-size:12px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:#9cb4d0;margin:0}
-.styleChip{font-size:12px;padding:5px 6px 6px;margin:0;border-radius:11px;background:#232527;border:2px solid #353940;box-shadow:0 3px 0 rgba(0,0,0,.45);display:inline-flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;min-width:78px;line-height:1.15}
+#info{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0;padding:0;background:none}
+.statPill{display:inline-flex;align-items:center;gap:6px;background:rgba(12,18,29,.68);border:1.5px solid rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800;color:#dbe8f8}
+.statPill b{color:#ffe14d}
+.strik{display:inline-block;width:11px;height:11px;background:#ffe14d;clip-path:polygon(50% 0%,63% 35%,100% 38%,72% 60%,82% 96%,50% 75%,18% 96%,28% 60%,0% 38%,37% 35%);flex:none}
+.lobbyMain{display:grid;grid-template-columns:256px minmax(0,1fr);gap:14px;width:min(1040px,100%);align-items:stretch}
+.heroCard,.lobbyRight{background:rgba(15,22,34,.72);border:2px solid rgba(255,255,255,.1);border-radius:16px;padding:10px 12px;box-sizing:border-box}
+.heroCard{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px}
+.heroTitle{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:#8cb4dc}
+#heroStage{width:100%;height:auto;aspect-ratio:240/162;display:block;border-radius:11px;background:#162233;cursor:pointer;border:2px solid rgba(255,255,255,.08)}
+.heroName{font-size:18px;font-weight:900;color:#fff;line-height:1.1}
+.heroTags{font-size:12px;color:#9cc0e0;font-weight:700;margin-top:-4px}
+.heroBtns{display:grid;grid-template-columns:1fr;gap:7px;width:100%}
+.heroBtns button{margin:0;padding:8px 10px;font-size:14px;min-height:42px;justify-content:flex-start;background:#253349;border:2px solid #3c5375;color:#eef6ff;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.heroBtns button:hover{background:#2d405c}
+.heroBtns .badge{margin-left:auto;font-size:11px;background:rgba(0,0,0,.35);padding:2px 7px;border-radius:999px;color:#ffe14d}
+.lobbyRight{display:flex;flex-direction:column;justify-content:space-between}
+.lobbyDock{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:min(880px,100%);margin-top:2px}
+.lobbyDock #play{flex:1.4 1 230px;max-width:340px;margin:0;padding:13px 22px;font-size:clamp(22px,3vw,30px);min-height:54px}
+.lobbyDock #toIsland{flex:0 0 auto;white-space:nowrap;margin:0;padding:11px 20px;min-height:54px;background:#354a69;font-size:clamp(16px,2vw,20px)}
+.twoPGroup{display:inline-flex;align-items:center;gap:6px;background:rgba(15,22,34,.78);border:2px solid rgba(255,255,255,.12);border-radius:14px;padding:5px 7px 5px 11px;min-height:54px;box-sizing:border-box}
+.twoPLbl{font-size:11px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;color:#8cb4dc;margin-right:2px}
+.twoPGroup button{margin:0;padding:8px 13px;font-size:15px;min-height:40px;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+@media(max-width:900px){
+ .lobbyMain{grid-template-columns:1fr;gap:10px}
+ .heroCard{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px}
+ #heroStage{width:170px;flex:none}
+ .heroInfo{flex:1 1 180px;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left}
+ .heroBtns{grid-template-columns:1fr 1fr}
+ #skins{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+}
+#styleBar{width:100%;margin:4px 0 0;display:flex;flex-direction:column;gap:12px}
+.styleRow{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:8px}
+.styleLbl{width:100%;font-size:12px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:#8fd3ff;margin:0;text-align:center}
+.styleChip{font-size:12px;padding:5px 6px 6px;margin:0;border-radius:11px;background:#232c3d;border:2px solid #35445e;box-shadow:0 3px 0 rgba(0,0,0,.45);display:inline-flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;min-width:80px;line-height:1.15}
 .styleChip canvas{display:block;border-radius:7px;background:#1b2535}
-.styleChip.hatCard canvas{width:64px;height:64px}
-.styleChip.trailCard canvas{width:76px;height:44px}
-.styleChip.sel{border-color:#fff;background:#2c3a52;box-shadow:0 3px 0 rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.35)}
+.styleChip.hatCard canvas{width:68px;height:68px}
+.styleChip.trailCard canvas{width:82px;height:48px}
+.styleChip.sel{border-color:#fff;background:#2c3f5e;box-shadow:0 3px 0 rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.35)}
 .styleChip.lock{background:rgba(16,20,28,.65);color:#9aa8bc}
-.styleChip.lock canvas{opacity:.72}
+.styleChip.lock canvas{opacity:.75}
 .styleChip.buy{border-color:#00b06f;background:#1a4736;color:#fff}
 .styleChip.buy canvas{opacity:1}
 .styleChip small{color:#00e08d;font-weight:800;font-size:11px;display:inline-flex;align-items:center;gap:3px}
 .brik{display:inline-block;width:11px;height:9px;border-radius:2px;background:#ffe14d;box-shadow:inset 0 -2px 0 #c98a00,0 -2px 0 -1px #fff199;vertical-align:-1px;flex:none}
-.p2Chip{display:inline-flex;align-items:center;gap:6px}
+.p2Chip{display:inline-flex;align-items:center;gap:7px}
 .p2Chip canvas{display:block;border-radius:6px;background:rgba(0,0,0,.28);flex:none}
 .trCard canvas{display:block;margin:0 auto 4px;border-radius:8px;width:64px;height:64px;background:#131b29}
-body.blox #info{background:rgba(0,0,0,.4);border-radius:10px;padding:6px 14px;font-weight:700}
+body.blox #info{background:none;padding:0}
 body.blox .sk{background:#232527;border:3px solid #2f3236;border-radius:10px;font-weight:800}
 body.blox .sk canvas{background:linear-gradient(#3b5272,#232527);border-radius:7px}
 body.blox .sk.sel{border-color:#fff;background:#2c3a52}
@@ -207,16 +237,34 @@ body.blox #ic{border-radius:10px}
   <button class="cornerBtn infoBtn" id="menuHelp" aria-label="Speluitleg">ℹ</button>
   <h1><span class="tb"><small>MARCUS'</small>SLANGEN RIJK<em>BLOX</em></span></h1>
   <small id="gameVersion"></small>
-  <p id="info"></p>
-  <div class="menuFields">
-    <label class="menuField" for="playerName">Naam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
-    <label class="menuField" for="mathGroup">Rekenen <select id="mathGroup"><option value="0">Uit · vrij spelen</option><option value="4">Groep 4</option><option value="5">Groep 5</option><option value="6">Groep 6</option><option value="7">Groep 7</option></select></label>
-    <label class="menuField" for="mission">Missie <select id="mission"><option value="">Geen missie</option><option value="bug">🐞 Vang 2 beestjes</option><option id="sumMission" value="sum">➕ 3 sommen goed</option><option value="combo">🔥 Combo 20 halen</option><option value="gold">✨ 2 gouden bollen</option><option value="raid">✂️ 2× staartroof</option></select></label>
+  <div id="info"></div>
+  <div class="lobbyMain">
+    <section class="heroCard">
+      <div class="heroTitle"><span>Jouw Slang</span><span id="heroLand"></span></div>
+      <canvas id="heroStage" width="240" height="162" title="Tik om de Hoedenwinkel te openen"></canvas>
+      <div class="heroInfo" style="width:100%">
+        <div class="heroName" id="heroName"></div>
+        <div class="heroTags" id="heroTags"></div>
+        <div class="heroBtns" style="margin-top:6px">
+          <button id="shopBtn" class="p2Chip" type="button"></button>
+          <button id="trophyBtn" class="p2Chip" type="button"></button>
+        </div>
+      </div>
+    </section>
+    <section class="lobbyRight">
+      <div class="menuFields">
+        <label class="menuField" for="playerName">Naam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+        <label class="menuField" for="mathGroup">Rekenen <select id="mathGroup"><option value="0">Uit · vrij spelen</option><option value="4">Groep 4</option><option value="5">Groep 5</option><option value="6">Groep 6</option><option value="7">Groep 7</option></select></label>
+        <label class="menuField" for="mission">Missie <select id="mission"><option value="">Geen missie</option><option value="bug">Vang 2 beestjes</option><option id="sumMission" value="sum">3 sommen goed</option><option value="combo">Combo 20 halen</option><option value="gold">2 gouden bollen</option><option value="raid">2× staartroof</option></select></label>
+      </div>
+      <div id="skins"></div>
+    </section>
   </div>
-  <div id="skins"></div>
-  <div class="menuActions"><button id="play" class="green">▶ Spelen!</button><button id="toIsland" class="p2Chip" style="justify-content:center">Mijn eiland</button></div>
-  <div id="twoPlayerBar"><button id="playCoop" class="blue">2P Samen</button><button id="playDuel" style="background:linear-gradient(#ff9f1a,#e2581a)">2P Duel</button><button id="p2SkinBtn" class="p2Chip" type="button"></button><button id="trophyBtn" class="p2Chip" type="button"></button></div>
-  <div id="styleBar"></div>
+  <div class="lobbyDock">
+    <button id="play" class="green">▶ Spelen!</button>
+    <button id="toIsland" class="p2Chip" style="justify-content:center">Mijn eiland</button>
+    <div class="twoPGroup"><span class="twoPLbl">2P</span><button id="playCoop" class="blue">Samen</button><button id="playDuel" style="background:linear-gradient(#ff9f1a,#e2581a)">Duel</button></div>
+  </div>
 </div>
 
 <div id="result" class="screen">
@@ -252,6 +300,18 @@ body.blox #ic{border-radius:10px}
 
 <div id="helpBox"><div id="helpCard"><button id="helpClose">✖</button><h2>ℹ️ Uitleg</h2><div id="helpText"></div><button id="howBtn" class="blue">🖼 Uitleg met plaatjes</button></div></div>
 <div id="trophyBox"><div id="trophyCard"><button id="trophyClose">✖</button><h2>Missiebord & Prijzenkast</h2><div id="trophyBody"></div></div></div>
+<div id="shopBox"><div id="shopCard"><button id="shopClose">✖</button><h2>Hoeden- & Stijlwinkel</h2>
+  <div class="shopTop">
+    <canvas id="shopStage" width="210" height="132"></canvas>
+    <div class="shopMeta">
+      <div class="shopBal" id="shopBal"></div>
+      <div class="heroName" id="shopSnake"></div>
+      <div class="shopSub" id="shopEquip"></div>
+      <div class="shopSub">Tik 2× om te kopen met je blokjes!</div>
+    </div>
+  </div>
+  <div id="styleBar"></div>
+</div></div>
 
 <div id="tut" class="screen">
   <h2>🐍 Zo speel je!</h2>
@@ -414,8 +474,30 @@ function drawTrophyVoxel(cv,id,scale=1.18){
    for(const [dx,dz] of plusBlocks)box(dx*8,0,18+dz*8,7,7,7,'#35decd',.25);
   }
  })}
+function drawHeroStage(cv){
+ const sk=SK[save.skin]||SK[0],L=landOf(save.land),tr=trailById(save.trail),cols=tr.cols||['#46faff','#ff63cf'];
+ const tall=save.hat==='party'||save.hat==='wiz';
+ drawVoxelThumb(cv,'#162336',tall?1.34:1.46,.44,tall?-22:-16,box=>{
+  box(0,4,-11,96,68,6,'#22334c',0,.95);
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)box(i*29,4+j*20,-5,28,19,5,(i+j)%2?L.chk:L.g,0,1.04);
+  for(let i=0;i<6;i++){
+   const tx=-38+i*6,ty=-8+Math.sin(i*1.2)*7,col=cols[i%cols.length];
+   if(tr.id==='star'){box(tx,ty,5+(i%3)*3,8,3,3,col,i*.4);box(tx,ty,5+(i%3)*3,3,8,3,col,i*.4)}
+   else if(tr.id==='fire')box(tx,ty,3+(i%3)*3,6,6,6+(i%2)*4,col,i*.3);
+   else box(tx,ty,3+(i%2)*3,6,6,5,col,i*.25);
+  }
+  const r=13.5,pts=[[-23,-7],[-13,-10],[-2,-6],[8,0]];
+  pts.forEach(([px,py],i)=>{const sc=.78+i*.07;box(px,py,1,r*1.12*sc,r*1.12*sc,r*1.08*sc,sk.c[i%sk.c.length],.35,.96)});
+  arenaHead(box,17,5,.58,r,sk,sk.c,0,1,0);
+  voxelHat(box,17,5,.58,r,save.hat,0,.45);
+ })}
+function openShop(){
+ buyStyle='';buildStyleBar();
+ const st=$('shopStage');if(st)drawHeroStage(st);
+ $('shopBox').classList.add('on')}
+const closeShop=()=>{$('shopBox').classList.remove('on');buyStyle=''};
 function drawMiniHead(cv,sk,hatId='none'){
- drawVoxelThumb(cv,'#1b2638',.74,.44,-14,box=>{
+ drawVoxelThumb(cv,'#1b2638',hatId&&hatId!=='none'?.62:.74,.44,hatId&&hatId!=='none'?-22:-14,box=>{
   arenaHead(box,0,0,.65,12,sk,sk.c,0,1,0);
   if(hatId&&hatId!=='none')voxelHat(box,0,0,.65,12,hatId,0,.4);
  })}
@@ -970,10 +1052,20 @@ function buildMenu(){
    if(save.skin===i){nodLeft=nodDuration;stepSelectedCard(.025)}};
   box.appendChild(d)});
  const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
- $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  ⭐ Sterren: ${st}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
+ const sk=SK[save.skin]||SK[0],hatDef=HATS.find(h=>h.id===save.hat)||HATS[0],trDef=trailById(save.trail);
+ $('info').innerHTML=`<span class="statPill"><i class="brik"></i> <b>${save.blocks}</b> Blokjes</span><span class="statPill"><i class="strik"></i> <b>${st}</b> Sterren</span><span class="statPill">Eindbaas: <b>${bossLen(save.boss)}</b></span>`;
+ const hs=$('heroStage');if(hs)drawHeroStage(hs);
+ const ss=$('shopStage');if(ss)drawHeroStage(ss);
+ if($('heroLand'))$('heroLand').textContent=landOf(save.land).name;
+ if($('heroName'))$('heroName').textContent=sk.n;
+ if($('heroTags'))$('heroTags').textContent=`Hoed: ${hatDef.n} · Spoor: ${trDef.n}`;
+ if($('shopBal'))$('shopBal').innerHTML=`<i class="brik"></i> ${save.blocks} blokjes`;
+ if($('shopSnake'))$('shopSnake').textContent=sk.n;
+ if($('shopEquip'))$('shopEquip').textContent=`Hoed: ${hatDef.n} · Spoor: ${trDef.n}`;
+ const sb=$('shopBtn');if(sb){sb.innerHTML='';const hc=document.createElement('canvas');hc.width=hc.height=30;drawMiniHead(hc,sk,save.hat==='none'?'prop':save.hat);sb.appendChild(hc);sb.appendChild(document.createTextNode('Hoedenwinkel'));const bg=document.createElement('span');bg.className='badge';bg.textContent=`${save.hats.length}/${HATS.length}`;sb.appendChild(bg)}
  const islB=$('toIsland');if(islB){islB.innerHTML='';const ic=document.createElement('canvas');ic.width=ic.height=32;drawTrophyVoxel(ic,'island',.62);islB.appendChild(ic);islB.appendChild(document.createTextNode('Mijn eiland'))}
  const p2b=$('p2SkinBtn');if(p2b){const s2=SK[save.skin2%SK.length];p2b.innerHTML='';const p2c=document.createElement('canvas');p2c.width=p2c.height=30;drawMiniHead(p2c,s2);p2b.appendChild(p2c);p2b.appendChild(document.createTextNode(`P2: ${s2.n}`))}
- const tb=$('trophyBtn');if(tb){const ready=boardReadyCount();tb.innerHTML='';const tc=document.createElement('canvas');tc.width=tc.height=30;drawTrophyVoxel(tc,'boss1',.56);tb.appendChild(tc);tb.appendChild(document.createTextNode(ready?`Prijzen (${ready} klaar!)`:`Prijzen (${earnedTrophies().length}/${TROPHIES.length})`));tb.style.borderColor=ready?'#00e08d':''}
+ const tb=$('trophyBtn');if(tb){const ready=boardReadyCount();tb.innerHTML='';const tc=document.createElement('canvas');tc.width=tc.height=30;drawTrophyVoxel(tc,'boss1',.56);tb.appendChild(tc);tb.appendChild(document.createTextNode('Prijzen & Missies'));const bg=document.createElement('span');bg.className='badge';bg.textContent=ready?`${ready} klaar!`:`${earnedTrophies().length}/${TROPHIES.length}`;if(ready){bg.style.background='#00b06f';bg.style.color='#fff'}tb.appendChild(bg);tb.style.borderColor=ready?'#00e08d':''}
  buildStyleBar();
 }
 function showScreen(id){if(id!=='menu')resetVisitor();for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=$('pauseBtn').style.display=id==='none'?'block':'none';
@@ -3427,10 +3519,16 @@ muteBtn.onclick=e=>{save.mute=!save.mute;store();setMute();audioInit();SFX.click
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioInit,{passive:true});
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='boostBtn2'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
+$('shopBtn').onclick=openShop;
+$('heroStage').onclick=openShop;
+$('shopClose').onclick=closeShop;
+$('shopBox').onclick=e=>{if(e.target===$('shopBox'))closeShop()};
 $('trophyBtn').onclick=openTrophies;
 $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.41.0','Volledig vernieuwde Blox-lobby! Je slang staat nu groot in 3D op een eigen eiland-podium, alle hoedjes & boost-sporen zitten in een ruime Hoeden- & Stijlwinkel en het hele hoofdmenu past overzichtelijk op één scherm.'],
  ['1.40.0','Echte 3D-voxel-voorbeelden in plaats van emoji’s! Bekijk alle hoedjes direct op jouw gekozen slang in 3D, zie echte 3D boost-sporen, 3D-voxeltrofeeën in de prijzenkast en strakke Blox-iconen in het 2P-scherm.'],
  ['1.39.0','Duidelijk plaatjes-startscherm voor 2 Spelers! Voor elk 2P-potje zie je direct wie links/groen is, wie rechts/blauw is, welke toetsen of iPad-helft je gebruikt en hoe Samen & Duel werken.'],
  ['1.38.0','Veel meer variatie in de eilandpuzzels! Elke rekengroep (4 t/m 7) heeft nu 4 verschillende slangen- en eilandpuzzels met eigen plaatjeshints en extra 5×5-roosters (water, bomen en bloemen).'],
@@ -3524,7 +3622,7 @@ $('playDuel').onclick=()=>{audioInit();open2P('duel')};
 $('tut2pGo').onclick=()=>{audioInit();startRound(null,pending2P)};
 $('tut2pSwap').onclick=()=>{save.skin2=(save.skin2+1)%SK.length;store();buildMenu();open2P(pending2P)};
 $('tut2pBack').onclick=()=>{buildMenu();showScreen('menu')};
-$('p2SkinBtn').onclick=()=>{save.skin2=(save.skin2+1)%SK.length;store();buildMenu()};
+if($('p2SkinBtn'))$('p2SkinBtn').onclick=()=>{save.skin2=(save.skin2+1)%SK.length;store();buildMenu()};
 $('toIsland').onclick=openIsland;$('resIsland').onclick=openIsland;
 $('islBack').onclick=()=>{buildMenu();showScreen('menu')};
 $('resMenu').onclick=()=>{player2=null;G.mode='menu';buildMenu();showScreen('menu')};
