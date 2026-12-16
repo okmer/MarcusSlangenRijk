@@ -28,7 +28,12 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .sk.buy{border-color:#2ecc71;background:rgba(46,204,113,.3)}
 .sk small{display:block;font-weight:bold;color:#ffe14d}
 #resSkin{display:none;width:110px;height:110px}
-#boostBtn{position:fixed;right:18px;bottom:22px;width:84px;height:84px;border-radius:50%;font-size:36px;padding:0;display:none;opacity:.85;z-index:5}
+#boostBtn,#boostBtn2{position:fixed;bottom:22px;width:84px;height:84px;border-radius:50%;font-size:36px;padding:0;display:none;opacity:.85;z-index:5}
+#boostBtn{right:18px}
+#boostBtn2{left:18px}
+#twoPlayerBar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(560px,100%);margin:2px 0 4px}
+#twoPlayerBar button{margin:0;padding:8px 14px;font-size:16px;min-height:40px}
+#twoPlayerBar .p2Chip{background:#2c303a;border:2px solid #495266;color:#e7ecf7;font-size:15px}
 #resStars{margin:6px 0 2px}
 .star{display:inline-block;margin:0 6px;text-align:center;font-size:14px;animation:pop .6s both}
 .star b{display:block;font-size:clamp(48px,10vw,80px);line-height:1.1}
@@ -133,10 +138,13 @@ body.blox .tool{background:#393b3d}
 body.blox .tool.on{background:#335fff}
 body.blox .cornerBtn{border-radius:14px;background:rgba(20,22,26,.6);box-shadow:none}
 body.blox #boostBtn{border-radius:22px;background:#00b06f}
+body.blox #boostBtn2{border-radius:22px;background:#335fff}
 body.blox #helpCard,body.blox .card{background:#232527;border-radius:12px}
 body.blox #ic{border-radius:10px}
 @media (pointer:coarse){
- #boostBtn{width:112px;height:112px;font-size:50px;right:24px;bottom:28px}
+ #boostBtn,#boostBtn2{width:112px;height:112px;font-size:50px;bottom:28px}
+ #boostBtn{right:24px}
+ #boostBtn2{left:24px}
  .cornerBtn{--size:64px;font-size:28px}
  button{padding:14px 26px}
  .tool{padding:10px 16px}
@@ -154,6 +162,7 @@ body.blox #ic{border-radius:10px}
   <div id="fieldAnswers" aria-live="polite"></div><button id="skipMath" title="Overslaan">✕</button>
 </aside>
 <button id="boostBtn">🚀</button>
+<button id="boostBtn2">🚀</button>
 <button id="muteBtn" class="cornerBtn">🔊</button>
 <button id="fullBtn" class="cornerBtn" type="button" aria-label="Volledig scherm" aria-pressed="false" title="Volledig scherm"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path id="fullCorners" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div id="fullHint" role="status" hidden></div>
@@ -172,6 +181,7 @@ body.blox #ic{border-radius:10px}
   </div>
   <div id="skins"></div>
   <div class="menuActions"><button id="play" class="green">▶ Spelen!</button><button id="toIsland">🏝 Mijn eiland</button></div>
+  <div id="twoPlayerBar"><button id="playCoop" class="blue">🤝 2P Samen</button><button id="playDuel" style="background:linear-gradient(#ff9f1a,#e2581a)">⚔️ 2P Duel</button><button id="p2SkinBtn" class="p2Chip" type="button"></button></div>
   <div id="styleBar"></div>
 </div>
 
@@ -353,7 +363,7 @@ function stepBugs(dt){
    const d=Math.hypot(s.x-b.x,s.y-b.y);
    if(d<=rad(s)+BUG_RADIUS){startChomp(s);s.len*=1.1;G.bugs.splice(i,1);
     popCubes(b.x,b.y,[col,'#ffe958'],7,.9);
-    if(s===player){run.bug=name;missionPoint('bug');pop(b.x,b.y-22,name+' +10%',col,18);SFX.plop(5)}break}
+    if(isHuman(s)){if(s===player)run.bug=name;missionPoint('bug');pop(b.x,b.y-22,name+' +10%',col,18);SFX.plop(5)}break}
    if(d<hd){hd=d;threat=s}
   }
   if(G.bugs[i]!==b)continue;
@@ -681,6 +691,7 @@ if(!HATS.some(h=>h.id===save.hat)||!save.hats.includes(save.hat))save.hat='none'
 if(!Array.isArray(save.trails))save.trails=['neon'];
 if(!save.trails.includes('neon'))save.trails.push('neon');
 if(!TRAILS.some(t=>t.id===save.trail)||!save.trails.includes(save.trail))save.trail='neon';
+if(!Number.isInteger(save.skin2)||save.skin2<0||save.skin2>=SK.length)save.skin2=(save.skin+4)%SK.length;
 const hatOpen=id=>save.hats.includes(id);
 const trailOpen=id=>save.trails.includes(id);
 const trailById=id=>TRAILS.find(t=>t.id===id)||TRAILS[0];
@@ -761,9 +772,11 @@ function buildMenu(){
   box.appendChild(d)});
  const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
  $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  ⭐ Sterren: ${st}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
+ const p2b=$('p2SkinBtn');if(p2b)p2b.textContent=`🐍 P2: ${SK[save.skin2%SK.length].n}`;
  buildStyleBar();
 }
 function showScreen(id){if(id!=='menu')resetVisitor();for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=$('pauseBtn').style.display=id==='none'?'block':'none';
+ const b2=$('boostBtn2');if(b2)b2.style.display=id==='none'&&player2?'block':'none';
  $('fieldMath').hidden=id!=='none'||!fieldMathMode()||!G.fieldQuestion}
 
 /* ---------- spel-toestand ---------- */
@@ -772,7 +785,9 @@ let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=window.innerWidth;H=window.innerHeight;cv.width=W*DPR;cv.height=H*DPR;c.setTransform(DPR,0,0,DPR,0,0)}
 window.addEventListener('resize',()=>{resize();if($('island').classList.contains('on'))drawIsland()});resize();
 
-let G={mode:'menu',w:2200,h:1800,t:0},snakes=[],orbs=[],parts=[],fruits=[],holes=[],pops=[],run={best:0},player=null,cam={x:0,y:0,s:1};
+let G={mode:'menu',w:2200,h:1800,t:0},snakes=[],orbs=[],parts=[],fruits=[],holes=[],pops=[],run={best:0},player=null,player2=null,cam={x:0,y:0,s:1};
+const players=()=>player2?[player,player2]:[player];
+const isHuman=s=>s===player||s===player2;
 const bossLen=l=>l<3?[500,800,1000][l]:Math.min(1600,1000+(l-2)*150);
 const rad=s=>Math.min(20,8+.5*Math.sqrt(s.len))*(s.boss?1.3:1)*(s.big>0?2:1);
 const combatLength=s=>s.len*(s.big>0?2:1);
@@ -853,16 +868,17 @@ const terrainPace=z=>!z?1:z.k==='water'||z.k==='zand'?.6:z.k==='gom'?.5:z.k==='t
 function moveSnake(s,dt){
  const r=rad(s),sp=r*.5,z=zoneAt(s.x,s.y),ground=terrainPace(z);
  let spd=cruise(s)*ground;
- if(s===player)s.chasePace=cruise(s)*Math.min(1,ground);
- if(s.boss)spd=Math.min(player.chasePace??cruise(player),cruise(player)*ground)*(s.tired?.7:1);
+ if(isHuman(s))s.chasePace=cruise(s)*Math.min(1,ground);
+ if(s.boss){const live=players().filter(a=>a.alive),cp=live.length?Math.min(...live.map(a=>a.chasePace??cruise(a))):cruise(player);
+  spd=Math.min(cp,cruise(player)*ground)*(s.tired?.7:1)}
  if(s.star>0)spd*=1.8;else if(s.fast>0)spd*=1.5;
  const tr=s.turn*SPEED*(z&&z.k==='ijs'?.25:1);
  const boosting=s.boost&&(s.len>14||G.mode==='nest');
- if(boosting){spd*=1.7;if(G.mode!=='nest')s.len-=7*dt;if(s!==player&&Math.random()<.5)parts.push({x:s.x,y:s.y,vx:rnd(-30,30),vy:rnd(-30,30),l:.4,m:.4,r:4,c:'#fff'})}
+ if(boosting){spd*=1.7;if(G.mode!=='nest')s.len-=7*dt;if(!isHuman(s)&&Math.random()<.5)parts.push({x:s.x,y:s.y,vx:rnd(-30,30),vy:rnd(-30,30),l:.4,m:.4,r:4,c:'#fff'})}
  s.a+=clamp(normA(s.want-s.a),-tr*dt,tr*dt);
  s.x=clamp(s.x+Math.cos(s.a)*spd*dt,r,G.w-r);s.y=clamp(s.y+Math.sin(s.a)*spd*dt,r,G.h-r);
  if(G.walls&&G.walls.length)wallPush(s,r*.9);
- if(s===player&&boosting)boostPixels(s,r);
+ if(isHuman(s)&&boosting)boostPixels(s,r);
  const n=Math.max(2,Math.floor(s.len)),g=s.segs;
  while(g.length<n){const l=g[g.length-1];g.push({x:l.x,y:l.y})}
  while(g.length>n)g.pop();
@@ -1227,19 +1243,25 @@ function leaveNest(){
  player.len=len;player.invuln=Math.max(player.invuln,2);ptr.swipe=null;
  frameArena();showScreen('none');setMsg(`🐞 ${caught}/${nestSpots.length} gevangen!`,1.6);
  if(caught){SFX.gold();pixelBurst(player.x,player.y,neon[1])}}
-function startRound(island=null){
- G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(island?.l??save.land),small:false};
- paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0,raids:0,chests:0,island};ptr.swipe=null;
+function startRound(island=null,p2Mode=null){
+ G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(island?.l??save.land),small:false,p2Mode:p2Mode||null,duel:[0,0]};
+ paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0,raids:0,chests:0,island,p2Mode:p2Mode||null};ptr.swipe=null;p1Swipe=null;p2Swipe=null;touchPts.clear();
  if(save.mission==='bug'||(save.mission==='sum'&&save.mathGroup)){
   run.mission=save.mission;run.progress=0;run.goal=run.mission==='bug'?2:3}
- makeField(6,[[G.w/2,G.h/2,320]]);
- player=mkSnake(G.w/2,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
- G.pipeAt=rnd(10,35);
+ makeField(6,[[G.w/2,G.h/2,360]]);
+ const p1x=p2Mode?G.w/2-180:G.w/2;
+ player=mkSnake(p1x,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
+ if(p2Mode){
+  player2=mkSnake(G.w/2+180,G.h/2,12,SK[save.skin2%SK.length],{base:150,turn:4.6,hat:save.hat,trail:save.trail});
+  player2.invuln=2.5;player2.p2=true;player2.lastLen=12;player2.respawnT=0;snakes.push(player2);
+ }else player2=null;
+ G.pipeAt=p2Mode?Infinity:rnd(10,35);
  for(let i=0;i<G.aiCount;i++)spawnAI();
  G.bugs=[];G.bugWait=10;for(let i=0;i<BUG_LIMIT;i++)spawnBug();
  for(let i=0;i<G.orbCount;i++)addOrb();
  for(let i=0;i<3;i++)addFruit();
- cam.x=player.x;cam.y=player.y;cam.s=1;frameArena();setMsg('Eet zoveel mogelijk bolletjes!',3);
+ cam.x=G.w/2;cam.y=G.h/2;cam.s=p2Mode?.75:1;frameArena();
+ setMsg(p2Mode==='duel'?'⚔️ 2P DUEL! P1: WASD/links · P2: Pijltjes/rechts':p2Mode==='coop'?'🤝 2P SAMEN! P1: WASD/links · P2: Pijltjes/rechts':'Eet zoveel mogelijk bolletjes!',3.6);
  showScreen('none')}
 const BOSS_WEAPONS={
  tree:{k:'ring',e:'🌿',name:'Stamschok',c:'#5be055',c2:'#ffe14d'},
@@ -1270,10 +1292,14 @@ const BOSS_WEAPONS={
 const bossWeapon=deco=>BOSS_WEAPONS[deco]||BOSS_WEAPONS.tree;
 function setupBoss(){
  closeFieldMath();
- const L=bossLen(save.boss),pl=Math.max(30,player.len),nextBoss=G.nextBossSkin;
- G={mode:'boss',w:3600,h:2800,time:120,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:pl,aiCount:5,orbCount:500,fruitCount:5,land:G.land,small:true,hits:0,bites:0,hazards:[]};
- snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];ptr.swipe=null;makeField(9,[[500,G.h/2,350],[G.w*.7,G.h/2,620]]);
- player=mkSnake(500,G.h/2,pl,SK[save.skin],{base:150,turn:4.6});player.a=0;player.want=0;place(player,500,G.h/2);player.invuln=3;snakes.push(player);
+ const L=bossLen(save.boss),pl=Math.max(30,player.len),p2l=player2?Math.max(30,player2.len):0,nextBoss=G.nextBossSkin,p2Mode=G.p2Mode||null;
+ G={mode:'boss',w:3600,h:2800,time:120,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:pl,aiCount:5,orbCount:500,fruitCount:5,land:G.land,small:true,hits:0,bites:0,hazards:[],p2Mode};
+ snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];ptr.swipe=null;p1Swipe=null;p2Swipe=null;makeField(9,[[500,G.h/2,350],[G.w*.7,G.h/2,620]]);
+ player=mkSnake(500,G.h/2-(p2Mode?110:0),pl,SK[save.skin],{base:150,turn:4.6});player.a=0;player.want=0;place(player,500,G.h/2-(p2Mode?110:0));player.invuln=3;snakes.push(player);
+ if(p2Mode&&player2){
+  player2=mkSnake(500,G.h/2+110,p2l,SK[save.skin2%SK.length],{base:150,turn:4.6,hat:save.hat,trail:save.trail});
+  player2.a=0;player2.want=0;place(player2,500,G.h/2+110);player2.invuln=3;player2.p2=true;player2.lastLen=p2l;player2.respawnT=0;snakes.push(player2);
+ }else player2=null;
  const bs=nextBoss||{n:'Baas',h:SK[Math.floor(rnd(0,SK.length))].h,c:['#2a2233','#8a1230','#2a2233','#d4a017']};
  const boss=mkSnake(G.w*.7,G.h/2,L,bs,{boss:true,base:player.base,turn:2.1});place(boss,G.w*.7,G.h/2,true);boss.invuln=0;boss.ai=true;
  // Elk lijfdeel telt als één lengte.
@@ -1282,7 +1308,19 @@ function setupBoss(){
  for(let i=0;i<G.aiCount;i++)spawnAI(true);
  for(let i=0;i<G.orbCount;i++)addOrb();
  for(let i=0;i<3;i++)addFruit();
- cam.x=player.x;cam.y=player.y;cam.s=.8;frameArena();setMsg(`EINDBAAS! Pas op voor ${boss.weapon.e} ${boss.weapon.name}!`,4.5);SFX.boss();shake(16);buzz([100,60,200])}
+ cam.x=500;cam.y=G.h/2;cam.s=.8;frameArena();setMsg(`EINDBAAS! Pas op voor ${boss.weapon.e} ${boss.weapon.name}!`,4.5);SFX.boss();shake(16);buzz([100,60,200])}
+function finishDuel(){
+ closeFieldMath();G.mathPickup=null;G.mode='result';SFX.win();buzz([60,40,160]);
+ const l1=Math.floor(player.alive?combatLength(player):G.lastLen||12),l2=Math.floor(player2.alive?combatLength(player2):player2.lastLen||12);
+ const k1=G.duel[0]||0,k2=G.duel[1]||0;
+ const s1=l1+k1*40,s2=l2+k2*40;
+ const title=s1>s2?`🏆 ${save.playerName} wint het 2P Duel!`:s2>s1?'🏆 Speler 2 wint het 2P Duel!':'🤝 Gelijkspel in het 2P Duel!';
+ const gain=250;save.blocks+=gain;store();
+ $('resGift').textContent='';$('resSkin').style.display='none';
+ $('resTitle').textContent=title;$('resStars').innerHTML='';
+ G.rewardText=`${save.playerName}: ${l1} (${k1}× KO)  vs  Speler 2: ${l2} (${k2}× KO) · Samen +${gain} blokjes!`;
+ $('resText').textContent=`${G.rewardText} Totaal: ${save.blocks} 🧱.`;
+ G.puzzles=save.mathGroup?run.chests:0;G.question=null;$('resultMath').hidden=true;offerPuzzle();showScreen('result')}
 function setMsg(t,s){G.msg=t;G.msgT=s}
 function pop(x,y,t,col,size){pops.push({x,y,t:1.1,txt:t,col:col||'#fff',size:size||22})}
 const mult=()=>1+Math.min(4,Math.floor((G.combo||0)/10));
@@ -1393,23 +1431,44 @@ function fieldMathStep(){
  showQuestion($('fieldAnswers'),q,v=>answerField(q,v));$('fieldMath').hidden=false}
 
 /* ---------- invoer ---------- */
-const keys={},ptr={x:0,y:0,on:false,down:false,mouse:false,sx:null,sy:0,swipe:null};let btnBoost=false;
+const keys={},ptr={x:0,y:0,on:false,down:false,mouse:false,sx:null,sy:0,swipe:null},touchPts=new Map();let btnBoost=false,btnBoost2=false,p1Swipe=null,p2Swipe=null;
 addEventListener('keydown',e=>{keys[e.code]=true;if(/^(Arrow|Key[WASD])/.test(e.code))ptr.on=false;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&G.mode!=='menu')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 cv.addEventListener('pointermove',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true;ptr.mouse=e.pointerType==='mouse';
+ if(!ptr.mouse&&player2&&touchPts.has(e.pointerId)){
+  const t=touchPts.get(e.pointerId),dx=e.clientX-t.sx,dy=e.clientY-t.sy;
+  if(Math.hypot(dx,dy)>20){const a=Math.atan2(dy/TILT,dx);if(t.side===0)p1Swipe=a;else p2Swipe=a;t.sx=e.clientX;t.sy=e.clientY}
+  return}
  if(!ptr.mouse&&ptr.sx!==null){const dx=ptr.x-ptr.sx,dy=ptr.y-ptr.sy;if(Math.hypot(dx,dy)>22){ptr.swipe=Math.atan2(dy/TILT,dx);ptr.sx=ptr.x;ptr.sy=ptr.y}}});
-cv.addEventListener('pointerdown',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true;ptr.mouse=e.pointerType==='mouse';ptr.sx=ptr.x;ptr.sy=ptr.y;if(ptr.mouse)ptr.down=true;e.preventDefault()});
-addEventListener('pointerup',()=>{ptr.down=false;ptr.sx=null});addEventListener('pointercancel',()=>{ptr.down=false;ptr.sx=null;btnBoost=false});
+cv.addEventListener('pointerdown',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true;ptr.mouse=e.pointerType==='mouse';ptr.sx=ptr.x;ptr.sy=ptr.y;
+ if(!ptr.mouse&&player2)touchPts.set(e.pointerId,{side:e.clientX<W/2?0:1,sx:e.clientX,sy:e.clientY});
+ if(ptr.mouse)ptr.down=true;e.preventDefault()});
+addEventListener('pointerup',e=>{ptr.down=false;ptr.sx=null;touchPts.delete(e.pointerId)});
+addEventListener('pointercancel',e=>{ptr.down=false;ptr.sx=null;btnBoost=false;btnBoost2=false;touchPts.delete(e.pointerId)});
 document.addEventListener('gesturestart',e=>e.preventDefault());
-const bb=$('boostBtn');bb.addEventListener('pointerdown',e=>{btnBoost=true;e.stopPropagation()});
-addEventListener('pointerup',()=>{btnBoost=false});
+const bb=$('boostBtn'),bb2=$('boostBtn2');
+bb.addEventListener('pointerdown',e=>{btnBoost=true;e.stopPropagation()});
+if(bb2)bb2.addEventListener('pointerdown',e=>{btnBoost2=true;e.stopPropagation()});
+addEventListener('pointerup',()=>{btnBoost=false;btnBoost2=false});
 
 function playerControl(){
- const p=player;let kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
- if(kx||ky)p.want=Math.atan2(ky,kx)-arenaYaw();
- else if(!ptr.mouse&&ptr.swipe!==null)p.want=ptr.swipe-arenaYaw();
- else if(ptr.on&&ptr.mouse){const h=proj(p.x,p.y),dx=ptr.x-h[0],dy=(ptr.y-h[1])/TILT;if(Math.hypot(dx,dy*TILT)>18)p.want=Math.atan2(dy,dx)-arenaYaw()}
- p.boost=!!(keys.Space||keys.ShiftLeft||keys.ShiftRight||btnBoost||ptr.down)}
+ if(!player2){
+  const p=player;let kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
+  if(kx||ky)p.want=Math.atan2(ky,kx)-arenaYaw();
+  else if(!ptr.mouse&&ptr.swipe!==null)p.want=ptr.swipe-arenaYaw();
+  else if(ptr.on&&ptr.mouse){const h=proj(p.x,p.y),dx=ptr.x-h[0],dy=(ptr.y-h[1])/TILT;if(Math.hypot(dx,dy*TILT)>18)p.want=Math.atan2(dy,dx)-arenaYaw()}
+  p.boost=!!(keys.Space||keys.ShiftLeft||keys.ShiftRight||btnBoost||ptr.down);return}
+ // 2-spelermodus: P1 = WASD / linkerkant iPad, P2 = Pijltjes / rechterkant iPad
+ if(player.alive){
+  const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),ky=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+  if(kx||ky)player.want=Math.atan2(ky,kx)-arenaYaw();
+  else if(p1Swipe!==null)player.want=p1Swipe-arenaYaw();
+  player.boost=!!(keys.ShiftLeft||keys.KeyE||keys.KeyQ||btnBoost2)}
+ if(player2.alive){
+  const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+  if(kx||ky)player2.want=Math.atan2(ky,kx)-arenaYaw();
+  else if(p2Swipe!==null)player2.want=p2Swipe-arenaYaw();
+  player2.boost=!!(keys.Space||keys.ShiftRight||keys.Enter||btnBoost)}}
 
 /* ---------- slimme tegenstanders ---------- */
 function nearSeg(o,x,y,step){let bd=1e9,bp=null;for(let i=0;i<o.segs.length;i+=step){const p=o.segs[i],d=(p.x-x)*(p.x-x)+(p.y-y)*(p.y-y);if(d<bd){bd=d;bp=p}}return {p:bp,d:Math.sqrt(bd)}}
@@ -1435,7 +1494,10 @@ function aiThink(s,dt){
  const m=170;if(s.x<m||s.x>G.w-m||s.y<m||s.y>G.h-m)ang=Math.atan2(G.h/2-s.y,G.w/2-s.x);
  s.want=clearDir(s,ang)}
 function bossThink(s,dt){
- s.t-=dt;if(s.t>0)return;s.t=.25;const p=player;let ang=s.a;
+ s.t-=dt;if(s.t>0)return;s.t=.25;
+ const live=players().filter(a=>a.alive);
+ const p=live.length?live.reduce((best,a)=>Math.hypot(a.x-s.x,a.y-s.y)<Math.hypot(best.x-s.x,best.y-s.y)?a:best,live[0]):player;
+ let ang=s.a;
  s.tired=p.alive&&combatLength(p)>combatLength(s);
  if(p.alive){const d=Math.hypot(p.x-s.x,p.y-s.y),lead=Math.min(d*.45,s.angry?165:125);
   if(s.tired)ang=Math.atan2(s.y-p.y,s.x-p.x);
@@ -1444,47 +1506,53 @@ function bossThink(s,dt){
  s.want=clearDir(s,ang)}
 
 /* ---------- baasgevecht ---------- */
-function hurtPlayer(headBite=false){
- const p=player;if(p.invuln>0||p.star>0)return;
+function hurtPlayer(headBite=false,p=player){
+ if(!p||!p.alive||p.invuln>0||p.star>0)return;
  if(p.shield){breakShield(p);setMsg('Je schild heeft je gered! 🛡️',1.6);return}
  startChomp(G.boss);G.hits++;p.invuln=2;SFX.hurt();shake(14);buzz(200);boom(p.x,p.y,'#ff3b3b',22);
  if(!headBite)p.len-=Math.max(6,p.len*.25);
- if(headBite||p.len<10){p.alive=false;boom(p.x,p.y,p.skin.c[0],30);finish(false,headBite?'De eindbaas pakte je kop!':'De eindbaas heeft je opgegeten!')}
+ if(headBite||p.len<10){p.alive=false;boom(p.x,p.y,p.skin.c[0],30);
+  const mate=player2&&(p===player?player2:player);
+  if(mate&&mate.alive){if(p===player){G.lastLen=p.len;G.respawn=4}else{p.lastLen=p.len;p.respawnT=4}setMsg(`${nameOf(p)} geraakt! ${nameOf(mate)} houdt vol (4s)...`,2)}
+  else finish(false,headBite?'De eindbaas pakte je kop!':'De eindbaas heeft je opgegeten!')}
  else setMsg('Au! De baas beet je!',1.5)}
-function bossBite(hit,lim){
- const b=G.boss,reach=rad(player),q=b.segs[hit];
- const step=rad(b)*.5,last=G.lastBite,d=last?Math.hypot(player.x-last.x,player.y-last.y):Infinity;
+function bossBite(hit,lim,p=player){
+ const b=G.boss,reach=rad(p),q=b.segs[hit];
+ const step=rad(b)*.5,last=p===player?G.lastBite:p.lastBite,d=last?Math.hypot(p.x-last.x,p.y-last.y):Infinity;
  if(d<step/3)return;
  let power=1;
- for(let i=4;i<=16&&i<player.segs.length;i+=4){
-  const p=player.segs[i];
+ for(let i=4;i<=16&&i<p.segs.length;i+=4){
+  const q0=p.segs[i];
   for(let j=Math.max(8,hit-32);j<Math.min(b.segs.length,hit+33);j++){
-   const s=b.segs[j];if((s.x-p.x)**2+(s.y-p.y)**2<lim){power+=.5;break}}}
+   const s=b.segs[j];if((s.x-q0.x)**2+(s.y-q0.y)**2<lim){power+=.5;break}}}
  if(d*power<step)return;
- G.lastBite={x:player.x,y:player.y};
+ if(p===player)G.lastBite={x:p.x,y:p.y};else p.lastBite={x:p.x,y:p.y};
  // Begrens ook een opeengepakt lijf: één bek kan geen hele bocht tegelijk opeten.
  const max=Math.max(1,Math.ceil(2*reach/(rad(b)*.5)));
  let end=hit+1;
- while(end<b.segs.length&&end-hit<max){const p=b.segs[end];if((p.x-player.x)**2+(p.y-player.y)**2>=lim)break;end++}
+ while(end<b.segs.length&&end-hit<max){const s=b.segs[end];if((s.x-p.x)**2+(s.y-p.y)**2>=lim)break;end++}
  const bitten=b.segs.splice(hit,end-hit),cut=bitten.length;updBB(b);
- startChomp(player);G.bites++;b.hitFlash=G.t+.2;b.hitSeg=hit;
- for(const p of bitten)addOrb(p.x+rnd(-6,6),p.y+rnd(-6,6),.8);
+ startChomp(p);G.bites++;b.hitFlash=G.t+.2;b.hitSeg=hit;
+ for(const s of bitten)addOrb(s.x+rnd(-6,6),s.y+rnd(-6,6),.8);
  b.len-=cut;
  if(G.t>=(G.biteFxAt||0)){G.biteFxAt=G.t+.18;boom(q.x,q.y,'#ffe14d',12);popCubes(q.x,q.y,['#ffe14d','#ff6139',...b.skin.c],9,1.15);SFX.nom();shake(4);buzz(25)}
  setMsg(power>1?'DOORHAPPEN!':`HAP! Baas −${cut}`,1);
  bossCheck(b,false)}
 function bossCheck(b,environment=true){
- if(environment&&b.len<=b.maxHp*.06){if(player.alive)eatSnake(b,player);return}
+ if(environment&&b.len<=b.maxHp*.06){const w=players().find(a=>a.alive);if(w)eatSnake(b,w);return}
  if(!b.angry&&b.len<=b.maxHp*.7){b.angry=true;b.turn=2.6;setMsg('DE BAAS WORDT BOOS! 😡',2.5);SFX.boss();shake(18);buzz([100,50,100])}}
 function bossClash(){
- const p=player,b=G.boss;if(!p.alive||!b.alive)return;
- const rp=rad(p)*.85,rb=rad(b)*.85,lim=(rp+rb)*(rp+rb);
- let hit=-1;for(let i=0;i<b.segs.length;i++){const q=b.segs[i],dx=q.x-p.x,dy=q.y-p.y;if(dx*dx+dy*dy<lim){hit=i;break}}
- const bigger=combatLength(p)>combatLength(b);
- if(hit>=0){if(bigger)eatSnake(b,p);else if(hit>=8)bossBite(hit,lim);else hurtPlayer(hit===0&&combatLength(b)>combatLength(p));return}
- if(G.lastBite&&Math.hypot(p.x-G.lastBite.x,p.y-G.lastBite.y)>=rad(b)*.5)G.lastBite=null;
- if(bigger)return;
- for(let i=3;i<p.segs.length;i+=2){const q=p.segs[i],dx=q.x-b.x,dy=q.y-b.y;if(dx*dx+dy*dy<lim){hurtPlayer();return}}}
+ const b=G.boss;if(!b||!b.alive)return;
+ for(const p of players()){
+  if(!p.alive||!b.alive)continue;
+  const rp=rad(p)*.85,rb=rad(b)*.85,lim=(rp+rb)*(rp+rb);
+  let hit=-1;for(let i=0;i<b.segs.length;i++){const q=b.segs[i],dx=q.x-p.x,dy=q.y-p.y;if(dx*dx+dy*dy<lim){hit=i;break}}
+  const bigger=combatLength(p)>combatLength(b);
+  if(hit>=0){if(bigger)eatSnake(b,p);else if(hit>=8)bossBite(hit,lim,p);else hurtPlayer(hit===0&&combatLength(b)>combatLength(p),p);continue}
+  const lb=p===player?G.lastBite:p.lastBite;
+  if(lb&&Math.hypot(p.x-lb.x,p.y-lb.y)>=rad(b)*.5){if(p===player)G.lastBite=null;else p.lastBite=null}
+  if(bigger)continue;
+  for(let i=3;i<p.segs.length;i+=2){const q=p.segs[i],dx=q.x-b.x,dy=q.y-b.y;if(dx*dx+dy*dy<lim){hurtPlayer(false,p);break}}}}
 function weaponHit(p,w){
  if(!p.alive||p.invuln>0||p.star>0)return;
  if(p.shield){breakShield(p);setMsg(`Je schild blokt ${w.name}! 🛡️`,1.6);return}
@@ -1493,7 +1561,9 @@ function weaponHit(p,w){
  p.len=Math.max(12,p.len-Math.max(4,p.len*.12));
  setMsg(`Au! Geraakt door ${w.e} ${w.name}!`,1.4)}
 function launchBossWeapon(b){
- const w=b.weapon||bossWeapon(G.land.deco),p=player,H=G.hazards||(G.hazards=[]);
+ const w=b.weapon||bossWeapon(G.land.deco),live=players().filter(a=>a.alive);
+ const p=live.length?live.reduce((best,a)=>Math.hypot(a.x-b.x,a.y-b.y)<Math.hypot(best.x-b.x,best.y-b.y)?a:best,live[0]):player;
+ const H=G.hazards||(G.hazards=[]);
  const ang=Math.atan2(p.y-b.y,p.x-b.x);
  if(w.k==='ring'){
   H.push({k:'ring',x:b.x,y:b.y,t:0,warn:1.3,dur:.75,r0:44,r1:310,hit:false,w});
@@ -1522,8 +1592,10 @@ function launchBossWeapon(b){
  }
  SFX.warn();pop(b.x,b.y-50,`${w.e} ${w.name}!`,w.c2,24)}
 function stepBossWeapons(dt){
- const b=G.boss,p=player,H=G.hazards;if(!b||!b.alive||!H)return;
- if(p.alive){
+ const b=G.boss,H=G.hazards;if(!b||!b.alive||!H)return;
+ const live=players().filter(a=>a.alive);
+ const p=live.length?live.reduce((best,a)=>Math.hypot(a.x-b.x,a.y-b.y)<Math.hypot(best.x-b.x,best.y-b.y)?a:best,live[0]):player;
+ if(live.length){
   b.wpnT=(b.wpnT??4.5)-dt;
   if(b.wpnT<=0){
    launchBossWeapon(b);
@@ -1537,13 +1609,13 @@ function stepBossWeapons(dt){
      for(let k=0;k<2;k++)addOrb(clamp(h.x-Math.cos(b.a)*85+rnd(-40,40),60,G.w-60),clamp(h.y-Math.sin(b.a)*85+rnd(-40,40),60,G.h-60),5)}
     const u=(h.t-h.warn)/h.dur;
     if(u>=1){H.splice(i,1);continue}
-    const r=h.r0+(h.r1-h.r0)*u,d=Math.hypot(p.x-h.x,p.y-h.y);
-    if(!h.hit&&p.alive&&Math.abs(d-r)<24+rad(p)*.8){h.hit=true;weaponHit(p,h.w)}}}
+    const r=h.r0+(h.r1-h.r0)*u;
+    for(const t of live)if(!h.hit&&Math.abs(Math.hypot(t.x-h.x,t.y-h.y)-r)<24+rad(t)*.8){h.hit=true;weaponHit(t,h.w)}}}
   else if(h.k==='meteor'){
    if(h.t>=h.warn&&!h.boom){
     h.boom=true;SFX.bonk();shake(6);boom(h.x,h.y,h.w.c,16);popCubes(h.x,h.y,[h.w.c,h.w.c2,'#fff'],9,1.2);
     addOrb(h.x,h.y,5);
-    if(p.alive&&Math.hypot(p.x-h.x,p.y-h.y)<h.r+rad(p)*.55)weaponHit(p,h.w)}
+    for(const t of live)if(Math.hypot(t.x-h.x,t.y-h.y)<h.r+rad(t)*.55)weaponHit(t,h.w)}
    if(h.t>=h.warn+h.dur)H.splice(i,1)}
   else if(h.k==='aim'){
    h.x=b.x;h.y=b.y;
@@ -1558,7 +1630,8 @@ function stepBossWeapons(dt){
    h.x+=h.vx*dt;h.y+=h.vy*dt;
    if(h.t>=h.dur||h.x<12||h.x>G.w-12||h.y<12||h.y>G.h-12||wallHit(h.x,h.y,10)){
     popCubes(h.x,h.y,[h.w.c,h.w.c2],5,.8);H.splice(i,1);continue}
-   if(p.alive&&Math.hypot(p.x-h.x,p.y-h.y)<h.r+rad(p)*.8){weaponHit(p,h.w);H.splice(i,1)}}
+   const hitT=live.find(t=>Math.hypot(t.x-h.x,t.y-h.y)<h.r+rad(t)*.8);
+   if(hitT){weaponHit(hitT,h.w);H.splice(i,1)}}
   else if(h.k==='blob'){
    if(!h.landed&&h.t>=h.warn){h.landed=true;SFX.drop();boom(h.x,h.y,h.w.c,12);popCubes(h.x,h.y,[h.w.c,h.w.c2],6,.85)}
    if(h.t>=h.warn+h.dur){addOrb(h.x-14,h.y,4);addOrb(h.x+14,h.y,4);H.splice(i,1)}}
@@ -1570,9 +1643,10 @@ function stepBossWeapons(dt){
     if(h.t>=h.warn+h.dur){
      for(let k=1;k<=3;k++){const ox=clamp(h.x+Math.cos(h.a)*h.len*k*.25,60,G.w-60),oy=clamp(h.y+Math.sin(h.a)*h.len*k*.25,60,G.h-60);addOrb(ox,oy,4)}
      H.splice(i,1);continue}
-    if(!h.hit&&p.alive){
-     const dx=p.x-h.x,dy=p.y-h.y,cs=Math.cos(h.a),sn=Math.sin(h.a),along=dx*cs+dy*sn,perp=Math.abs(-dx*sn+dy*cs);
-     if(along>0&&along<h.len&&perp<h.hw+rad(p)*.65){h.hit=true;weaponHit(p,h.w)}}}}
+    if(!h.hit){
+     for(const t of live){
+      const dx=t.x-h.x,dy=t.y-h.y,cs=Math.cos(h.a),sn=Math.sin(h.a),along=dx*cs+dy*sn,perp=Math.abs(-dx*sn+dy*cs);
+      if(along>0&&along<h.len&&perp<h.hw+rad(t)*.65){h.hit=true;weaponHit(t,h.w);break}}}}}
 }}
 
 /* ---------- botsingen ---------- */
@@ -1585,17 +1659,19 @@ function eatSnake(l,w){
  startChomp(w);const n=Math.max(3,Math.min(60,Math.floor(l.len/3)));
  for(let i=0;i<n;i++){const p=l.segs[Math.floor(i*l.segs.length/n)];addOrb(p.x+rnd(-8,8),p.y+rnd(-8,8),gain*.5/n+1)}
  boom(l.x,l.y,l.skin.c[0],24);popCubes(l.x,l.y,l.skin.c,12,1.2);
- if(w===player){SFX.nom();shake(5);buzz(40);addCombo(5);pop(l.x,l.y-30,'NOM!','#ffe14d',30);
-  if(l.role==='loot'){save.blocks+=30;store();pop(l.x,l.y-62,'+30 🧱 SCHATSLANG!','#ffd700',28);popCubes(l.x,l.y,['#ffd700','#fff3a0','#ff9f1a'],14,1.35);SFX.gold()}}
- if(l===player){SFX.hurt();shake(14);buzz(250)}
- if(l===player){G.lastLen=l.len;if(G.mode==='boss')finish(false,'De eindbaas of een andere slang heeft je opgegeten!');else{G.respawn=1.6;setMsg('Au! Je wordt zo opnieuw geboren...',1.6)}}
+ if(isHuman(w)){SFX.nom();shake(5);buzz(40);if(w===player)addCombo(5);pop(l.x,l.y-30,'NOM!','#ffe14d',30);
+  if(l.role==='loot'){save.blocks+=30;store();pop(l.x,l.y-62,'+30 🧱 SCHATSLANG!','#ffd700',28);popCubes(l.x,l.y,['#ffd700','#fff3a0','#ff9f1a'],14,1.35);SFX.gold()}
+  if(G.p2Mode==='duel'&&isHuman(l)){const idx=w===player?0:1;G.duel[idx]=(G.duel[idx]||0)+1;pop(l.x,l.y-58,`⚔️ ${nameOf(w)} PAKT ${nameOf(l)}!`,idx?'#62d0ff':'#7dffb5',26)}}
+ if(isHuman(l)){SFX.hurt();shake(14);buzz(250)}
+ if(l===player){G.lastLen=l.len;if(G.mode==='boss'){if(player2?.alive){G.respawn=4;setMsg(`${nameOf(l)} geraakt! Speler 2 houdt vol...`,2)}else finish(false,'De eindbaas of een andere slang heeft je opgegeten!')}else{G.respawn=1.6;setMsg(player2?`${nameOf(l)} komt zo terug!`:'Au! Je wordt zo opnieuw geboren...',1.6)}}
+ else if(l===player2){l.lastLen=l.len;if(G.mode==='boss'){if(player.alive){l.respawnT=4;setMsg('Speler 2 geraakt! Jij houdt vol...',2)}else finish(false,'De eindbaas heeft jullie allebei te pakken!')}else{l.respawnT=1.6;setMsg('Speler 2 komt zo terug!',1.6)}}
  return true}
 function goldTail(s){
  if(G.mode!=='round'||!s.ai||s.boss||!player.alive||player.star>0||s.star>0||s.shield||s.invuln>0||combatLength(s)<=combatLength(player))return Infinity;
  return Math.max(8,s.segs.length-clamp(Math.ceil(s.len*.15),4,12))}
 function collisions(){
  for(const a of snakes){if(!a.alive)continue;const ra=rad(a)*.85;
-  for(const b of snakes){if(a===b||!b.alive||!a.alive)continue;if((a.boss&&b===player)||(b.boss&&a===player))continue;const bb=b.bb,rb=rad(b);
+  for(const b of snakes){if(a===b||!b.alive||!a.alive)continue;if((a.boss&&isHuman(b))||(b.boss&&isHuman(a)))continue;if(G.p2Mode==='coop'&&isHuman(a)&&isHuman(b))continue;const bb=b.bb,rb=rad(b);
    if(a.x<bb.x0-rb-ra||a.x>bb.x1+rb+ra||a.y<bb.y0-rb-ra||a.y>bb.y1+rb+ra)continue;
    const lim=(ra+rb*.85)*(ra+rb*.85),tail=a===player?goldTail(b):Infinity;let hit=-1,nearest=lim;
    for(let i=0;i<b.segs.length;i++){const p=b.segs[i],dx=p.x-a.x,dy=p.y-a.y,d=dx*dx+dy*dy;if(d>=nearest)continue;hit=i;nearest=d;if(i<4||tail===Infinity)break}
@@ -1631,7 +1707,7 @@ function update(dt){
   G.time-=dt;if(G.time<=0||!G.bugs.length)leaveNest();
   return}
  const active=G.mode==='round'||G.mode==='intro'||G.mode==='boss';if(!active)return;
- if(player.alive)playerControl();
+ if(players().some(a=>a.alive))playerControl();
  for(const s of snakes){if(!s.alive)continue;if(s.invuln>0)s.invuln-=dt;if(s.fast>0)s.fast-=dt;if(s.big>0)s.big-=dt;if(s.star>0)s.star-=dt;
   if(s.mag>0)s.mag-=dt;
   if(s.boss)bossThink(s,dt);else if(s.ai)aiThink(s,dt);moveSnake(s,dt);
@@ -1651,10 +1727,10 @@ function update(dt){
  // bolletjes eten
  for(const s of snakes){if(!s.alive||s.boss)continue;const r=rad(s),pr=r+(s.mag>0?280:60),pull=pr*pr,eat=(r+12)*(r+12),ps=s.mag>0?600:330;
   for(let i=orbs.length-1;i>=0;i--){const o=orbs[i],dx=s.x-o.x,dy=s.y-o.y,d=dx*dx+dy*dy;
-   if(d<eat){startChomp(s);if(s===player){addCombo(o.gold?3:1);s.len+=o.v*(1+(mult()-1)*.25);if(o.gold){pixelBurst(o.x,o.y,neon[2]);SFX.gold();shake(4);pop(o.x,o.y-30,'+20 GOUD! ✨','#ffd700',30)}else{boom(o.x,o.y,o.c,3);SFX.plop(Math.min(12,G.combo/4))}}else s.len+=o.v*.5;orbs[i]=orbs[orbs.length-1];orbs.pop()}
+   if(d<eat){startChomp(s);if(isHuman(s)){if(s===player)addCombo(o.gold?3:1);s.len+=o.v*(1+(s===player?mult()-1:0)*.25);if(o.gold){pixelBurst(o.x,o.y,neon[2]);SFX.gold();shake(4);pop(o.x,o.y-30,'+20 GOUD! ✨','#ffd700',30)}else{boom(o.x,o.y,o.c,3);SFX.plop(Math.min(12,G.combo/4))}}else s.len+=o.v*.5;orbs[i]=orbs[orbs.length-1];orbs.pop()}
    else if(d<pull){const k=Math.min(1,ps*dt/Math.sqrt(d));o.x+=dx*k;o.y+=dy*k}}}
  for(const s of snakes){if(!s.alive||s.boss)continue;const lim=(rad(s)+24)*(rad(s)+24);
-  for(let i=fruits.length-1;i>=0;i--){const f=fruits[i],dx=f.x-s.x,dy=f.y-s.y;if(dx*dx+dy*dy<lim){const msg=applyFruit(s,f.k);fruits.splice(i,1);boom(f.x,f.y,'#ffe14d',14);popCubes(f.x,f.y,['#ffe14d','#fff'],6,.85);if(s===player){setMsg(msg,1.6);f.k==='s'?SFX.star():f.k==='h'?SFX.shield(true):SFX.power();buzz(30)}}}
+  for(let i=fruits.length-1;i>=0;i--){const f=fruits[i],dx=f.x-s.x,dy=f.y-s.y;if(dx*dx+dy*dy<lim){const msg=applyFruit(s,f.k);fruits.splice(i,1);boom(f.x,f.y,'#ffe14d',14);popCubes(f.x,f.y,['#ffe14d','#fff'],6,.85);if(isHuman(s)){setMsg(msg,1.6);f.k==='s'?SFX.star():f.k==='h'?SFX.shield(true):SFX.power();buzz(30)}}}
   if(s.star>0&&Math.random()<.6)parts.push({x:s.x+rnd(-20,20),y:s.y+rnd(-20,20),vx:rnd(-40,40),vy:rnd(-60,0),l:.5,m:.5,r:4,c:'#ffe14d'})}
  collisions();if(G.mode==='boss'){bossClash();stepBossWeapons(dt)}
  snakes=snakes.filter(s=>s.alive);
@@ -1665,21 +1741,30 @@ function update(dt){
   fieldMathStep();
   if(player.alive&&combatLength(player)>combatLength(b)&&!G.told){G.told=true;setMsg('Je bent groter! Pak hem!',3)}
   if(player.alive&&combatLength(player)<=combatLength(b))G.told=false}
- if(G.mode==='round'){G.time-=dt;if(G.time<=0){startBossIntro()}
+ if(G.mode==='round'){G.time-=dt;if(G.time<=0){if(G.p2Mode==='duel'){finishDuel();return}startBossIntro()}
   else if(G.pipe&&G.t>=G.pipe.ready&&player.alive&&Math.hypot(player.x-G.pipe.x,player.y-G.pipe.y)<rad(player)+32){enterNest();return}
   else{stepRoundEvent(dt);fieldMathStep();findEntrance()}}
  else if(G.mode==='intro'){G.intro-=dt;const c0=Math.ceil(G.intro);if(c0<G.introTick&&c0>0){G.introTick=c0;SFX.click();if(!calmHud?.matches)shake(4)}if(G.intro<=0){setupBoss();return}}
  // respawn en aanvullen
- if(!player.alive&&G.mode==='round'){G.respawn-=dt;if(G.respawn<=0){player.len=Math.max(12,Math.floor(G.lastLen*.3));player.alive=true;player.a=rnd(0,TAU);place(player,rnd(300,G.w-300),rnd(300,G.h-300));player.invuln=2.5;snakes.push(player)}}
+ if(!player.alive&&(G.mode==='round'||(G.mode==='boss'&&player2?.alive))){G.respawn-=dt;if(G.respawn<=0){player.len=Math.max(12,Math.floor(G.lastLen*.35));player.alive=true;player.a=rnd(0,TAU);place(player,rnd(300,G.w-300),rnd(300,G.h-300));player.invuln=2.5;snakes.push(player)}}
+ if(player2&&!player2.alive&&(G.mode==='round'||(G.mode==='boss'&&player.alive))){player2.respawnT=(player2.respawnT||0)-dt;if(player2.respawnT<=0){player2.len=Math.max(12,Math.floor((player2.lastLen||12)*.35));player2.alive=true;player2.a=rnd(0,TAU);place(player2,rnd(300,G.w-300),rnd(300,G.h-300));player2.invuln=2.5;snakes.push(player2)}}
  const aiN=snakes.filter(s=>s.ai&&!s.boss).length;for(let i=holes.length-1;i>=0;i--){const h=holes[i];h.t-=dt;if(h.t<=0){emerge(h);holes.splice(i,1)}else if(Math.floor(h.t*4)!==Math.floor((h.t+dt)*4)){const q=proj(h.x,h.y);if(q[0]>0&&q[0]<W&&q[1]>0&&q[1]<H)SFX.warn()}}
  if(aiN+holes.length<G.aiCount&&Math.random()<.04)addHole(G.small);
  for(let i=0;i<3&&orbs.length<G.orbCount;i++)addOrb();
  if(fruits.length<G.fruitCount&&Math.random()<.01)addFruit();
  stepParts(dt);
  // camera
- const f=player.alive?player:{x:cam.x,y:cam.y,len:G.lastLen};
- cam.x+=(f.x-cam.x)*Math.min(1,6*dt);cam.y+=(f.y-cam.y)*Math.min(1,6*dt);
- const ts=clamp(1.05-f.len*.0007,.42,1);cam.s+=(ts-cam.s)*Math.min(1,1.5*dt);frameArena()}
+ const liveP=players().filter(a=>a.alive);
+ if(player2&&liveP.length===2){
+  const mx=(liveP[0].x+liveP[1].x)/2,my=(liveP[0].y+liveP[1].y)/2;
+  const dx=Math.abs(liveP[0].x-liveP[1].x)+460,dy=Math.abs(liveP[0].y-liveP[1].y)+360;
+  cam.x+=(mx-cam.x)*Math.min(1,6*dt);cam.y+=(my-cam.y)*Math.min(1,6*dt);
+  const ts=clamp(Math.min(1.05-Math.max(liveP[0].len,liveP[1].len)*.0006,W/dx,H/(dy*TILT)),.28,1);
+  cam.s+=(ts-cam.s)*Math.min(1,2.2*dt);frameArena();
+ }else{
+  const f=liveP[0]||{x:cam.x,y:cam.y,len:G.lastLen};
+  cam.x+=(f.x-cam.x)*Math.min(1,6*dt);cam.y+=(f.y-cam.y)*Math.min(1,6*dt);
+  const ts=clamp(1.05-f.len*.0007,.42,1);cam.s+=(ts-cam.s)*Math.min(1,1.5*dt);frameArena()}}
 
 function stepRoundEvent(dt){
  if(G.mode!=='round')return;
@@ -1698,7 +1783,7 @@ function stepRoundEvent(dt){
 function startBossIntro(){
  closeFieldMath();G.mathPickup=null;G.pipe=null;G.event=null;
  G.nextBossSkin={n:'Baas',h:SK[Math.floor(rnd(0,SK.length))].h,c:['#2a2233','#8a1230','#2a2233','#d4a017']};
- G.mode='intro';G.intro=3;G.introTick=3;player.invuln=99;G.msgT=0;
+ G.mode='intro';G.intro=3;G.introTick=3;for(const p of players())p.invuln=99;G.msgT=0;
  SFX.boss();if(!calmHud?.matches)shake(9);buzz([80,40,120])}
 function drawBossIntro(){
  const u=clamp(1-G.intro/3,0,1),calm=!!calmHud?.matches;
@@ -1728,7 +1813,9 @@ function drawBossIntro(){
   c.restore()};
  const bs=G.nextBossSkin||{n:'Baas',h:SK[0].h,c:['#2a2233','#8a1230','#2a2233','#d4a017']};
  const wp=bossWeapon(G.land.deco);
- card(lx,'rgba(19,50,128,.92)','#62b5ff',nameOf(player),`🐍 ${lengthLabel(player)}`,player.skin,false);
+ const p1Title=player2?`${nameOf(player)} & P2`:nameOf(player);
+ const p1Sub=player2?`🐍 ${lengthLabel(player)} + ${lengthLabel(player2)}`:`🐍 ${lengthLabel(player)}`;
+ card(lx,'rgba(19,50,128,.92)','#62b5ff',p1Title,p1Sub,player.skin,false);
  card(rx,'rgba(118,16,38,.94)','#ff7272','👑 EINDBAAS',`${bossLen(save.boss)} · ${wp.e} ${wp.name}`,bs,true);
  // VS-embleem + afteller
  const popS=calm?1:1+.08*Math.sin(G.t*14);
@@ -1785,7 +1872,7 @@ function drawStuds(s,rr){for(let i=s.segs.length-1;i>=2;i-=4){const sg=s.segs[i]
  const y=p[1]-rr*1.07-liftProj(sg.z||0);ell(c,p[0],y+rr*.07,rr*.45,rr*.28,'rgba(0,0,0,.28)');ell(c,p[0],y-rr*.05,rr*.45,rr*.28,'rgba(255,255,255,.3)')}}
 const NAMEA=['xX','Super','Pro','Mega','Turbo','Mr','','',''],NAMEB=['Xx','99','King','_YT','2016','Gamer','Boss','_NL','','7'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function nameOf(s){if(s===player)return save.playerName;if(s.boss)return'👑 EINDBAAS';if(s.role==='loot')return'💎 Schatslang';if(!s.nm)s.nm=(s.role==='fast'?'⚡ ':s.role==='greedy'?'🍉 ':'')+pick(NAMEA)+s.skin.n.replace(/[^A-Za-z]/g,'')+pick(NAMEB);return s.nm}
+function nameOf(s){if(s===player)return save.playerName;if(s===player2)return'Speler 2';if(s.boss)return'👑 EINDBAAS';if(s.role==='loot')return'💎 Schatslang';if(!s.nm)s.nm=(s.role==='fast'?'⚡ ':s.role==='greedy'?'🍉 ':'')+pick(NAMEA)+s.skin.n.replace(/[^A-Za-z]/g,'')+pick(NAMEB);return s.nm}
 function drawSeg(s,i,rr,col){const sg=s.segs[i],p=proj(sg.x,sg.y),dz=liftProj(sg.z||0);if(p[0]<-rr*2||p[0]>W+rr*2||p[1]<-rr*3||p[1]>H+rr*3)return;
  if(i%3===0){c.fillStyle='rgba(0,0,0,.2)';rrect(c,p[0]-rr*.8,p[1]-rr*.1,rr*2,rr*.9,rr*.3);c.fill()}cube(c,p[0],p[1]-rr*1.69-dz,rr*2,rr*1.24,rr*.95,col,rr*.3)}
 const ZC={water:['#2d8fd5','#5bb8f0'],zand:['#a8742f','#c99448'],lava:['#c62a00','#ff7a1a'],ijs:['#a9dcf7','#e8f7ff'],gom:['#e2479b','#ff8cc8'],turbo:['#7d5fd0','#ffe14d']};
@@ -2494,8 +2581,8 @@ function render(){
    if(a.hat&&a.hat!=='none'){const hp=[];voxelHat((x,y,h,w,d,t,col,ang)=>hp.push({x,y,h,w,d,t,col,a:ang}),a.x,a.y,a.a,r,a.hat,lift,T);paintBoxes(c,hp,s,proj)}
    if(a.angry||(G.mode==='round'&&a.robbedUntil>G.t)){const pieces=[];angerVoxels((x,y,h,w,d,t,col,ang)=>pieces.push({x,y,h,w,d,t,col,a:ang}),a,r,T);paintBoxes(c,pieces,s,proj)}}
   if(a===player&&save.pixelCrown)pixelCrown(c,p[0],hy-R,R*.65);c.globalAlpha=1;
-  if(G.mode!=='victory'){const big=a===player||a.boss,y=hy-R*(a.boss?2.3:1.75);
-   txt(nameOf(a),p[0],y-14,big?16:13,a.boss?'#ff6b6b':a===player?'#7dffb5':'#fff');
+  if(G.mode!=='victory'){const big=isHuman(a)||a.boss,y=hy-R*(a.boss?2.3:1.75);
+   txt(nameOf(a),p[0],y-14,big?16:13,a.boss?'#ff6b6b':a===player?'#7dffb5':a===player2?'#62d0ff':'#fff');
    txt(lengthLabel(a),p[0],y,big?14:12,a.big>0?'#ffe14d':'#fff')}}
  if(!vox)for(const p of G.debris||[])if(vis(p.x,p.y,30)){const q=proj(p.x,p.y),sz=p.s*Math.min(1,p.l/p.m*2.2)*s;if(sz<.6)continue;
   ell(c,q[0],q[1],sz*.7,sz*.3,'rgba(0,0,0,.22)');cube(c,q[0],q[1]-p.z*s*Math.sqrt(1-TILT*TILT)-sz,sz*1.15,sz*.72,sz*.65,p.col,sz*.18)}
@@ -2533,7 +2620,7 @@ function drawRadar(){
  if(G.mathPickup){c.fillStyle=G.mathPickup.chest?'#ffca54':'#35decd';c.fillRect(x0+G.mathPickup.x*sx-2.4,y0+G.mathPickup.y*sy-2.4,4.8,4.8)}
  if(G.pipe){const px=x0+G.pipe.x*sx,py=y0+G.pipe.y*sy,s=3.2+pulse*1.6;c.fillStyle='#ffe14d';c.fillRect(px-s,py-1.3,s*2,2.6);c.fillRect(px-1.3,py-s,2.6,s*2)}
  const pLen=player&&player.alive?combatLength(player):0;
- for(const a of snakes)if(a.alive&&a!==player){
+ for(const a of snakes)if(a.alive&&!isHuman(a)){
   const big=a.boss||combatLength(a)>pLen;
   if(a.boss){c.fillStyle='rgba(255,56,76,.55)';for(let i=4;i<a.segs.length;i+=8)c.fillRect(x0+a.segs[i].x*sx-1.5,y0+a.segs[i].y*sy-1.5,3,3);
    c.fillStyle='#ff3b4f';const bs=3.8+pulse*1.2;c.fillRect(x0+a.x*sx-bs,y0+a.y*sy-bs,bs*2,bs*2);
@@ -2542,10 +2629,14 @@ function drawRadar(){
  if(player&&player.alive){const px=x0+player.x*sx,py=y0+player.y*sy;
   c.fillStyle='#fff';c.fillRect(px-3.6,py-3.6,7.2,7.2);c.fillStyle='#00e88f';c.fillRect(px-2.6,py-2.6,5.2,5.2);
   c.fillStyle='#fff';c.fillRect(px+Math.cos(player.a)*4.2-1.1,py+Math.sin(player.a)*4.2-1.1,2.2,2.2)}
+ if(player2&&player2.alive){const px=x0+player2.x*sx,py=y0+player2.y*sy;
+  c.fillStyle='#fff';c.fillRect(px-3.6,py-3.6,7.2,7.2);c.fillStyle='#3399ff';c.fillRect(px-2.6,py-2.6,5.2,5.2);
+  c.fillStyle='#fff';c.fillRect(px+Math.cos(player2.a)*4.2-1.1,py+Math.sin(player2.a)*4.2-1.1,2.2,2.2)}
  c.restore()
 }
 function hud(){
- const p=player,fs=clamp(W/48,15,21);let ly=pill(`🐍 ${p.alive?lengthLabel(p):0}`,12,12,fs+3,'#fff','left');
+ const p=player,fs=clamp(W/48,15,21);let ly=pill(player2?`🐍 P1 ${p.alive?lengthLabel(p):'…'}`:`🐍 ${p.alive?lengthLabel(p):0}`,12,12,fs+3,'#7dffb5','left');
+ if(player2)ly=pill(`🐍 P2 ${player2.alive?lengthLabel(player2):'…'}`,12,ly,fs+2,'#62d0ff','left');
  if(run.mission)ly=pill(run.progress===run.goal?'🚩 ✓':`${run.mission==='bug'?'🐞':'➕'} ${run.progress}/${run.goal}`,12,ly,fs,'#ffe14d','left');
  for(const [icon,{timer}] of Object.entries(FR)){const t=p[timer];if(!p.alive||!timer||!(t>0))continue;
   const ending=t<=3,light=58+(calmHud?.matches?0:6*Math.cos(t*TAU));
@@ -2561,7 +2652,8 @@ function hud(){
    c.fillText(`${L.indexOf(a)+1}. ${nameOf(a)}`.slice(0,20),x0+10,y+16);c.textAlign='right';c.fillText(lengthLabel(a),x0+bw-10,y+16)})}
  if(G.mode==='nest')pill(`🐞 Disconest ${nestSpots.length-G.bugs.length}/${nestSpots.length}  ·  ${Math.ceil(G.time)}s`,W/2,W<600?92:12,fs+2,'#ffe14d');
  if(G.mode==='round'||G.mode==='intro'){const t=Math.max(0,Math.ceil(G.time));const ty=pill(`⏱ ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`,W/2,12,fs+5,t<=10?'#ff6b6b':'#fff');
-  if(G.event)pill(`${G.event.label}  ${Math.ceil(G.event.t)}s`,W/2,ty,fs,'#241600',null,'rgba(255,225,77,.92)')}
+  if(G.p2Mode==='duel')pill(`⚔️ DUEL  P1 ${G.duel[0]} · P2 ${G.duel[1]}`,W/2,ty,fs,'#fff',null,'rgba(226,88,26,.85)');
+  else if(G.event)pill(`${G.event.label}  ${Math.ceil(G.event.t)}s`,W/2,ty,fs,'#241600',null,'rgba(255,225,77,.92)')}
  if(G.mode==='boss'){const b=G.boss,bw=Math.min(440,W*.5),hp=Math.max(0,b.len/b.maxHp),bx=W/2-bw/2;
   c.fillStyle='rgba(15,17,21,.7)';rrect(c,bx-5,10,bw+10,40,12);c.fill();
   c.fillStyle=b.angry?`hsl(0,90%,${45+10*Math.sin(G.t*10)}%)`:'#e2231a';rrect(c,bx,15,Math.max(12,bw*hp),30,9);c.fill();c.fillStyle='rgba(255,255,255,.25)';rrect(c,bx+4,18,Math.max(4,bw*hp-8),7,4);c.fill();
@@ -2908,7 +3000,7 @@ function setPause(on){
  if(on&&(!playing()||paused))return;paused=on;
  for(const k in keys)keys[k]=false;btnBoost=false;ptr.down=false;ptr.sx=null;
  showScreen(on?'pause':'none')}
-function quitGame(){paused=false;G.mode='menu';buildMenu();showScreen('menu')}
+function quitGame(){paused=false;player2=null;G.mode='menu';buildMenu();showScreen('menu')}
 addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){if(paused)setPause(false);else setPause(true)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
 
@@ -2979,9 +3071,10 @@ syncFullScreen();
 const muteBtn=$('muteBtn'),setMute=()=>{muteBtn.textContent=save.mute?'🔇':'🔊'};setMute();
 muteBtn.onclick=e=>{save.mute=!save.mute;store();setMute();audioInit();SFX.click()};
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioInit,{passive:true});
-for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
+for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='boostBtn2'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
 const releases=[
+ ['1.36.0','Speel nu met z’n tweeën op één iPad of Chromebook! Kies 2P Samen (samen tegen de eindbaas!) of 2P Duel (60 seconden wie de grootste slang wordt).'],
  ['1.35.0','Ronde-events (Gouden Regen en Fruitstorm!), slangen met eigen karakter (Schicht, Gulzigaard en de Schatslang voor extra blokjes) en een epische VS-intro vlak voor de eindbaas!'],
  ['1.34.0','Elke eindbaas heeft nu een eigen land-wapen (zoals vuurballen, ijskegels, slijmbommen, schokgolven of een regenboogstraal) met duidelijke waarschuwing; hogere bazen worden niet meer oneindig lang!'],
  ['1.33.0','Grappige 3D-hoedjes (van propellerpet tot tovenaarshoed) en eigen boost-sporen (vuur, slijm, ijs, sterren en regenboog) om vrij te spelen met je blokjes!'],
@@ -3048,7 +3141,7 @@ const HELP={
  <p>🚩 Kies een missie voor een vlag op je eiland. Vang twee beestjes of beantwoord drie pluskaartjes goed in één spel. Ook bij verlies blijft je vlag!</p>
  <p>Rekenen staat standaard uit. Kies groep 4 t/m 7. Pak een ${pickupLabel('plus')} plusje voor +20% lengte bij een goed antwoord. Tik of druk op 1, 2 of 3. Na 12 seconden verdwijnt de som vanzelf.</p>
  <p>Elke ${pickupLabel('chest')} kist gaat mee naar de uitslag, ook bij verlies. De baas geeft nog één puzzel. Verdien 100 🧱 per puzzel zonder klok. Vraag een 💡 hint, probeer opnieuw of sla over. Open je kisten voordat je verdergaat!</p>
-<p>👆 iPad: veeg met je vinger om te sturen. 🚀 = sneller (kost lengte). ⏸ = pauze.<br>💻 Computer: muis, pijltjes of WASD. Spatie = sneller, P = pauze.</p>
+<p>👆 iPad: veeg met je vinger om te sturen. 🚀 = sneller (kost lengte). ⏸ = pauze.<br>💻 Computer: muis, pijltjes of WASD. Spatie = sneller, P = pauze.<br>🤝 <b>2 Spelers op 1 apparaat:</b> P1 = WASD + Shift/E (of linkerkant iPad), P2 = Pijltjes + Spatie/Enter (of rechterkant iPad).</p>
 <p>${pickupLegend} (vangt één treffer op)<br>✨ Gouden bolletje = +20!</p>
 <p>🌋 Elk land heeft eigen plekken: water, drijfzand, lava, ijs, kauwgom, turbo...</p>
 <p>👑 Na 60 seconden komt de eindbaas. Zwem met je kop langs zijn lijf om te blijven happen. Hoe meer van jouw lijf daar ook overheen ligt, hoe sneller je hapt! Pas op voor zijn kop. Winnen = 1000 🧱, verliezen = 200 🧱.</p>
@@ -3064,10 +3157,13 @@ $('menuHelp').onclick=()=>openHelp('menu');$('islHelp').onclick=()=>openHelp('is
 $('helpBox').onclick=e=>{if(e.target.id==='helpBox')closeHelp()};
 $('howBtn').onclick=()=>{closeHelp();openTut()};
 $('tutGo').onclick=()=>{save.tut=true;store();if(tutThen)tutThen();else{buildMenu();showScreen('menu')}};
-$('pauseBtn').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('quit').onclick=quitGame;$('again').onclick=()=>startRound(run.island);
+$('pauseBtn').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('quit').onclick=quitGame;$('again').onclick=()=>startRound(run.island,run.p2Mode);
+$('playCoop').onclick=()=>{audioInit();startRound(null,'coop')};
+$('playDuel').onclick=()=>{audioInit();startRound(null,'duel')};
+$('p2SkinBtn').onclick=()=>{save.skin2=(save.skin2+1)%SK.length;store();buildMenu()};
 $('toIsland').onclick=openIsland;$('resIsland').onclick=openIsland;
 $('islBack').onclick=()=>{buildMenu();showScreen('menu')};
-$('resMenu').onclick=()=>{G.mode='menu';buildMenu();showScreen('menu')};
+$('resMenu').onclick=()=>{player2=null;G.mode='menu';buildMenu();showScreen('menu')};
 buildMenu();
 
 let last=performance.now();

@@ -31,3 +31,14 @@ assert(nameOf(loot)==='💎 Schatslang','loot snake name');
 eatSnake(loot,player);assert(save.blocks===b0+30,'loot snake awards +30 blocks');
 startBossIntro();const head=G.nextBossSkin.h;assert(G.mode==='intro'&&G.intro===3,'boss intro starts');
 drawBossIntro();setupBoss();assert(G.boss.skin.h===head,'boss keeps intro portrait');
+// punt 7: 2-spelermodus (Samen + Duel)
+startRound(null,'coop');assert(player2&&G.p2Mode==='coop'&&snakes.includes(player2),'2P coop starts');
+player.invuln=player2.invuln=0;player.len=60;player2.len=12;place(player,500,500);place(player2,500,500);
+collisions();assert(player.alive&&player2.alive,'2P coop has no friendly fire');
+setupBoss();assert(player2&&snakes.includes(player2),'2P coop carries both players into boss');
+player.invuln=0;hurtPlayer(true,player);assert(!player.alive&&G.mode==='boss','coop stays alive while P2 survives');
+startRound(null,'duel');assert(player2&&G.p2Mode==='duel','2P duel starts');
+player.invuln=player2.invuln=0;player.len=80;player2.len=14;place(player,500,500);place(player2,500,500);
+collisions();assert(!player2.alive&&G.duel[0]===1,'2P duel KO counted');
+G.time=0;step(1);assert(G.mode==='result'&&/wint|Gelijkspel/.test(els.resTitle.textContent),'2P duel ends with winner');
+quitGame();assert(!player2,'solo restored on quit');
