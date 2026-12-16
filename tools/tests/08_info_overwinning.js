@@ -1,5 +1,7 @@
 // info
 els.menuHelp.onclick();assert(els.helpBox.classList.contains('on')&&els.helpText.innerHTML.includes('eindbaas')&&els.howBtn.style.display==='','menu help');
+{const h=els.helpText.innerHTML;assert((h.match(/class="hCard/g)||[]).length>=12&&h.indexOf('Voor ouders')>h.lastIndexOf('hCard'),'picture cards first, parent text behind Voor ouders');
+ assert(!/\p{Extended_Pictographic}/u.test(HELP.menu+HELP.island+HELP_CARDS.menu.concat(HELP_CARDS.island).map(c=>c[1]).join('')),'help has no emoji')}
 els.helpClose.onclick();assert(!els.helpBox.classList.contains('on'),'help closed');
 els.islHelp.onclick();assert(els.helpText.innerHTML.includes('100 blokjes')&&els.howBtn.style.display==='none','island help');
 els.howBtn.onclick();assert(!els.helpBox.classList.contains('on')&&els.tut.classList.contains('on'),'pictures from help');
