@@ -53,8 +53,6 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 .card.p1{border-color:#00e08d;background:rgba(0,224,141,.12)}
 .card.p2{border-color:#3399ff;background:rgba(51,153,255,.14);cursor:pointer}
 .card.rules{border-color:#ffe14d;background:rgba(255,225,77,.1)}
-body.twoP #boostBtn2{background:#00b06f;box-shadow:0 5px 0 #006b42,0 0 0 3px rgba(125,255,181,.6)}
-body.twoP #boostBtn{background:#335fff;box-shadow:0 5px 0 #1b3699,0 0 0 3px rgba(98,208,255,.6)}
 .card>canvas{width:100%;max-width:260px;display:block;margin:0 auto 4px;border-radius:12px}
 .infoBtn{position:absolute;left:auto;bottom:auto;top:calc(16px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px))}
 #helpBox{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:14px;box-sizing:border-box}
@@ -167,6 +165,7 @@ body.blox button.blue{background:#335fff}
 .twoPGroup{display:inline-flex;align-items:center;gap:6px;background:rgba(15,22,34,.78);border:2px solid rgba(255,255,255,.12);border-radius:14px;padding:5px 7px 5px 11px;min-height:54px;box-sizing:border-box}
 .twoPLbl{font-size:11px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;color:#8cb4dc;margin-right:2px}
 .twoPGroup button{margin:0;padding:8px 13px;font-size:15px;min-height:40px;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+@media (max-width:739px),(max-height:459px){.twoPGroup{display:none}}
 @media(max-width:900px){
  .lobbyMain{grid-template-columns:1fr;gap:10px}
  .heroCard{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px}
@@ -203,6 +202,12 @@ body.blox .tool.on{background:#335fff}
 body.blox .cornerBtn{border-radius:14px;background:rgba(20,22,26,.6);box-shadow:none}
 body.blox #boostBtn{border-radius:22px;background:#00b06f}
 body.blox #boostBtn2{border-radius:22px;background:#335fff}
+body.blox.twoP #boostBtn2{background:#00b06f;box-shadow:0 5px 0 #006b42,0 0 0 3px rgba(125,255,181,.6)}
+body.blox.twoP #boostBtn{background:#335fff;box-shadow:0 5px 0 #1b3699,0 0 0 3px rgba(98,208,255,.6)}
+body.playing #pauseBtn{left:calc(50% + var(--dockX,0px) - var(--size)*1.5 - 8px);bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+body.playing #muteBtn{left:calc(50% + var(--dockX,0px) - var(--size)/2);bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+body.playing #fullBtn{left:calc(50% + var(--dockX,0px) + var(--size)*.5 + 8px);bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+body.playing #fullHint{bottom:calc(114px + env(safe-area-inset-bottom,0px))}
 body.blox #helpCard,body.blox .card{background:#232527;border-radius:12px}
 body.blox #ic{border-radius:10px}
 @media (pointer:coarse){
@@ -1068,15 +1073,24 @@ function buildMenu(){
  const tb=$('trophyBtn');if(tb){const ready=boardReadyCount();tb.innerHTML='';const tc=document.createElement('canvas');tc.width=tc.height=30;drawTrophyVoxel(tc,'boss1',.56);tb.appendChild(tc);tb.appendChild(document.createTextNode('Prijzen & Missies'));const bg=document.createElement('span');bg.className='badge';bg.textContent=ready?`${ready} klaar!`:`${earnedTrophies().length}/${TROPHIES.length}`;if(ready){bg.style.background='#00b06f';bg.style.color='#fff'}tb.appendChild(bg);tb.style.borderColor=ready?'#00e08d':''}
  buildStyleBar();
 }
-function showScreen(id){if(id!=='menu')resetVisitor();for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=$('pauseBtn').style.display=id==='none'?'block':'none';
- const b2=$('boostBtn2');if(b2)b2.style.display=id==='none'&&player2?'block':'none';
- document.body.classList.toggle('twoP',id==='none'&&Boolean(player2));
- $('fieldMath').hidden=id!=='none'||!fieldMathMode()||!G.fieldQuestion}
+function showScreen(id){if(id!=='menu')resetVisitor();for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);const play=id==='none';$('boostBtn').style.display=$('pauseBtn').style.display=play?'block':'none';
+ const b2=$('boostBtn2');if(b2)b2.style.display=play&&player2?'block':'none';
+ document.body.classList.toggle('playing',play);
+ document.body.classList.toggle('twoP',play&&Boolean(player2));
+ syncPlayDock();
+ $('fieldMath').hidden=!play||!fieldMathMode()||!G.fieldQuestion}
 
 /* ---------- spel-toestand ---------- */
 const cv=$('game'),c=cv.getContext('2d');
-let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=window.innerWidth;H=window.innerHeight;cv.width=W*DPR;cv.height=H*DPR;c.setTransform(DPR,0,0,DPR,0,0)}
+let W=0,H=0,DPR=1,lastDockX='';
+const showRadar=()=>typeof G==='object'&&W>=740&&H>=460&&(G.mode==='round'||G.mode==='boss'||G.mode==='intro');
+const radarWidth=()=>Math.min(146,Math.max(118,Math.round(W*.13)));
+function syncPlayDock(){
+ const on=document.body.classList?.contains('playing')&&showRadar();
+ const val=on?`${Math.round((radarWidth()+8+14)/2)}px`:'0px';
+ if(val!==lastDockX){lastDockX=val;document.body.style?.setProperty?.('--dockX',val)}
+}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=window.innerWidth;H=window.innerHeight;cv.width=W*DPR;cv.height=H*DPR;c.setTransform(DPR,0,0,DPR,0,0);syncPlayDock()}
 window.addEventListener('resize',()=>{resize();if($('island').classList.contains('on'))drawIsland()});resize();
 
 let G={mode:'menu',w:2200,h:1800,t:0},snakes=[],orbs=[],parts=[],fruits=[],holes=[],pops=[],run={best:0},player=null,player2=null,cam={x:0,y:0,s:1};
@@ -3001,11 +3015,12 @@ function pill(t,x,y,size,col,al,bg,icon){c.font=`800 ${size}px ${BF}`;const iw=i
  if(icon)pickupIcon(c,icon,x0+size*.45+iw/2,y+h/2,size*1.22);
  c.textAlign='center';c.fillStyle=col||'#fff';c.fillText(t,x0+(w+iw)/2,y+h*.7);return y+h+6}
 const calmHud=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-const showRadar=()=>W>=740&&H>=460&&(G.mode==='round'||G.mode==='boss'||G.mode==='intro');
 function drawRadar(){
+ syncPlayDock();
  if(!showRadar())return;
- const mw=Math.min(146,Math.max(118,Math.round(W*.13))),mh=Math.round(mw*G.h/G.w);
- const x0=168,y0=H-mh-14,sx=mw/G.w,sy=mh/G.h,T=G.t,pulse=calmHud?.matches?.7:.55+.45*Math.sin(T*7);
+ const mw=radarWidth(),mh=Math.round(mw*G.h/G.w);
+ const btnSz=$('muteBtn')?.offsetWidth||56,btnsW=btnSz*3+16,radOut=mw+8,gap=14;
+ const x0=Math.round((W-(radOut+gap+btnsW))/2)+4,y0=H-mh-20,sx=mw/G.w,sy=mh/G.h,T=G.t,pulse=calmHud?.matches?.7:.55+.45*Math.sin(T*7);
  c.save();
  c.fillStyle='rgba(15,19,28,.72)';rrect(c,x0-4,y0-4,mw+8,mh+8,9);c.fill();
  c.strokeStyle='rgba(255,255,255,.24)';c.lineWidth=1.5;rrect(c,x0-4,y0-4,mw+8,mh+8,9);c.stroke();
@@ -3408,7 +3423,7 @@ let paused=false;
 const playing=()=>G.mode==='round'||G.mode==='nest'||G.mode==='intro'||G.mode==='boss'||G.mode==='victory';
 function setPause(on){
  if(on&&(!playing()||paused))return;paused=on;
- for(const k in keys)keys[k]=false;btnBoost=false;ptr.down=false;ptr.sx=null;
+ for(const k in keys)keys[k]=false;btnBoost=false;btnBoost2=false;ptr.down=false;ptr.sx=null;
  showScreen(on?'pause':'none')}
 function quitGame(){paused=false;player2=null;G.mode='menu';buildMenu();showScreen('menu')}
 addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){if(paused)setPause(false);else setPause(true)}});
@@ -3579,6 +3594,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.41.2','Nettere knoppen onderaan tijdens het spelen: de miniradar, pauze, geluid en volledig scherm staan nu samen gecentreerd onder-midden (geen overlap meer met de linker raketknop in 2P), de 2P-raketkleuren kloppen nu met P1 (links groen) en P2 (rechts blauw), en 2P is uitgeschakeld op telefoons (wel op iPad en computer).'],
  ['1.41.1','Kroon en hoedjes passen nu strak op elke slang! De 3D-kroon is opnieuw vormgegeven met fluwelen binnenkant, alle hoedjes ontwijken oren, hoorns, ogen en petten, en de Game-land Pixelkroon botst niet meer met 3D-hoedjes.'],
  ['1.41.0','Volledig vernieuwde Blox-lobby! Je slang staat nu groot in 3D op een eigen eiland-podium, alle hoedjes & boost-sporen zitten in een ruime Hoeden- & Stijlwinkel en het hele hoofdmenu past overzichtelijk op één scherm.'],
  ['1.40.0','Echte 3D-voxel-voorbeelden in plaats van emoji’s! Bekijk alle hoedjes direct op jouw gekozen slang in 3D, zie echte 3D boost-sporen, 3D-voxeltrofeeën in de prijzenkast en strakke Blox-iconen in het 2P-scherm.'],
