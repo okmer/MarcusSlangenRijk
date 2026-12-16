@@ -1168,7 +1168,7 @@ function archBody(s){
 function updBB(s){let a=1e9,b=1e9,e=-1e9,f=-1e9;for(const p of s.segs){if(p.x<a)a=p.x;if(p.x>e)e=p.x;if(p.y<b)b=p.y;if(p.y>f)f=p.y}s.bb={x0:a,y0:b,x1:e,y1:f}}
 function mkSnake(x,y,len,skin,o){o=o||{};const s={x,y,a:rnd(0,TAU),want:0,len,skin,segs:[],alive:true,boost:false,ai:!!o.ai,boss:!!o.boss,base:o.base||140,turn:o.turn||4.2,invuln:0,t:0,bb:null,fast:0,big:0,star:0,role:o.role||null,hat:o.hat||(!o.ai&&!o.boss?save.hat:'none'),trail:o.trail||(!o.ai&&!o.boss?save.trail:'neon')};s.want=s.a;place(s,x,y);return s}
 function place(s,x,y,coil){
- s.x=x;s.y=y;s.segs=[];const n=Math.max(2,Math.floor(s.len)),sp=rad(s)*.5;
+ s.x=x;s.y=y;s.segs=[];s.spawnAt=G.t||0;const n=Math.max(2,Math.floor(s.len)),sp=rad(s)*.5;
  if(coil){const r0=rad(s),b=2.4*r0/TAU;let th=3,pts=[];
   for(let i=0;i<n;i++){const r=b*th;pts.push({x:clamp(x+Math.cos(th)*r,5,G.w-5),y:clamp(y+Math.sin(th)*r,5,G.h-5)});th+=sp/Math.hypot(r,b)}
   pts.reverse();s.segs=pts;s.x=pts[0].x;s.y=pts[0].y;
@@ -1630,7 +1630,7 @@ function startRound(island=null,p2Mode=null){
  G.bugs=[];G.bugWait=10;for(let i=0;i<BUG_LIMIT;i++)spawnBug();
  for(let i=0;i<G.orbCount;i++)addOrb();
  for(let i=0;i<3;i++)addFruit();
- cam.x=G.w/2;cam.y=G.h/2;cam.s=p2Mode?.75:1;frameArena();
+ cam.x=G.w/2;cam.y=G.h/2;cam.s=p2Mode?.75:1.14;frameArena();
  setMsg(p2Mode==='duel'?'⚔️ 2P DUEL! P1: WASD/links · P2: Pijltjes/rechts':p2Mode==='coop'?'🤝 2P SAMEN! P1: WASD/links · P2: Pijltjes/rechts':'Eet zoveel mogelijk bolletjes!',3.6);
  showScreen('none')}
 const BOSS_WEAPONS={
@@ -2225,7 +2225,7 @@ function update(dt){
  }else{
   const f=liveP[0]||{x:cam.x,y:cam.y,len:G.lastLen};
   cam.x+=(f.x-cam.x)*Math.min(1,6*dt);cam.y+=(f.y-cam.y)*Math.min(1,6*dt);
-  const ts=clamp(1.05-f.len*.0007,.42,1);cam.s+=(ts-cam.s)*Math.min(1,1.5*dt);frameArena()}}
+  const ts=clamp(1.05-f.len*.0007,.42,1)+.15*clamp(1-f.len/150,0,1);cam.s+=(ts-cam.s)*Math.min(1,1.5*dt);frameArena()}}
 
 function stepRoundEvent(dt){
  if(G.mode!=='round')return;
@@ -2935,6 +2935,7 @@ function voxelArena(v,L){
  voxelNeon(box,seen,T);
  if(G.mode==='victory'){const d=G.dead;voxelBody(box,seen,d,d.segs.length-d.popped,d.r,d.cols,1);
   if(!d.boomed)arenaHead(box,d.segs[0].x+Math.sin(G.vic*40)*3/s,d.segs[0].y,d.a,d.r,d.skin,d.cols,0,1,d.segs[0]?.z||0)}
+ for(const a of players())if(a.alive&&G.mode!=='victory'&&seen(a.x,a.y))playerMarker(box,a,T,s);
  for(const a of snakes)if(a.alive){
   const r=rad(a),cols=a.angry?['#82223b','#ff6139']:a.skin.c,lift=a.segs[0]?.z||0;
   voxelBody(box,seen,a,a.segs.length,r,cols,a.invuln>0&&Math.floor(T*10)%2?.75:1,goldTail(a));
@@ -2961,6 +2962,19 @@ function voxelHole(box,h,T,L){
    box(rx,ry,9+(i%2)*2,8,8,5+pulse*5,beacon,T*3+i,1.18);
   }
  }
+}
+function playerMarker(box,a,T,s){
+ const r=rad(a),[cx,cy]=voxelHeadCenter(a.x,a.y,a.a,r),calm=calmHud?.matches,col=a===player2?'#3399ff':'#00e88f';
+ const R=Math.min(80,Math.max(34,r*3)),n=16,spin=calm?0:T*.8,lit=calm?0:Math.floor(T*6);
+ for(let i=0;i<n;i++){const t=spin+i*TAU/n,x=cx+Math.cos(t)*R,y=cy+Math.sin(t)*R,w=R*.27;
+  box(x,y,.15,w+3,8.5,1.4,'#0c2a22',t+Math.PI/2,.9);box(x,y,.3,w,5.5,2.2,(i+lit)%n<3?'#ffffff':col,t+Math.PI/2,1.1)}
+ const age=T-(a.spawnAt??-9);if(!(age>=0&&age<3))return;
+ const k=age/3,R2=R+(calm?40:150*(1-k)*(1-k)),m=22;
+ for(let i=0;i<m;i++){const t=-spin+i*TAU/m;box(cx+Math.cos(t)*R2,cy+Math.sin(t)*R2,.2,R2*.17,6,2.4,col,t+Math.PI/2,1.3)}
+ // pijl boven het naamkaartje: van boven breed naar onderen smal
+ const z0=(a.segs[0]?.z||0)+3.2*r+46/Math.max(.4,s)+(calm?0:Math.abs(Math.sin(T*6))*8),yaw=-arenaYaw();
+ box(a.x,a.y,z0+20,10,8,14,'#ffffff',yaw,1.2);
+ for(const [dz,w] of [[15,28],[10,20],[5,12],[0,5]])box(a.x,a.y,z0+dz,w,8,5,dz>10?'#ffffff':col,yaw,1.25)
 }
 function voxelShield(box,a,r,T,lift=0){
  const [cx,cy]=voxelHeadCenter(a.x,a.y,a.a,r),calm=calmHud?.matches,spin=calm?.4:T*2.8;
@@ -3324,6 +3338,7 @@ function render(){
  // slangen
  const list=snakes.filter(a=>a.alive).sort((a,b)=>a.y-b.y);
  const ANGRY=['#5a0f1a','#e74c3c','#5a0f1a','#ff9f1a'];
+ if(!vox&&G.mode!=='victory'){const mp=[];for(const a of players())if(a.alive&&vis(a.x,a.y,200))playerMarker((x,y,h,w,d,t,col,ang)=>mp.push({x,y,h,w,d,t,col,a:ang}),a,T,s);paintBoxes(c,mp,s,proj)}
  if(!vox)for(const a of list){const rr=rad(a)*s,cols=a.angry?ANGRY:a.skin.c;if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
   const tail=goldTail(a),order=[];
   for(let i=a.segs.length-1;i>=1;i--)order.push(i);
@@ -3933,6 +3948,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.43.0','Je vindt je eigen slang nu meteen: een gekleurde ring op de grond (groen voor P1, blauw voor P2) en bij de start een pijl boven je hoofd. Kleine slangen zie je ook iets dichterbij.'],
  ['1.42.2','Het menu past nu netjes op telefoons, zonder zijwaarts schuiven, en de hoekknoppen bedekken geen knoppen meer.'],
  ['1.42.1','Het podium onder jouw slang in het menu en de winkel heeft weer de echte kleuren van je land, zonder zwarte vakjes.'],
  ['1.42.0','Nieuwe slangen-aanval voor de eindbaas: Gifspuug! De baas spuugt 3D-gifklodders die op het veld neerkomen als borrelende gifplassen met damp. Verder zijn alle baaswapens (ook de richtrails van Pixelstralen), spawn-holletjes, de baaskroon, schildkristallen en boost-sporen echte 3D-voxels geworden, en staat de miniradar nu altijd precies in het midden met de 3 knoppen links (in 2P naast de linker turboknop).'],

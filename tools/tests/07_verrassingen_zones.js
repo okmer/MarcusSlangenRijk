@@ -34,9 +34,9 @@ startRound();for(const s of snakes)if(s!==player)s.alive=false;snakes=[player];p
 const big=mkSnake(600,600,200,SK[3],{ai:true});big.invuln=0;snakes.push(big);eatSnake(player,big);assert(player.alive&&!player.shield&&player.invuln>0,'shield saves');
 player.invuln=0;eatSnake(player,big);assert(!player.alive,'second time dies');
 // schild bij baas
-save.land=0;startRound();step(60*64);assert(G.mode==='boss','boss');player.shield=true;player.invuln=0;const pl=player.len;hurtPlayer();assert(G.hits===0&&player.len===pl&&!player.shield,'boss shield');
+save.land=0;startRound();G.pipeAt=Infinity;step(60*64);assert(G.mode==='boss','boss');player.shield=true;player.invuln=0;const pl=player.len;hurtPlayer();assert(G.hits===0&&player.len===pl&&!player.shield,'boss shield');
 // baas in lava
-save.land=3;save.boss=1;startRound();step(60*64);assert(G.mode==='boss'&&G.zones.length===9,'lava boss arena');
+save.land=3;save.boss=1;startRound();G.pipeAt=Infinity;step(60*64);assert(G.mode==='boss'&&G.zones.length===9,'lava boss arena');
 {const b=G.boss,z=G.zones[0],l=b.len;for(let i=0;i<60;i++){b.segs[0].x=b.x=z.x;b.segs[0].y=b.y=z.y;update(1/60)}print('baas lava',l|0,'->',b.len|0);assert(b.len<l-b.maxHp*.02,'boss burns')}
 // render elk land
 for(let L=0;L<8;L++){save.land=L;startRound();step(30);player.shield=true;player.mag=3;addGold();step(5)}

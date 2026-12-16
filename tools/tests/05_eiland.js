@@ -10,7 +10,7 @@ const p=pets[0];print('pet at',p.i.toFixed(2),p.j.toFixed(2),'trail',p.trail.len
 assert(save.tiles[Math.round(p.i)*N+Math.round(p.j)],'pet on built tile');
 els.ic.fire('pointerdown',{clientX:p.sx,clientY:p.sy});assert(bubble,'bubble on tap');
 // bazen als huisdieren
-startRound();step(60*64);G.hits=1;G.time=10;finish(true);assert(save.bossHeads.length===1,'boss saved');
+startRound();G.pipeAt=Infinity;step(60*64);G.hits=1;G.time=10;finish(true);assert(save.bossHeads.length===1,'boss saved');
 openIsland();assert(pets.length===2&&pets[1].boss,'boss pet');
 // land vol -> nieuw land + galerij
 save.blocks=5000;tool=2;pets=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(!save.tiles[i*N+j])click(i,j);

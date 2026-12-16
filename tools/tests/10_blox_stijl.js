@@ -1,4 +1,4 @@
-save.land=0;save.tiles=[2,2,3,4,5,6,6,2,5,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];startRound();player.invuln=999;step(60*66);print(G.mode);assert(G.mode==='boss','boss');step(60*5);
+save.land=0;save.tiles=[2,2,3,4,5,6,6,2,5,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];startRound();G.pipeAt=Infinity;player.invuln=999;step(60*66);print(G.mode);assert(G.mode==='boss','boss');step(60*5);
 G.combo=30;player.fast=3;player.shield=true;step(30);
 for(let i=0;i<8;i++){startVictory&&0}
 const b=G.boss;b.len=b.maxHp*.05;bossCheck(b);step(60*6);print('mode',G.mode);

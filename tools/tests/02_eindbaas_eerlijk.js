@@ -1,4 +1,4 @@
-function toBoss(){save.boss=save.boss||0;startRound();step(60*64);assert(G.mode==='boss','boss')}
+function toBoss(){save.boss=save.boss||0;startRound();G.pipeAt=Infinity;step(60*64);assert(G.mode==='boss','boss')}
 startRound();setupBoss();
 {
  const b=G.boss;G.walls=[];G.zones=[];
