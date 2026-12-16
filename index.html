@@ -348,7 +348,7 @@ $('mathGroup').onchange=()=>{save.mathGroup=Number($('mathGroup').value);syncMis
 const mathInt=(lo,hi)=>Math.floor(rnd(lo,hi+1));
 function mathPick(list){return list[mathInt(0,list.length-1)]}
 function choices(text,value,steps,max){
- const pool=steps.flatMap(d=>[value-d,value+d]).filter(v=>v>0&&v<=max);
+ const pool=[...new Set(steps.flatMap(d=>[value-d,value+d]).filter(v=>v>0&&v<=max&&v!==value))];
  const options=[];
  while(pool.length&&options.length<2)options.push(pool.splice(mathInt(0,pool.length-1),1)[0]);
  for(let d=1;options.length<2&&d<max;d++)for(const v of [value-d,value+d])
@@ -1454,22 +1454,71 @@ function finish(win,why,quiet){
 function offerPuzzle(){
  const b=$('mathOffer');b.hidden=!G.puzzles;
  b.textContent=`🔑 ${G.puzzles}× eilandpuzzel · +100 🧱 per stuk`}
-function islandPuzzle(group){
- if(group===4){
-  const have=mathInt(6,18);
-  return {...choices(`🐍 Je bent ${have} lang. Hoeveel bolletjes nog tot 20?`,20-have,[1,2,3],20),
-   parts:Array(20).fill('●'),lit:have,hint:`Tel de grijze bolletjes. Samen met de groene zijn het er 20.`}}
- if(group===5){
-  const tiles=mathInt(3,9),cost=tiles*100,need=mathPick([25,50,75,125,150,175,225]);
-  return {...choices(`🏝 ${tiles} vakjes van 100 🧱. Je hebt ${cost-need}. Hoeveel kom je tekort?`,need,[50,100],cost),
-   parts:Array(tiles).fill(100),lit:Math.floor((cost-need)/100),hint:`Samen ${cost} 🧱. Vul ${cost-need} aan tot het volgende honderdtal.`}}
- if(group===6){
-  const rows=mathInt(1,4);
-  return {text:`💧 Maak ${rows}/5 van de 25 vakjes water.`,value:rows*5,grid:true,
-   parts:Array(5).fill('•••••'),lit:rows,hint:`Eén vijfde is één rij. Tel ${rows} × 5 vakjes.`}}
- const den=mathPick([4,5,10]),unit=mathInt(2,10)*5,len=den*unit,p=100/den;
- return {...choices(`🐍 Je bent ${len} lang en groeit ${p}%. Hoe lang ben je nu?`,len+unit,[5,10,unit+10],len*2),
-  parts:[...Array(den).fill(unit),`+${unit}`],lit:den,hint:`${p}% is één van ${den} gelijke stukken. Tel er één stuk bij.`}}
+const lastPuzzleKind={};
+const PUZZLE_BUILDERS={
+ 4:[
+  ['g4_fill20',()=>{const have=mathInt(6,18);
+   return {...choices(`🐍 Je bent ${have} lang. Hoeveel bolletjes nog tot 20?`,20-have,[1,2,3],20),
+    parts:Array(20).fill('●'),lit:have,hint:`Tel de grijze bolletjes. Samen met de groene zijn het er 20.`}}],
+  ['g4_trees',()=>{const rows=mathInt(2,5),per=mathInt(2,5),ans=rows*per;
+   return {...choices(`🌳 Op je eiland staan ${rows} rijen van ${per} bomen. Hoeveel bomen zijn dat?`,ans,[1,2,per],30),
+    parts:Array(rows).fill('🌳'.repeat(per)),lit:rows,hint:`Tel ${rows} groepjes van ${per}: ${Array(rows).fill(per).join(' + ')} = ${ans}.`}}],
+  ['g4_double',()=>{const len=mathInt(6,22),ans=len*2;
+   return {...choices(`🍉 Watermeloen! Je bent ${len} lang en wordt 2 keer zo lang. Hoe lang ben je nu?`,ans,[2,4,10],60),
+    parts:[len,len],lit:1,hint:`2 keer zo lang betekent verdubbelen: ${len} + ${len}.`}}],
+  ['g4_blocks',()=>{const have=mathInt(14,45),add=mathInt(6,18),ans=have+add;
+   return {...choices(`🧱 Je hebt ${have} blokjes en vindt er ${add} bij. Hoeveel heb je samen?`,ans,[1,2,10],80),
+    parts:[have,`+${add}`],lit:1,hint:`Begin bij ${have} en tel er eerst de tientallen en dan de losse blokjes bij.`}}]
+ ],
+ 5:[
+  ['g5_short',()=>{const tiles=mathInt(3,9),cost=tiles*100,need=mathPick([25,50,75,125,150,175,225]);
+   return {...choices(`🏝 ${tiles} vakjes van 100 🧱. Je hebt ${cost-need}. Hoeveel kom je tekort?`,need,[50,100],cost),
+    parts:Array(tiles).fill(100),lit:Math.floor((cost-need)/100),hint:`Samen ${cost} 🧱. Vul ${cost-need} aan tot het volgende honderdtal.`}}],
+  ['g5_chests',()=>{const boxes=mathInt(3,8),per=mathPick([15,20,25,30,40]),ans=boxes*per;
+   return {...choices(`💎 Je vindt ${boxes} kisten met elk ${per} blokjes. Hoeveel blokjes zijn dat?`,ans,[per,10,20],400),
+    parts:Array(boxes).fill(per),lit:boxes,hint:`Tel ${boxes} keer ${per} blokjes bij elkaar op.`}}],
+  ['g5_share',()=>{const cnt=mathInt(3,7),each=mathInt(4,12),tot=cnt*each;
+   return {...choices(`🐍 ${tot} bolletjes eerlijk delen met ${cnt} slangen. Hoeveel krijgt elke slang?`,each,[1,2,3],20),
+    parts:Array(cnt).fill('?'),lit:1,hint:`Welke keersom past? ? × ${cnt} = ${tot}.`}}],
+  ['g5_diff',()=>{const boss=mathInt(14,28)*10,me=mathInt(7,boss/5-5)*5,ans=boss-me;
+   return {...choices(`👑 De eindbaas is ${boss} lang en jij bent ${me} lang. Hoeveel langer is de baas?`,ans,[10,20,5],boss),
+    parts:[me,`+?`,`= ${boss}`],lit:1,hint:`Reken van ${me} omhoog naar ${boss} in sprongen van 5 of 10.`}}]
+ ],
+ 6:[
+  ['g6_water',()=>{const rows=mathInt(1,4);
+   return {text:`💧 Maak ${rows}/5 van de 25 vakjes water.`,value:rows*5,grid:{off:'🌱',on:'💧',aria:'water'},
+    parts:Array(5).fill('•••••'),lit:rows,hint:`Eén vijfde is één rij. Tel ${rows} × 5 vakjes.`}}],
+  ['g6_trees',()=>{const rows=mathInt(1,4);
+   return {text:`🌳 Plant ${rows}/5 van de 25 vakjes vol bomen.`,value:rows*5,grid:{off:'🌱',on:'🌳',aria:'boom'},
+    parts:Array(5).fill('•••••'),lit:rows,hint:`Verdeel 25 in 5 rijen van 5. Plant ${rows} volle rijen bomen.`}}],
+  ['g6_frac',()=>{const [label,num,den]=mathPick([['¼',1,4],['½',1,2],['¾',3,4],['⅕',1,5],['⅖',2,5]]);
+   const unit=mathInt(3,12)*5,len=den*unit,ans=num*unit;
+   return {...choices(`🐍 De baas is ${len} lang. Je bijt ${label} weg. Hoeveel bolletjes bijt je weg?`,ans,[unit,5,10],len),
+    parts:Array(den).fill(unit),lit:num,hint:`Eerst 1/${den} van ${len} is ${unit}. Neem ${num} van die stukken.`}}],
+  ['g6_area',()=>{const w=mathInt(4,9),h=mathInt(6,12),ans=w*h;
+   return {...choices(`🏰 Een muur is ${w} blokjes breed en ${h} blokjes lang. Hoeveel blokjes zijn dat?`,ans,[w,h,10],140),
+    parts:Array(w).fill(h),lit:w,hint:`Oppervlakte = breedte × lengte: ${w} × ${h}.`}}]
+ ],
+ 7:[
+  ['g7_grow',()=>{const den=mathPick([4,5,10]),unit=mathInt(2,10)*5,len=den*unit,p=100/den;
+   return {...choices(`🐍 Je bent ${len} lang en groeit ${p}%. Hoe lang ben je nu?`,len+unit,[5,10,unit+10],len*2),
+    parts:[...Array(den).fill(unit),`+${unit}`],lit:den,hint:`${p}% is één van ${den} gelijke stukken. Tel er één stuk bij.`}}],
+  ['g7_disc',()=>{const [p,den]=mathPick([[10,10],[20,5],[25,4],[50,2]]),unit=mathInt(2,10)*10,price=den*unit,ans=price-unit;
+   return {...choices(`🎩 Een hoed kost ${price} 🧱 met ${p}% korting. Hoeveel 🧱 betaal je?`,ans,[unit,10,20],price),
+    parts:Array(den).fill(unit),lit:den-1,hint:`${p}% korting is ${unit} 🧱 eraf: ${price} − ${unit}.`}}],
+  ['g7_pctgrid',()=>{const rows=mathInt(1,4),pct=rows*20;
+   return {text:`🌸 Maak ${pct}% van de 25 eilandvakjes bloemen!`,value:rows*5,grid:{off:'🌱',on:'🌸',aria:'bloem'},
+    parts:Array(5).fill('20%'),lit:rows,hint:`100% is 25 vakjes, dus 20% is 5 vakjes. Tel ${rows} × 5 = ${rows*5} vakjes.`}}],
+  ['g7_rate',()=>{const rate=mathPick([12,15,18,20,24,25,30]),multS=mathInt(3,6),secs=multS*10,ans=rate*multS;
+   return {...choices(`⚡ Je slang eet ${rate} bolletjes in 10s. Hoeveel bolletjes eet je in ${secs}s?`,ans,[rate,10,20],250),
+    parts:Array(multS).fill(rate),lit:multS,hint:`${secs} seconden is ${multS} keer 10 seconden: ${multS} × ${rate}.`}}]
+ ]
+};
+function islandPuzzle(group,pickKind=null){
+ const list=PUZZLE_BUILDERS[group]||PUZZLE_BUILDERS[7];
+ const chosen=pickKind?list.find(([k])=>k===pickKind)||list[0]:mathPick(list.filter(([k])=>k!==lastPuzzleKind[group]));
+ lastPuzzleKind[group]=chosen[0];
+ return {kind:chosen[0],...chosen[1]()}}
 function puzzleButton(box,label,action){
  const b=document.createElement('button');b.textContent=label;b.onclick=action;box.appendChild(b);return b}
 $('mathOffer').onclick=()=>{
@@ -1489,12 +1538,13 @@ $('mathOffer').onclick=()=>{
   offerPuzzle()}
  showQuestion(box,{...q,options:q.options||[]},answer);
  if(q.grid){
+  const cfg=typeof q.grid==='object'?q.grid:{off:'🌱',on:'💧',aria:'water'};
   const grid=document.createElement('div');grid.className='pool';box.appendChild(grid);
   let count=0;
   for(let i=0;i<25;i++){
-   let water=false;
-   const b=puzzleButton(grid,'🌱',()=>{water=!water;count+=water?1:-1;b.textContent=water?'💧':'🌱';b.setAttribute('aria-pressed',String(water))});
-   b.setAttribute('aria-label',`Vakje ${i+1} water`);b.setAttribute('aria-pressed','false')}
+   let active=false;
+   const b=puzzleButton(grid,cfg.off,()=>{active=!active;count+=active?1:-1;b.textContent=active?cfg.on:cfg.off;b.setAttribute('aria-pressed',String(active))});
+   b.setAttribute('aria-label',`Vakje ${i+1} ${cfg.aria}`);b.setAttribute('aria-pressed','false')}
   puzzleButton(box,'Klaar',()=>answer(count)).className='green'}
  box.appendChild(hint);puzzleButton(box,'💡 Hint',reveal);puzzleButton(box,'Overslaan',()=>answer(null))};
 
@@ -3190,6 +3240,7 @@ $('trophyBtn').onclick=openTrophies;
 $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 const releases=[
+ ['1.38.0','Veel meer variatie in de eilandpuzzels! Elke rekengroep (4 t/m 7) heeft nu 4 verschillende slangen- en eilandpuzzels met eigen plaatjeshints en extra 5×5-roosters (water, bomen en bloemen).'],
  ['1.37.0','Nieuw: een roterend 3-missiebord met blokjesbeloningen, extra rondemissies en een echte Record- & Prijzenkast met 8 trofeeën (ook op je eiland!).'],
  ['1.36.0','Speel nu met z’n tweeën op één iPad of Chromebook! Kies 2P Samen (samen tegen de eindbaas!) of 2P Duel (60 seconden wie de grootste slang wordt).'],
  ['1.35.0','Ronde-events (Gouden Regen en Fruitstorm!), slangen met eigen karakter (Schicht, Gulzigaard en de Schatslang voor extra blokjes) en een epische VS-intro vlak voor de eindbaas!'],
