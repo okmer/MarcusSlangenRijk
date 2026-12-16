@@ -24,3 +24,10 @@ W=390;H=844;assert(!showRadar(),'radar hidden on narrow mobile screen');
 W=667;H=375;assert(!showRadar(),'radar hidden on short mobile landscape');
 W=ow;H=oh;
 for(const h of HATS){const boxes=[];voxelHat((...x)=>boxes.push(x),100,100,0,12,h.id,0,1);assert(h.id==='none'?boxes.length===0:boxes.length>0,'3D hat '+h.id)}
+// punt 6: ronde-events, AI-karakters (Schatslang) en epische baas-intro
+startRound();G.t=27;stepRoundEvent(.1);assert(G.event&&G.evDone,'round mini-event fires');
+const b0=save.blocks,loot=mkSnake(player.x+40,player.y,10,roleSkin('loot',SK[0]),{ai:true,role:'loot'});
+assert(nameOf(loot)==='💎 Schatslang','loot snake name');
+eatSnake(loot,player);assert(save.blocks===b0+30,'loot snake awards +30 blocks');
+startBossIntro();const head=G.nextBossSkin.h;assert(G.mode==='intro'&&G.intro===3,'boss intro starts');
+drawBossIntro();setupBoss();assert(G.boss.skin.h===head,'boss keeps intro portrait');
