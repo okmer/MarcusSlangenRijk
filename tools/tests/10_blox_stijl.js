@@ -24,6 +24,12 @@ W=390;H=844;assert(!showRadar(),'radar hidden on narrow mobile screen');
 W=667;H=375;assert(!showRadar(),'radar hidden on short mobile landscape');
 W=ow;H=oh;
 for(const h of HATS){const boxes=[];voxelHat((...x)=>boxes.push(x),100,100,0,12,h.id,0,1);assert(h.id==='none'?boxes.length===0:boxes.length>0,'3D hat '+h.id)}
+assert(hatMount(SK.find(s=>s.h==='pet'),'crown').z>2.4,'Pet-held hat mounts above cap');
+assert(hatMount(SK.find(s=>s.h==='eenhoorn'),'crown').f<-.4,'Eenhoorn hat mounts behind horn');
+assert(hatMount(SK.find(s=>s.h==='konijn'),'crown').f>.2,'Konijn hat mounts ahead of ears');
+assert(hatMount(SK.find(s=>s.h==='kikker'),'head').wide>1.2,'Kikker headset clears wide head');
+const cg=[];voxelHat((...x)=>cg.push(x),100,100,0,12,'crown',0,1,SK[0],true);
+assert(cg.some(b=>b[6]==='#73fff2'),'Crowned 3D royal crown shows turquoise pixel gem');
 // punt 6: ronde-events, AI-karakters (Schatslang) en epische baas-intro
 startRound();G.t=27;stepRoundEvent(.1);assert(G.event&&G.evDone,'round mini-event fires');
 const b0=save.blocks,loot=mkSnake(player.x+40,player.y,10,roleSkin('loot',SK[0]),{ai:true,role:'loot'});

@@ -421,13 +421,13 @@ function drawLockBadge(ctx,x,y){
  ctx.fillStyle='#ffd746';rrect(ctx,x-5,y-2,10,8,2);ctx.fill();
  ctx.fillStyle='#241800';ctx.fillRect(x-1,y+1,2,3)}
 function drawHatPreview(cv,sk,hatId,locked){
- const r=13.5,a=.72,tall=hatId==='party'||hatId==='wiz';
- drawVoxelThumb(cv,'#202d42',tall?1.18:1.38,.44,tall?-30:-22,box=>{
+ const r=13.5,a=.72,m=hatMount(sk,hatId),tall=hatId==='party'||hatId==='wiz'||(hatId!=='none'&&m.z>2.25)||sk.h==='konijn'||sk.h==='eenhoorn';
+ drawVoxelThumb(cv,'#202d42',tall?1.16:1.36,.44,tall?-31:-23,box=>{
   box(0,4,-4,44,40,4,'#314563',0,.95);
   const cs=Math.cos(a),sn=Math.sin(a);
   box(-cs*r*.95,-sn*r*.95,1,r*1.12,r*1.12,r*1.12,sk.c[1]||sk.c[0],a,.92);
   arenaHead(box,0,0,a,r,sk,sk.c,0,1,0);
-  voxelHat(box,0,0,a,r,hatId,0,.45);
+  voxelHat(box,0,0,a,r,hatId,0,.45,sk,!!save.pixelCrown);
  });
  if(locked)drawLockBadge(cv.getContext('2d'),cv.width-13,13)}
 function drawTrailPreview(cv,sk,trail,locked){
@@ -444,7 +444,7 @@ function drawTrailPreview(cv,sk,trail,locked){
    else{box(tx,ty-4,3,7,4,4,cols[0],0);box(tx,ty+4,3,7,4,4,cols[1]||cols[0],0)}
   }
   arenaHead(box,20,0,0,10.5,sk,sk.c,0,1,0);
-  voxelHat(box,20,0,0,10.5,save.hat,0,.45);
+  voxelHat(box,20,0,0,10.5,save.hat,0,.45,sk,!!save.pixelCrown);
  });
  if(locked)drawLockBadge(cv.getContext('2d'),cv.width-12,12)}
 function drawTrophyVoxel(cv,id,scale=1.18){
@@ -476,8 +476,8 @@ function drawTrophyVoxel(cv,id,scale=1.18){
  })}
 function drawHeroStage(cv){
  const sk=SK[save.skin]||SK[0],L=landOf(save.land),tr=trailById(save.trail),cols=tr.cols||['#46faff','#ff63cf'];
- const tall=save.hat==='party'||save.hat==='wiz';
- drawVoxelThumb(cv,'#162336',tall?1.34:1.46,.44,tall?-22:-16,box=>{
+ const m=hatMount(sk,save.hat),tall=save.hat==='party'||save.hat==='wiz'||(save.hat!=='none'&&m.z>2.25)||sk.h==='konijn'||sk.h==='eenhoorn';
+ drawVoxelThumb(cv,'#162336',tall?1.30:1.44,.44,tall?-24:-16,box=>{
   box(0,4,-11,96,68,6,'#22334c',0,.95);
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)box(i*29,4+j*20,-5,28,19,5,(i+j)%2?L.chk:L.g,0,1.04);
   for(let i=0;i<6;i++){
@@ -489,7 +489,7 @@ function drawHeroStage(cv){
   const r=13.5,pts=[[-23,-7],[-13,-10],[-2,-6],[8,0]];
   pts.forEach(([px,py],i)=>{const sc=.78+i*.07;box(px,py,1,r*1.12*sc,r*1.12*sc,r*1.08*sc,sk.c[i%sk.c.length],.35,.96)});
   arenaHead(box,17,5,.58,r,sk,sk.c,0,1,0);
-  voxelHat(box,17,5,.58,r,save.hat,0,.45);
+  voxelHat(box,17,5,.58,r,save.hat,0,.45,sk,!!save.pixelCrown);
  })}
 function openShop(){
  buyStyle='';buildStyleBar();
@@ -497,9 +497,9 @@ function openShop(){
  $('shopBox').classList.add('on')}
 const closeShop=()=>{$('shopBox').classList.remove('on');buyStyle=''};
 function drawMiniHead(cv,sk,hatId='none'){
- drawVoxelThumb(cv,'#1b2638',hatId&&hatId!=='none'?.62:.74,.44,hatId&&hatId!=='none'?-22:-14,box=>{
+ drawVoxelThumb(cv,'#1b2638',hatId&&hatId!=='none'?.62:.74,.44,hatId&&hatId!=='none'?-23:-14,box=>{
   arenaHead(box,0,0,.65,12,sk,sk.c,0,1,0);
-  if(hatId&&hatId!=='none')voxelHat(box,0,0,.65,12,hatId,0,.4);
+  if(hatId&&hatId!=='none')voxelHat(box,0,0,.65,12,hatId,0,.4,sk,!!save.pixelCrown);
  })}
 function renderTrophies(){
  const box=$('trophyBody');if(!box)return;
@@ -2691,38 +2691,88 @@ function arenaHead(box,x,y,a,r,skin,cols,bite,light=1,lift=0){
   for(let i=-1;i<=1;i++)put(.82,i*.35,.62-.15*bite,.11,.10,.23,'#ffe6c0');break;
  }
 }
-function voxelHat(box,x,y,a,r,hat,lift=0,T=0){
+const HAT_MOUNTS={
+ kat:{z:2.04,f:.16,sc:.84,wide:1.08,hf:.04},
+ hond:{z:2.02,f:-.02,sc:.96,wide:1.22},
+ panda:{z:2.14,f:.14,sc:.84,wide:1.12,hf:.04},
+ konijn:{z:2.02,f:.30,sc:.72,wide:1.08,hf:.08},
+ eend:{z:2.02,f:.16,sc:.90,wide:1.08,hf:.04},
+ uil:{z:2.14,f:.12,sc:.86,wide:1.12,hf:.04},
+ draak:{z:2.04,f:.18,sc:.82,wide:1.08,hf:.04},
+ dino:{z:2.24,f:.20,sc:.82,wide:1.06,hf:.10},
+ eenhoorn:{z:2.16,f:-.60,sc:.72,wide:1.08,hf:-.24},
+ haai:{z:2.06,f:.24,sc:.80,wide:1.06,hf:.10},
+ robot:{z:2.02,f:.22,sc:.80,wide:1.14,hf:.10},
+ ghost:{z:2.31,f:-.18,sc:.88,wide:1.10},
+ kikker:{z:1.96,f:-.48,sc:.80,wide:1.26,hf:-.42},
+ cool:{z:2.02,f:-.08,sc:.96,wide:1.10},
+ vuur:{z:2.26,f:.24,sc:.80,wide:1.08,hf:.10},
+ alien:{z:2.34,f:.10,sc:.82,wide:1.22,hf:.06},
+ piraat:{z:2.08,f:-.04,sc:.94,wide:1.10},
+ pet:{z:2.49,f:-.20,sc:.80,wide:1.12},
+ vampier:{z:2.08,f:-.04,sc:.94,wide:1.10},
+ ninja:{z:2.08,f:-.04,sc:.94,wide:1.10},
+ creeper:{z:1.92,f:-.12,sc:.96,wide:1.08},
+ nevel:{z:2.18,f:.06,sc:.86,wide:1.14},
+ worm:{z:2.07,f:-.08,sc:.84,wide:.94},
+ frikandel:{z:2.15,f:-.06,sc:.84,wide:.94},
+ wcobra:{z:2.06,f:.16,sc:.82,wide:1.24,hf:.06},
+ sokzilla:{z:2.16,f:.08,sc:.88,wide:1.12}
+};
+function hatMount(sk,hat){
+ const k=typeof sk==='string'?sk:sk?.h;
+ const m=HAT_MOUNTS[k]||{z:2.02,f:-.05,sc:1,wide:1.08};
+ const wideHat=hat==='wiz'||hat==='pirate';
+ return {z:m.z,f:hat==='head'&&m.hf!==undefined?m.hf:m.f,sc:wideHat?m.sc*.93:m.sc,wide:m.wide};
+}
+function voxelHat(box,x,y,a,r,hat,lift=0,T=0,sk=null,crowned=false){
  if(!hat||hat==='none')return;
  const [cx,cy]=voxelHeadCenter(x,y,a,r),cs=Math.cos(a),sn=Math.sin(a),z0=1+lift;
- const put=(f,s,z,l,w,h,col,rot=a)=>box(cx+(cs*f-sn*s)*r,cy+(sn*f+cs*s)*r,z0+z*r,l*r,w*r,h*r,col,rot);
+ const m=hatMount(sk,hat);
+ const raw=(f,s,z,l,w,h,col,rot=a)=>box(cx+(cs*f-sn*s)*r,cy+(sn*f+cs*s)*r,z0+z*r,l*r,w*r,h*r,col,rot);
+ const put=(f,s,z,l,w,h,col,rot=a)=>raw(m.f+f*m.sc,s*m.sc,m.z+z*m.sc,l*m.sc,w*m.sc,h*m.sc,col,rot);
  if(hat==='prop'){
-  put(-.05,0,2.04,1.52,1.56,.36,'#2f7bff');put(.78,0,2.02,.76,1.34,.15,'#ff3b30');
-  put(-.05,0,2.40,1.06,1.12,.22,'#ffe14d');put(-.05,0,2.62,.20,.20,.24,'#cfd8e3');
+  put(0,0,0,1.34,1.38,.34,'#2f7bff');put(.76,0,-.01,.66,1.20,.14,'#ff3b30');
+  put(0,0,.34,.94,.98,.20,'#ffe14d');put(0,0,.54,.18,.18,.22,'#cfd8e3');
   const spin=a+(calmHud?.matches?.5:T*14);
-  put(-.05,0,2.82,1.48,.24,.10,'#ff3b30',spin);put(-.05,0,2.84,.24,1.48,.10,'#ffe14d',spin);
+  put(0,0,.74,1.42,.22,.10,'#ff3b30',spin);put(0,0,.76,.22,1.42,.10,'#ffe14d',spin);
  }else if(hat==='party'){
-  for(let i=0;i<5;i++){const w=1.22-i*.21;put(-.08,0,2.04+i*.28,w,w,.28,i%2?'#ffe14d':'#ff4d94')}
-  put(-.08,0,3.44,.34,.34,.34,'#46faff');
+  for(let i=0;i<5;i++){const w=1.14-i*.19;put(0,0,i*.26,w,w,.26,i%2?'#ffe14d':'#ff4d94')}
+  put(0,0,1.30,.34,.34,.34,'#46faff');
  }else if(hat==='head'){
-  put(-.08,0,2.10,.34,2.16,.24,'#262b38');put(-.08,0,2.30,.28,1.52,.16,'#3ef2ff');
-  for(const s of [-1,1]){put(-.08,s*1.08,1.42,.56,.28,.82,'#262b38');put(-.08,s*1.18,1.54,.36,.14,.52,'#3ef2ff')}
-  put(.42,.96,1.14,.74,.12,.12,'#262b38');put(.78,.80,1.12,.22,.22,.18,'#ff5c8a');
+  const w=m.wide,top=Math.max(2.08,m.z+.06);
+  raw(m.f,0,top,.30,w*2,.22,'#262b38');raw(m.f,0,top+.18,.22,w*1.46,.14,'#3ef2ff');
+  for(const s of [-1,1]){
+   raw(m.f,s*(w-.06),1.50,.22,.16,Math.max(.34,top+.06-1.50),'#262b38');
+   raw(m.f,s*w,1.16,.52,.26,.74,'#262b38');raw(m.f,s*(w+.10),1.28,.32,.13,.48,'#3ef2ff');
+  }
+  raw(m.f+.44,w*.88,1.12,.72,.11,.11,'#262b38');raw(m.f+.78,w*.72,1.10,.20,.20,.16,'#ff5c8a');
  }else if(hat==='chef'){
-  put(-.06,0,2.04,1.44,1.48,.34,'#e8eef5');
-  for(const [f,s] of [[-.32,-.36],[-.32,.36],[.26,-.36],[.26,.36],[0,0]])put(f,s,2.38,.78,.78,.56,'#ffffff');
+  put(0,0,0,1.20,1.24,.30,'#d9e3ef');
+  put(0,0,.30,1.46,1.50,.24,'#f4f8fc');
+  for(const [f,s] of [[-.34,-.36],[-.34,.36],[.34,-.36],[.34,.36]])put(f,s,.48,.76,.76,.48,'#ffffff');
+  put(0,0,.62,.92,.96,.52,'#ffffff');
  }else if(hat==='wiz'){
-  put(-.05,0,2.02,2.18,2.18,.16,'#4b2391');put(-.05,0,2.18,1.38,1.38,.18,'#ffe14d');
-  for(let i=0;i<4;i++){const w=1.2-i*.24;put(-.08-i*.06,0,2.36+i*.30,w,w,.30,'#5e2cb8')}
-  put(.56,.24,2.52,.16,.16,.16,'#ffe14d');put(-.36,-.44,2.80,.16,.16,.16,'#ffe14d');
+  put(0,0,0,1.76,1.76,.15,'#4b2391');put(0,0,.15,1.18,1.18,.18,'#ffe14d');
+  for(let i=0;i<4;i++){const w=1.06-i*.21;put(-i*.07,0,.33+i*.27,w,w,.27,'#5e2cb8')}
+  put(.46,.22,.46,.16,.16,.16,'#ffe14d');put(-.32,-.38,.74,.16,.16,.16,'#ffe14d');
  }else if(hat==='pirate'){
-  put(-.05,0,2.04,1.88,2.24,.18,'#1e2029');put(-.05,0,2.22,1.32,1.94,.54,'#292d3a');
-  put(-.05,0,2.76,.92,1.32,.24,'#292d3a');put(.62,0,2.36,.16,.56,.42,'#fffcf2');
-  put(.67,-.14,2.50,.08,.12,.12,'#1e2029');put(.67,.14,2.50,.08,.12,.12,'#1e2029');
-  put(.62,0,2.24,.18,1.62,.10,'#ffd746');
+  put(0,0,0,1.50,1.92,.16,'#1e2029');put(0,0,.16,1.14,1.68,.48,'#292d3a');
+  put(0,0,.64,.80,1.14,.22,'#292d3a');put(.57,0,.18,.14,1.48,.10,'#ffd746');
+  put(.58,0,.30,.14,.48,.36,'#fffcf2');
+  put(.63,-.11,.42,.08,.10,.10,'#1e2029');put(.63,.11,.42,.08,.10,.10,'#1e2029');
  }else if(hat==='crown'){
-  put(-.05,0,2.04,1.42,1.48,.34,'#ffd700');
-  for(const [f,s,col] of [[.56,-.52,'#ff384c'],[.56,.52,'#2ecc71'],[-.56,-.52,'#4dd2ff'],[-.56,.52,'#ff384c'],[0,-.58,'#ffe14d'],[0,.58,'#ffe14d'],[.58,0,'#4dd2ff'],[-.58,0,'#2ecc71']]){
-   put(f,s,2.38,.26,.26,.34,'#ffd700');put(f*1.04,s*1.04,2.14,.16,.16,.18,col)}
+  // Open hollow royal crown with velvet cushion, 5 crisp peaks and inset gems
+  put(.54,0,0,.20,1.28,.30,'#ffd700');put(-.54,0,0,.20,1.28,.30,'#ebb800');
+  for(const s of [-1,1])put(0,s*.55,0,.88,.20,.30,'#f5c700');
+  put(0,0,.02,.86,.90,.24,'#b81d38');put(0,0,.26,.64,.68,.14,'#d62848');
+  put(.54,0,.30,.20,.32,.44,'#ffe14d');put(.54,0,.74,.16,.18,.14,'#fff4a3');
+  put(-.54,0,.30,.20,.26,.30,'#ebb800');
+  for(const f of [-.54,.54])for(const s of [-.55,.55])put(f,s,.30,.22,.22,.36,'#ffd700');
+  for(const s of [-.55,.55])put(0,s,.30,.22,.20,.30,'#ffd700');
+  put(.63,0,.09,.08,.22,.16,crowned?'#73fff2':'#ff2e4c');
+  for(const s of [-1,1])put(0,s*.64,.09,.20,.08,.15,'#38d9ff');
+  put(-.63,0,.09,.08,.20,.15,'#2ecc71');
  }
 }
 function canvasHead(x,y,a,r,skin,cols,bite,lift=0){
@@ -2781,7 +2831,7 @@ function voxelArena(v,L){
   voxelBody(box,seen,a,a.segs.length,r,cols,a.invuln>0&&Math.floor(T*10)%2?.75:1,goldTail(a));
   if(seen(a.x,a.y)){
    arenaHead(box,a.x,a.y,a.a,r,a.skin,cols,mouthOpen(a),a.invuln>0&&Math.floor(T*10)%2?.75:1,a.segs[0]?.z||0);
-   if(a.hat&&a.hat!=='none')voxelHat(box,a.x,a.y,a.a,r,a.hat,a.segs[0]?.z||0,T);
+   if(a.hat&&a.hat!=='none')voxelHat(box,a.x,a.y,a.a,r,a.hat,a.segs[0]?.z||0,T,a.skin,a===player&&!!save.pixelCrown);
    if(a.angry||(G.mode==='round'&&a.robbedUntil>T))angerVoxels(box,a,r,T)}}
  for(const p of G.debris||[])if(seen(p.x,p.y)){
   const sz=p.s*Math.min(1,p.l/p.m*2.2);if(sz>.8)box(p.x,p.y,p.z,sz,sz,sz,p.col,p.a)}
@@ -2929,13 +2979,14 @@ function render(){
  for(const a of list){const r=rad(a),rr=r*s,lift=a.segs[0]?.z||0,p=headScreen(a.x,a.y,a.a,r,lift),cols=a.angry?ANGRY:a.skin.c;if(p[0]<-rr*4||p[0]>W+rr*4||p[1]<-rr*5||p[1]>H+rr*4)continue;
   if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
   if(!vox)ell(c,p[0]+rr*.2,p[1]+rr*.9+liftProj(lift),rr*1.2,rr*.65,'rgba(0,0,0,.25)');
-  const R=rr*1.3,hy=p[1];
-  if(a.boss)drawCrown(p[0],hy-R*.9,R)
+  const R=rr*1.3,hy=p[1],hasHat=!!(a.hat&&a.hat!=='none');
+  const crownLift=R*(hatMount(a.skin,'crown').z>2.2?1.25:.95);
+  if(a.boss)drawCrown(p[0],hy-crownLift,R)
   if(!vox){canvasHead(a.x,a.y,a.a,r,a.skin,cols,mouthOpen(a),lift);
-   if(a.hat&&a.hat!=='none'){const hp=[];voxelHat((x,y,h,w,d,t,col,ang)=>hp.push({x,y,h,w,d,t,col,a:ang}),a.x,a.y,a.a,r,a.hat,lift,T);paintBoxes(c,hp,s,proj)}
+   if(hasHat){const hp=[];voxelHat((x,y,h,w,d,t,col,ang)=>hp.push({x,y,h,w,d,t,col,a:ang}),a.x,a.y,a.a,r,a.hat,lift,T,a.skin,a===player&&!!save.pixelCrown);paintBoxes(c,hp,s,proj)}
    if(a.angry||(G.mode==='round'&&a.robbedUntil>G.t)){const pieces=[];angerVoxels((x,y,h,w,d,t,col,ang)=>pieces.push({x,y,h,w,d,t,col,a:ang}),a,r,T);paintBoxes(c,pieces,s,proj)}}
-  if(a===player&&save.pixelCrown)pixelCrown(c,p[0],hy-R,R*.65);c.globalAlpha=1;
-  if(G.mode!=='victory'){const big=isHuman(a)||a.boss,y=hy-R*(a.boss?2.3:1.75);
+  if(a===player&&save.pixelCrown&&!hasHat)pixelCrown(c,p[0],hy-crownLift,R*.65);c.globalAlpha=1;
+  if(G.mode!=='victory'){const big=isHuman(a)||a.boss,y=hy-R*(a.boss?2.4:hasHat?2.1:1.75);
    txt(nameOf(a),p[0],y-14,big?16:13,a.boss?'#ff6b6b':a===player?'#7dffb5':a===player2?'#62d0ff':'#fff');
    txt(lengthLabel(a),p[0],y,big?14:12,a.big>0?'#ffe14d':'#fff')}}
  if(!vox)for(const p of G.debris||[])if(vis(p.x,p.y,30)){const q=proj(p.x,p.y),sz=p.s*Math.min(1,p.l/p.m*2.2)*s;if(sz<.6)continue;
@@ -3528,6 +3579,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.41.1','Kroon en hoedjes passen nu strak op elke slang! De 3D-kroon is opnieuw vormgegeven met fluwelen binnenkant, alle hoedjes ontwijken oren, hoorns, ogen en petten, en de Game-land Pixelkroon botst niet meer met 3D-hoedjes.'],
  ['1.41.0','Volledig vernieuwde Blox-lobby! Je slang staat nu groot in 3D op een eigen eiland-podium, alle hoedjes & boost-sporen zitten in een ruime Hoeden- & Stijlwinkel en het hele hoofdmenu past overzichtelijk op één scherm.'],
  ['1.40.0','Echte 3D-voxel-voorbeelden in plaats van emoji’s! Bekijk alle hoedjes direct op jouw gekozen slang in 3D, zie echte 3D boost-sporen, 3D-voxeltrofeeën in de prijzenkast en strakke Blox-iconen in het 2P-scherm.'],
  ['1.39.0','Duidelijk plaatjes-startscherm voor 2 Spelers! Voor elk 2P-potje zie je direct wie links/groen is, wie rechts/blauw is, welke toetsen of iPad-helft je gebruikt en hoe Samen & Duel werken.'],
