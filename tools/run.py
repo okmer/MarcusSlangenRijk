@@ -13,7 +13,7 @@ var __now=0;
 const els={};
 function mkEl(id){const cl=new Set();return {id,style:{},dataset:{},children:[],classList:{toggle(c,on){if(on===undefined)on=!cl.has(c);on?cl.add(c):cl.delete(c);return on},add(c){cl.add(c)},remove(c){cl.delete(c)},contains(c){return cl.has(c)}},
  getContext:()=>mk(),ev:{},addEventListener(t,f){(this.ev[t]=this.ev[t]||[]).push(f)},fire(t,e){(this.ev[t]||[]).forEach(f=>f(e))},appendChild(c){this.children.push(c);return c},querySelector:()=>mkEl('q'),querySelectorAll:()=>[],setAttribute(){},
- _h:'',get innerHTML(){return this._h},set innerHTML(v){this._h=v;if(v==='')this.children=[]},textContent:'',onclick:null,getBoundingClientRect:()=>({left:0,top:0,width:900,height:480}),width:900,height:480}}
+ _h:'',get innerHTML(){return this._h},set innerHTML(v){this._h=v;if(v==='')this.children=[]},textContent:'',onclick:null,getBoundingClientRect(){return {left:0,top:0,width:this.width,height:this.height}},width:900,height:480}}
 const el=id=>els[id]||(els[id]=mkEl(id));
 global.document={getElementById:el,createElement:()=>mkEl('x'),createTextNode:()=>({}),querySelectorAll:q=>q==='.screen'?['menu','result','island','pause','tut','tut2p'].map(el):[],addEventListener(){},body:mkEl('body')};
 global.window=global;global.innerWidth=1000;global.innerHeight=700;global.devicePixelRatio=1;
