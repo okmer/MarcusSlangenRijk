@@ -19,3 +19,7 @@ looper.segs[0].x=looper.segs[40].x;looper.segs[0].y=looper.segs[40].y;looper.x=l
 archBody(looper);
 assert(looper.segs[0].z>rad(looper),'crossing head arches over own body');
 assert(looper.segs[looper.segs.length-1].z===0,'older tail stays grounded');
+const ow=W,oh=H;W=1024;H=768;assert(showRadar(),'radar shown on iPad/Chromebook size');drawRadar();
+W=390;H=844;assert(!showRadar(),'radar hidden on narrow mobile screen');
+W=667;H=375;assert(!showRadar(),'radar hidden on short mobile landscape');
+W=ow;H=oh;

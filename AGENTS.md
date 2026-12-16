@@ -28,6 +28,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- 1.32.0: `drawRadar()` toont een Blox-miniradar (speler, slangen, baas, bonus, goud, kist, zones) alleen op grotere schermen (`W >= 740 && H >= 460`, iPad/Chromebook). Op kleine/mobiele schermen schakelt `#fieldMath` via media-query over naar een compacte enkelregelige balk bovenaan met voortgangsbalkje op grotere schermen.
 - 1.31.0: `archBody()` berekent via een O(n)-celrooster per 3e segment een zachte 3D-boog (`sg.z`) zodra een slang zijn eigen oudere lijf kruist. Alleen visueel (WebGL + Canvas); botsingen en `headScreen` op vlakke slangen blijven ongewijzigd.
 - 1.30.0: `popCubes`/`stepDebris` tekenen max. 42 stuiterende 3D-blokjes met zwaartekracht bij beten, staartroof, vangsten en botsingen (WebGL + Canvas). `hitFlash`/`hitSeg` laten geraakte baas- en staartstukken kort oplichten; `angerVoxels` vervangt de laatste platte rode cirkel rond boze/bestolen koppen.
 - 1.29.0: `drawWeather` tekent per land 28 vaste parallax-sfeerdeeltjes (sneeuw, lavavonkjes, sterren, bellen, confetti, blaadjes) zonder allocaties per frame; uit bij verminderde beweging.
