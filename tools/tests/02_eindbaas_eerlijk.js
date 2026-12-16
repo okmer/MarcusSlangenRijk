@@ -48,13 +48,24 @@ assert(G.mode==='result'||G.mode==='victory','passive ends');
 // c) lengtecap en landspecifieke wapens
 assert(bossLen(0)===500&&bossLen(1)===800&&bossLen(2)===1000,'eerste drie bazen ongewijzigd');
 assert(bossLen(20)===1600&&bossLen(50)===1600,'hoge bazen worden niet oneindig lang');
-for(const land of [0,1,3,4,7]){
+for(const land of [0,1,3,4,7,8,24]){
  save.land=land;startRound();setupBoss();const b=G.boss;
  assert(b.weapon&&b.weapon.name&&b.weapon.k,'baas heeft landwapen');
  b.wpnT=0;step(1);assert(G.hazards.length>0,'baaswapen start na cooldown');
  const boxes=[];voxelHazards((...x)=>boxes.push(x),()=>true,1);
+ assert(boxes.length>0,'baaswapen tekent 3D-voxels: '+b.weapon.k);
  step(100);
 }
+// Gifspuug: windup -> vliegende klodders -> borrelende plas met veilige sizzle
+save.land=8;startRound();setupBoss();
+assert(G.boss.weapon.k==='venom','Oerwoud baas heeft Gifspuug');
+G.boss.wpnT=0;step(1);assert(G.hazards[0].k==='venomAim','gifspuug start met opbouw');
+step(70);assert(G.hazards.some(h=>h.k==='venom'),'gifklodders gelanceerd');
+step(50);const pool=G.hazards.find(h=>h.k==='venom'&&h.landed);
+assert(pool,'gifplas geland op het veld');
+player.x=pool.x;player.y=pool.y;player.invuln=0;player.shield=false;player.star=0;player.len=25;
+const beforeVenom=player.len;stepBossWeapons(.4);
+assert(player.len<beforeVenom&&player.len>=12,'gifplas sizzlet zonder one-shot');
 // schild blokt wapen en wapen doodt nooit direct
 save.land=3;startRound();setupBoss();player.invuln=0;player.shield=true;const l0=player.len;
 weaponHit(player,G.boss.weapon);assert(!player.shield&&player.len===l0,'schild blokt baaswapen');
