@@ -51,8 +51,13 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #ic{width:min(900px,100%);height:auto;border-radius:18px;touch-action:manipulation}
 #pauseBtn{bottom:calc(26px + var(--size) + env(safe-area-inset-bottom,0px));display:none}
 #pause{background:rgba(8,24,40,.8);justify-content:center}
-#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;width:min(1000px,100%);margin:8px 0}
-.card{background:rgba(255,255,255,.12);border-radius:16px;padding:8px;font-size:clamp(15px,2.3vw,19px);font-weight:bold;line-height:1.3}
+#cards,#cards2p{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;width:min(1000px,100%);margin:8px 0}
+.card{background:rgba(255,255,255,.12);border-radius:16px;padding:8px;font-size:clamp(15px,2.3vw,19px);font-weight:bold;line-height:1.3;border:2px solid transparent}
+.card.p1{border-color:#00e08d;background:rgba(0,224,141,.12)}
+.card.p2{border-color:#3399ff;background:rgba(51,153,255,.14);cursor:pointer}
+.card.rules{border-color:#ffe14d;background:rgba(255,225,77,.1)}
+body.twoP #boostBtn2{background:#00b06f;box-shadow:0 5px 0 #006b42,0 0 0 3px rgba(125,255,181,.6)}
+body.twoP #boostBtn{background:#335fff;box-shadow:0 5px 0 #1b3699,0 0 0 3px rgba(98,208,255,.6)}
 .card>canvas{width:100%;max-width:260px;display:block;margin:0 auto 4px;border-radius:12px}
 .infoBtn{position:absolute;left:auto;bottom:auto;top:calc(16px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px))}
 #helpBox{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:14px;box-sizing:border-box}
@@ -243,6 +248,12 @@ body.blox #ic{border-radius:10px}
   <h2>🐍 Zo speel je!</h2>
   <div id="cards"></div>
   <div><button id="tutGo" class="green">👍 Ik snap het!</button></div>
+</div>
+
+<div id="tut2p" class="screen">
+  <h2 id="tut2pTitle"></h2>
+  <div id="cards2p"></div>
+  <div><button id="tut2pGo" class="green">▶ Start!</button><button id="tut2pSwap" class="blue">🔄 Andere slang P2</button><button id="tut2pBack">⬅ Terug</button></div>
 </div>
 
 <script>
@@ -875,6 +886,7 @@ function buildMenu(){
 }
 function showScreen(id){if(id!=='menu')resetVisitor();for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=$('pauseBtn').style.display=id==='none'?'block':'none';
  const b2=$('boostBtn2');if(b2)b2.style.display=id==='none'&&player2?'block':'none';
+ document.body.classList.toggle('twoP',id==='none'&&Boolean(player2));
  $('fieldMath').hidden=id!=='none'||!fieldMathMode()||!G.fieldQuestion}
 
 /* ---------- spel-toestand ---------- */
@@ -3201,6 +3213,80 @@ function openTut(then){tutThen=then||null;const box=$('cards');box.innerHTML='';
   else d.appendChild(document.createTextNode(t));box.appendChild(d)}
  showScreen('tut')}
 function play(){if(!save.tut){openTut(startRound);return}startRound()}
+function drawKeyCap(x,px,py,label,w=24){
+ x.fillStyle='#131a26';rrect(x,px-w/2,py-9,w,20,5);x.fill();
+ x.fillStyle='#313e54';rrect(x,px-w/2,py-11,w,19,5);x.fill();
+ x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.2;rrect(x,px-w/2,py-11,w,19,5);x.stroke();
+ x.fillStyle='#fff';x.font='bold 11px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(label,px,py-1)}
+function draw2PCard(x,kind,mode){
+ const L=landOf(save.land);x.fillStyle=L.g;x.fillRect(0,0,260,180);x.fillStyle=L.chk;for(let i=0;i<7;i++)for(let j=0;j<5;j++)if((i+j)%2)x.fillRect(i*40,j*40,40,40);
+ const s1=SK[save.skin]||SK[0],s2=SK[save.skin2%SK.length]||SK[1];
+ if(kind==='p1'||kind==='p2'){
+  const isP1=kind==='p1',col=isP1?'#00e08d':'#3399ff',sk=isP1?s1:s2;
+  // iPad split-screen illustratie linksboven
+  x.fillStyle='rgba(12,18,30,.85)';rrect(x,10,12,118,80,10);x.fill();
+  x.fillStyle=isP1?'rgba(0,224,141,.38)':'rgba(255,255,255,.07)';rrect(x,14,16,54,72,6);x.fill();
+  x.fillStyle=isP1?'rgba(255,255,255,.07)':'rgba(51,153,255,.42)';rrect(x,70,16,54,72,6);x.fill();
+  x.strokeStyle='rgba(255,255,255,.45)';x.lineWidth=1.5;x.setLineDash([4,4]);x.beginPath();x.moveTo(69,16);x.lineTo(69,88);x.stroke();x.setLineDash([]);
+  emo(x,'👆',isP1?41:97,46,24);
+  x.fillStyle=col;circ(x,isP1?27:111,76,10);emo(x,'🚀',isP1?27:111,76,12);
+  x.fillStyle='#fff';x.font='bold 10px sans-serif';x.textAlign='center';x.fillText(isP1?'LINKS':'RECHTS',isP1?41:97,26);
+  // Eigen slangenkop rechtsboven
+  miniSnake(x,wavy(224,60,0,6,9,4),15,sk,0);
+  x.fillStyle=col;rrect(x,142,8,108,20,6);x.fill();
+  x.fillStyle='#0b1420';x.font='800 12px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillText((isP1?`P1 · ${save.playerName}`:'P2 · Speler 2').slice(0,15),196,18);
+  // Toetsenbord-balk onderaan
+  x.fillStyle='rgba(12,18,30,.82)';rrect(x,10,104,240,66,10);x.fill();
+  if(isP1){
+   drawKeyCap(x,54,124,'W');drawKeyCap(x,28,148,'A');drawKeyCap(x,54,148,'S');drawKeyCap(x,80,148,'D');
+   drawKeyCap(x,162,136,'Shift',46);drawKeyCap(x,216,136,'E',26);
+  }else{
+   drawKeyCap(x,54,124,'↑');drawKeyCap(x,28,148,'←');drawKeyCap(x,54,148,'↓');drawKeyCap(x,80,148,'→');
+   drawKeyCap(x,164,136,'Spatie',52);drawKeyCap(x,220,136,'Enter',40);
+  }
+  x.fillStyle=col;x.font='bold 11px sans-serif';x.textAlign='center';x.fillText('🚀 sneller',190,159);
+  return}
+ // Spelregels-kaart (Samen of Duel)
+ if(mode==='coop'){
+  miniSnake(x,wavy(62,48,Math.PI,16,9,8),18,SK[8],Math.PI);emo(x,'👑',62,18,22);
+  miniSnake(x,wavy(86,126,-.9,7,8,3),12,s1,-.9);
+  miniSnake(x,wavy(174,126,-2.2,7,8,3),12,s2,-2.2);
+  x.fillStyle='rgba(0,224,141,.85)';circ(x,130,136,18);emo(x,'🤝',130,137,20);
+  x.fillStyle='rgba(12,18,30,.82)';rrect(x,10,152,240,22,6);x.fill();
+  x.fillStyle='#ffe14d';x.font='bold 11px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillText('Elkaar niet opeten · Samen vs baas!',130,163);
+ }else{
+  miniSnake(x,wavy(86,92,0,8,9,4),15,s1,0);
+  miniSnake(x,wavy(174,92,Math.PI,8,9,4),15,s2,Math.PI);
+  emo(x,'⚔️',130,90,34);
+  x.fillStyle='rgba(12,18,30,.82)';rrect(x,56,16,148,26,8);x.fill();
+  x.fillStyle='#ffe14d';x.font='800 14px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('⏱ 60s · 🏆 DUEL',130,29);
+  x.fillStyle='rgba(12,18,30,.82)';rrect(x,10,148,240,22,6);x.fill();
+  x.fillStyle='#fff';x.font='bold 11px sans-serif';x.fillText('Grotere slang wint · +100 per KO!',130,159);
+ }
+}
+let pending2P='coop';
+function open2P(mode){
+ pending2P=mode||'coop';
+ const s2=SK[save.skin2%SK.length];
+ $('tut2pTitle').textContent=pending2P==='duel'?'⚔️ 2P Duel — Zo werkt het!':'🤝 2P Samen — Zo werkt het!';
+ $('tut2pGo').textContent=pending2P==='duel'?'▶ Start 2P Duel!':'▶ Start 2P Samen!';
+ const box=$('cards2p');box.innerHTML='';
+ const defs=[
+  ['p1','p1',`${save.playerName} (Groen · Links): stuur met WASD + Shift/E, of veeg links op de iPad.`],
+  ['p2','p2',`Speler 2 — ${s2.n} (Blauw · Rechts): Pijltjes + Spatie, of veeg rechts op de iPad. (Tik om slang te kiezen!)`],
+  ['rules','rules',pending2P==='duel'
+   ?'60 seconden tegen elkaar! Eet bolletjes en pak de ander voor KO-punten (+100). De hoogste score wint!'
+   :'Samen tegen de eindbaas! Jullie kunnen elkaar niet opeten. Gaat één speler af? De ander houdt vol tot je terug bent!']
+ ];
+ for(const [k,cls,text] of defs){
+  const d=document.createElement('div');d.className='card '+cls;
+  const cv=document.createElement('canvas');cv.width=260;cv.height=180;
+  draw2PCard(cv.getContext('2d'),k,pending2P);d.appendChild(cv);d.appendChild(document.createTextNode(text));
+  if(k==='p2')d.onclick=()=>{save.skin2=(save.skin2+1)%SK.length;store();buildMenu();open2P(pending2P)};
+  box.appendChild(d)}
+ showScreen('tut2p')}
 
 /* ---------- knoppen & hoofdlus ---------- */
 const fullBtn=$('fullBtn'),fullHint=$('fullHint');
@@ -3240,6 +3326,7 @@ $('trophyBtn').onclick=openTrophies;
 $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 const releases=[
+ ['1.39.0','Duidelijk plaatjes-startscherm voor 2 Spelers! Voor elk 2P-potje zie je direct wie links/groen is, wie rechts/blauw is, welke toetsen of iPad-helft je gebruikt en hoe Samen & Duel werken.'],
  ['1.38.0','Veel meer variatie in de eilandpuzzels! Elke rekengroep (4 t/m 7) heeft nu 4 verschillende slangen- en eilandpuzzels met eigen plaatjeshints en extra 5×5-roosters (water, bomen en bloemen).'],
  ['1.37.0','Nieuw: een roterend 3-missiebord met blokjesbeloningen, extra rondemissies en een echte Record- & Prijzenkast met 8 trofeeën (ook op je eiland!).'],
  ['1.36.0','Speel nu met z’n tweeën op één iPad of Chromebook! Kies 2P Samen (samen tegen de eindbaas!) of 2P Duel (60 seconden wie de grootste slang wordt).'],
@@ -3309,7 +3396,7 @@ const HELP={
  <p>🚩 Kies een missie voor een vlag op je eiland. Vang twee beestjes of beantwoord drie pluskaartjes goed in één spel. Ook bij verlies blijft je vlag!</p>
  <p>Rekenen staat standaard uit. Kies groep 4 t/m 7. Pak een ${pickupLabel('plus')} plusje voor +20% lengte bij een goed antwoord. Tik of druk op 1, 2 of 3. Na 12 seconden verdwijnt de som vanzelf.</p>
  <p>Elke ${pickupLabel('chest')} kist gaat mee naar de uitslag, ook bij verlies. De baas geeft nog één puzzel. Verdien 100 🧱 per puzzel zonder klok. Vraag een 💡 hint, probeer opnieuw of sla over. Open je kisten voordat je verdergaat!</p>
-<p>👆 iPad: veeg met je vinger om te sturen. 🚀 = sneller (kost lengte). ⏸ = pauze.<br>💻 Computer: muis, pijltjes of WASD. Spatie = sneller, P = pauze.<br>🤝 <b>2 Spelers op 1 apparaat:</b> P1 = WASD + Shift/E (of linkerkant iPad), P2 = Pijltjes + Spatie/Enter (of rechterkant iPad).</p>
+<p>👆 iPad: veeg met je vinger om te sturen. 🚀 = sneller (kost lengte). ⏸ = pauze.<br>💻 Computer: muis, pijltjes of WASD. Spatie = sneller, P = pauze.<br>🤝 <b>2 Spelers op 1 apparaat:</b><br>• <b>Speler 1 (groen, links):</b> WASD + Shift/E, of veeg links op de iPad + groene 🚀 linksonder.<br>• <b>Speler 2 (blauw, rechts):</b> Pijltjes + Spatie/Enter, of veeg rechts op de iPad + blauwe 🚀 rechtsonder.<br>• <b>2P Samen:</b> werk samen tegen de eindbaas zonder elkaar op te eten (partner-respawn). <b>2P Duel:</b> 60s tegen elkaar voor lengte + KO-punten!</p>
 <p>${pickupLegend} (vangt één treffer op)<br>✨ Gouden bolletje = +20!</p>
 <p>🌋 Elk land heeft eigen plekken: water, drijfzand, lava, ijs, kauwgom, turbo...</p>
 <p>👑 Na 60 seconden komt de eindbaas. Zwem met je kop langs zijn lijf om te blijven happen. Hoe meer van jouw lijf daar ook overheen ligt, hoe sneller je hapt! Pas op voor zijn kop. Winnen = 1000 🧱, verliezen = 200 🧱.</p>
@@ -3326,8 +3413,11 @@ $('helpBox').onclick=e=>{if(e.target.id==='helpBox')closeHelp()};
 $('howBtn').onclick=()=>{closeHelp();openTut()};
 $('tutGo').onclick=()=>{save.tut=true;store();if(tutThen)tutThen();else{buildMenu();showScreen('menu')}};
 $('pauseBtn').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('quit').onclick=quitGame;$('again').onclick=()=>startRound(run.island,run.p2Mode);
-$('playCoop').onclick=()=>{audioInit();startRound(null,'coop')};
-$('playDuel').onclick=()=>{audioInit();startRound(null,'duel')};
+$('playCoop').onclick=()=>{audioInit();open2P('coop')};
+$('playDuel').onclick=()=>{audioInit();open2P('duel')};
+$('tut2pGo').onclick=()=>{audioInit();startRound(null,pending2P)};
+$('tut2pSwap').onclick=()=>{save.skin2=(save.skin2+1)%SK.length;store();buildMenu();open2P(pending2P)};
+$('tut2pBack').onclick=()=>{buildMenu();showScreen('menu')};
 $('p2SkinBtn').onclick=()=>{save.skin2=(save.skin2+1)%SK.length;store();buildMenu()};
 $('toIsland').onclick=openIsland;$('resIsland').onclick=openIsland;
 $('islBack').onclick=()=>{buildMenu();showScreen('menu')};

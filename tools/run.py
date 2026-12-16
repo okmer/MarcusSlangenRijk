@@ -15,7 +15,7 @@ function mkEl(id){const cl=new Set();return {id,style:{},dataset:{},children:[],
  getContext:()=>mk(),ev:{},addEventListener(t,f){(this.ev[t]=this.ev[t]||[]).push(f)},fire(t,e){(this.ev[t]||[]).forEach(f=>f(e))},appendChild(c){this.children.push(c);return c},querySelector:()=>mkEl('q'),querySelectorAll:()=>[],setAttribute(){},
  _h:'',get innerHTML(){return this._h},set innerHTML(v){this._h=v;if(v==='')this.children=[]},textContent:'',onclick:null,getBoundingClientRect:()=>({left:0,top:0,width:900,height:480}),width:900,height:480}}
 const el=id=>els[id]||(els[id]=mkEl(id));
-global.document={getElementById:el,createElement:()=>mkEl('x'),createTextNode:()=>({}),querySelectorAll:q=>q==='.screen'?['menu','result','island','pause','tut'].map(el):[],addEventListener(){},body:mkEl('body')};
+global.document={getElementById:el,createElement:()=>mkEl('x'),createTextNode:()=>({}),querySelectorAll:q=>q==='.screen'?['menu','result','island','pause','tut','tut2p'].map(el):[],addEventListener(){},body:mkEl('body')};
 global.window=global;global.innerWidth=1000;global.innerHeight=700;global.devicePixelRatio=1;
 global.navigator={vibrate(){return true}};
 var __ls={};global.localStorage={getItem:k=>__ls[k]===undefined?null:__ls[k],setItem(k,v){__ls[k]=String(v)}};
