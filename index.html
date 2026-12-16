@@ -62,7 +62,27 @@ button.green{background:#2ecc71;border-bottom-color:#1a8a4a}
 #helpCard p{margin:10px 0;line-height:1.4}
 #helpCard summary{cursor:pointer;padding:8px 0;font-weight:bold}
 #helpCard #howBtn{display:block;margin:10px auto 2px}
-#helpClose{position:absolute;top:8px;right:8px;width:46px;height:46px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#e74c3c;border-bottom-color:#922}
+#helpClose,#trophyClose{position:absolute;top:8px;right:8px;width:46px;height:46px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#e74c3c;border-bottom-color:#922}
+#trophyBox{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65);padding:14px;box-sizing:border-box}
+#trophyBox.on{display:flex}
+#trophyCard{position:relative;background:#192336;color:#fff;border:2px solid rgba(255,255,255,.16);border-radius:20px;padding:16px 22px;width:min(680px,96vw);max-height:90%;overflow:auto;text-align:left;box-shadow:0 12px 44px rgba(0,0,0,.6)}
+#trophyCard h2{text-align:center;margin:0 0 10px;color:#ffe14d}
+#trophyCard h3{margin:14px 0 8px;font-size:15px;letter-spacing:.6px;text-transform:uppercase;color:#8fd3ff}
+.boardList{display:grid;gap:8px}
+.boardItem{background:rgba(255,255,255,.07);border-radius:12px;padding:9px 12px;display:grid;gap:5px}
+.boardRow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.boardBar{height:8px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+.boardBar>i{display:block;height:100%;background:linear-gradient(90deg,#00d68f,#ffe14d)}
+.recGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+.recTile{background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;text-align:center}
+.recTile b{display:block;font-size:20px;color:#ffe14d}
+.recTile small{font-size:12px;color:#c2d4e8}
+.trophyGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.trCard{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);border-radius:12px;padding:8px;text-align:center;opacity:.55}
+.trCard.got{opacity:1;background:linear-gradient(180deg,rgba(255,215,0,.18),rgba(255,159,26,.08));border-color:#ffd700;box-shadow:0 0 14px rgba(255,215,0,.22)}
+.trCard .ico{font-size:26px;line-height:1.1}
+.trCard b{display:block;font-size:13px;margin:2px 0}
+.trCard small{display:block;font-size:11px;color:#cddae8;line-height:1.25}
 .menuFields{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:8px 16px;width:100%}
 .menuField{display:grid;grid-template-columns:auto 192px;align-items:center;gap:8px;min-width:0;text-align:left;font-weight:bold}
 @media(max-width:839px){.menuFields{grid-template-columns:repeat(3,minmax(0,192px))}.menuField{grid-template-columns:1fr;gap:4px}}
@@ -177,11 +197,11 @@ body.blox #ic{border-radius:10px}
   <div class="menuFields">
     <label class="menuField" for="playerName">Naam <input id="playerName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
     <label class="menuField" for="mathGroup">Rekenen <select id="mathGroup"><option value="0">Uit · vrij spelen</option><option value="4">Groep 4</option><option value="5">Groep 5</option><option value="6">Groep 6</option><option value="7">Groep 7</option></select></label>
-    <label class="menuField" for="mission">Missie <select id="mission"><option value="">Geen missie</option><option value="bug">🐞 Vang 2 beestjes</option><option id="sumMission" value="sum">➕ 3 sommen goed</option></select></label>
+    <label class="menuField" for="mission">Missie <select id="mission"><option value="">Geen missie</option><option value="bug">🐞 Vang 2 beestjes</option><option id="sumMission" value="sum">➕ 3 sommen goed</option><option value="combo">🔥 Combo 20 halen</option><option value="gold">✨ 2 gouden bollen</option><option value="raid">✂️ 2× staartroof</option></select></label>
   </div>
   <div id="skins"></div>
   <div class="menuActions"><button id="play" class="green">▶ Spelen!</button><button id="toIsland">🏝 Mijn eiland</button></div>
-  <div id="twoPlayerBar"><button id="playCoop" class="blue">🤝 2P Samen</button><button id="playDuel" style="background:linear-gradient(#ff9f1a,#e2581a)">⚔️ 2P Duel</button><button id="p2SkinBtn" class="p2Chip" type="button"></button></div>
+  <div id="twoPlayerBar"><button id="playCoop" class="blue">🤝 2P Samen</button><button id="playDuel" style="background:linear-gradient(#ff9f1a,#e2581a)">⚔️ 2P Duel</button><button id="p2SkinBtn" class="p2Chip" type="button"></button><button id="trophyBtn" class="p2Chip" type="button">🏆 Prijzen</button></div>
   <div id="styleBar"></div>
 </div>
 
@@ -217,6 +237,7 @@ body.blox #ic{border-radius:10px}
 </div>
 
 <div id="helpBox"><div id="helpCard"><button id="helpClose">✖</button><h2>ℹ️ Uitleg</h2><div id="helpText"></div><button id="howBtn" class="blue">🖼 Uitleg met plaatjes</button></div></div>
+<div id="trophyBox"><div id="trophyCard"><button id="trophyClose">✖</button><h2>🏆 Missiebord & Prijzenkast</h2><div id="trophyBody"></div></div></div>
 
 <div id="tut" class="screen">
   <h2>🐍 Zo speel je!</h2>
@@ -241,6 +262,82 @@ if(!Array.isArray(save.tiles)||save.tiles.length!==25)save.tiles=Array(25).fill(
 const store=()=>{try{localStorage.setItem('slangenrijk',JSON.stringify(save))}catch(e){}};
 save.mathGroup=[4,5,6,7].includes(save.mathGroup)?save.mathGroup:0;
 $('mathGroup').value=String(save.mathGroup);
+const REC_KEYS=['maxLen','maxCombo','fastBoss','bossWins','bugs','snakes','raids','sums','missionsDone'];
+function ensureRecords(){
+ if(!save.records||typeof save.records!=='object')save.records={};
+ for(const k of REC_KEYS)if(!Number.isFinite(save.records[k])||save.records[k]<0)save.records[k]=0;
+ return save.records}
+ensureRecords();
+const ROUND_GOALS={bug:2,sum:3,combo:1,gold:2,raid:2};
+const ROUND_ICONS={bug:'🐞',sum:'➕',combo:'🔥',gold:'✨',raid:'✂️'};
+const BOARD_POOL=[
+ {id:'bugs',e:'🐞',text:'Vang 4 beestjes',goal:4,reward:150},
+ {id:'orbs',e:'🟡',text:'Eet 120 bolletjes',goal:120,reward:120},
+ {id:'gold',e:'✨',text:'Pak 3 gouden bollen',goal:3,reward:150},
+ {id:'snakes',e:'🐍',text:'Eet 4 andere slangen',goal:4,reward:150},
+ {id:'raid',e:'✂️',text:'Steel 2 gouden staarten',goal:2,reward:180},
+ {id:'combo',e:'🔥',text:'Haal een combo van 20',goal:20,reward:150,peak:true},
+ {id:'boss',e:'👑',text:'Versla 1 eindbaas',goal:1,reward:200},
+ {id:'loot',e:'💎',text:'Pak 1 Schatslang',goal:1,reward:200},
+ {id:'sum',e:'➕',text:'Maak 5 sommen goed',goal:5,reward:180,math:true}
+];
+const boardDef=id=>BOARD_POOL.find(m=>m.id===id);
+function pickBoardMission(skip){
+ const pool=BOARD_POOL.filter(m=>!skip.has(m.id)&&(!m.math||save.mathGroup));
+ const chosen=pool.length?pool[Math.floor(Math.random()*pool.length)]:BOARD_POOL[0];
+ return {id:chosen.id,p:0,g:chosen.goal}}
+function ensureBoard(){
+ const cur=Array.isArray(save.board)?save.board.filter(m=>m&&boardDef(m.id)&&Number.isFinite(m.p)):[];
+ const seen=new Set(cur.map(m=>m.id));
+ while(cur.length<3){const next=pickBoardMission(seen);seen.add(next.id);cur.push(next)}
+ save.board=cur.slice(0,3);return save.board}
+ensureBoard();
+function boardReadyCount(){return ensureBoard().filter(m=>m.p>=m.g).length}
+function boardProgress(id,amt=1,peak=false){
+ const board=ensureBoard();let changed=false;
+ for(const m of board){
+  if(m.id!==id||m.p>=m.g)continue;
+  const def=boardDef(id);if(!def)continue;
+  const next=peak?Math.max(m.p,Math.floor(amt)):m.p+amt;
+  if(next===m.p)continue;
+  m.p=Math.min(m.g,next);changed=true;
+  if(m.p>=m.g){
+   if(run.boardDone)run.boardDone.push(`${def.e} ${def.text} (+${def.reward} 🧱)`);
+   store();setMsg(`🎯 Missie klaar! Claim +${def.reward} 🧱 bij 🏆 Prijzen!`,2.6);SFX.star()}}
+ return changed}
+function claimBoardMission(i){
+ const board=ensureBoard(),m=board[i];if(!m||m.p<m.g)return false;
+ const def=boardDef(m.id);if(!def)return false;
+ save.blocks+=def.reward;ensureRecords().missionsDone++;
+ const skip=new Set(board.map(x=>x.id));
+ board[i]=pickBoardMission(skip);
+ store();SFX.gold();buildMenu();renderTrophies();return true}
+const TROPHIES=[
+ {id:'boss1',e:'🏆',name:'Baasjager',desc:'Versla je eerste eindbaas',check:(s,r)=>r.bossWins>=1||s.boss>=1},
+ {id:'fast',e:'⚡',name:'Bliksemzege',desc:'Versla een baas binnen 40s',check:(s,r)=>r.fastBoss>0&&r.fastBoss<=40},
+ {id:'giant',e:'🐉',name:'Reuzenslang',desc:'Word minstens 600 lang',check:(s,r)=>r.maxLen>=600},
+ {id:'combo',e:'🔥',name:'Combokoning',desc:'Haal een combo van 30',check:(s,r)=>r.maxCombo>=30},
+ {id:'bugs',e:'🐞',name:'Insectenbaas',desc:'Vang 10 beestjes',check:(s,r)=>r.bugs>=10},
+ {id:'raids',e:'✂️',name:'Staartdief',desc:'Doe 5 staartroven',check:(s,r)=>r.raids>=5},
+ {id:'island',e:'🏝',name:'Eilandbouwer',desc:'Maak 1 heel eiland af',check:(s)=>s.done>=1},
+ {id:'math',e:'🧠',name:'Rekenkampioen',desc:'Maak 10 sommen goed',check:(s,r)=>r.sums>=10}
+];
+const earnedTrophies=()=>{const r=ensureRecords();return TROPHIES.filter(t=>t.check(save,r))};
+function renderTrophies(){
+ const box=$('trophyBody');if(!box)return;
+ const board=ensureBoard(),r=ensureRecords(),got=new Set(earnedTrophies().map(t=>t.id));
+ const mHtml=board.map((m,i)=>{const d=boardDef(m.id),pct=Math.min(100,Math.round(100*m.p/m.g)),done=m.p>=m.g;
+  const right=done?`<button class="green claimBtn" data-claim="${i}" style="padding:6px 12px;margin:0;font-size:14px">🎁 Claim +${d.reward} 🧱</button>`:`<span style="color:#ffe14d">${m.p}/${m.g} · +${d.reward} 🧱</span>`;
+  return `<div class="boardItem"${done?' style="border:2px solid #00d68f"':''}><div class="boardRow"><span>${d.e} ${d.text}</span>${right}</div><div class="boardBar"><i style="width:${pct}%"></i></div></div>`}).join('');
+ const recTiles=[
+  ['🐉 Langste slang',r.maxLen],['🔥 Hoogste combo',r.maxCombo],['⚡ Snelste baas',r.fastBoss?r.fastBoss+'s':'—'],
+  ['👑 Bazen verslagen',Math.max(r.bossWins,save.boss)],['🐞 Beestjes',r.bugs],['🐍 Slangen',r.snakes],
+  ['🎯 Missies klaar',r.missionsDone],['🧠 Sommen goed',r.sums]
+ ].map(([l,v])=>`<div class="recTile"><b>${v}</b><small>${l}</small></div>`).join('');
+ const trHtml=TROPHIES.map(t=>`<div class="trCard${got.has(t.id)?' got':''}"><div class="ico">${t.e}</div><b>${t.name}</b><small>${t.desc}</small></div>`).join('');
+ box.innerHTML=`<h3>🎯 3 Actieve Missies</h3><div class="boardList">${mHtml}</div><h3>📊 Mijn Records</h3><div class="recGrid">${recTiles}</div><h3>🏆 Prijzenkast (${got.size}/${TROPHIES.length})</h3><div class="trophyGrid">${trHtml}</div>`;
+ for(const b of box.querySelectorAll('[data-claim]'))b.onclick=()=>claimBoardMission(Number(b.dataset.claim))}
+function openTrophies(){renderTrophies();$('trophyBox').classList.add('on')}
 function syncMission(){
  $('sumMission').disabled=!save.mathGroup;
  if(!save.mathGroup&&save.mission==='sum')save.mission='';
@@ -363,7 +460,7 @@ function stepBugs(dt){
    const d=Math.hypot(s.x-b.x,s.y-b.y);
    if(d<=rad(s)+BUG_RADIUS){startChomp(s);s.len*=1.1;G.bugs.splice(i,1);
     popCubes(b.x,b.y,[col,'#ffe958'],7,.9);
-    if(isHuman(s)){if(s===player)run.bug=name;missionPoint('bug');pop(b.x,b.y-22,name+' +10%',col,18);SFX.plop(5)}break}
+    if(isHuman(s)){if(s===player)run.bug=name;ensureRecords().bugs++;boardProgress('bugs',1);missionPoint('bug');pop(b.x,b.y-22,name+' +10%',col,18);SFX.plop(5)}break}
    if(d<hd){hd=d;threat=s}
   }
   if(G.bugs[i]!==b)continue;
@@ -773,6 +870,7 @@ function buildMenu(){
  const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
  $('info').textContent=`🧱 Blokjes: ${save.blocks}  ·  ⭐ Sterren: ${st}  ·  Volgende eindbaas: ${bossLen(save.boss)} bolletjes lang`;
  const p2b=$('p2SkinBtn');if(p2b)p2b.textContent=`🐍 P2: ${SK[save.skin2%SK.length].n}`;
+ const tb=$('trophyBtn');if(tb){const ready=boardReadyCount();tb.textContent=ready?`🎁 Prijzen (${ready} klaar!)`:`🏆 Prijzen (${earnedTrophies().length}/${TROPHIES.length})`;tb.style.borderColor=ready?'#00e08d':''}
  buildStyleBar();
 }
 function showScreen(id){if(id!=='menu')resetVisitor();for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);$('boostBtn').style.display=$('pauseBtn').style.display=id==='none'?'block':'none';
@@ -1245,9 +1343,9 @@ function leaveNest(){
  if(caught){SFX.gold();pixelBurst(player.x,player.y,neon[1])}}
 function startRound(island=null,p2Mode=null){
  G={mode:'round',w:2200,h:1800,time:60,t:0,intro:0,msg:'',msgT:0,respawn:0,lastLen:12,aiCount:7,orbCount:450,fruitCount:4,land:landOf(island?.l??save.land),small:false,p2Mode:p2Mode||null,duel:[0,0]};
- paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0,raids:0,chests:0,island,p2Mode:p2Mode||null};ptr.swipe=null;p1Swipe=null;p2Swipe=null;touchPts.clear();
- if(save.mission==='bug'||(save.mission==='sum'&&save.mathGroup)){
-  run.mission=save.mission;run.progress=0;run.goal=run.mission==='bug'?2:3}
+ paused=false;snakes=[];orbs=[];parts=[];fruits=[];holes=[];pops=[];run={best:0,raids:0,chests:0,maxLen:12,boardDone:[],island,p2Mode:p2Mode||null};ptr.swipe=null;p1Swipe=null;p2Swipe=null;touchPts.clear();
+ if(save.mission&&ROUND_GOALS[save.mission]&&(save.mission!=='sum'||save.mathGroup)){
+  run.mission=save.mission;run.progress=0;run.goal=ROUND_GOALS[save.mission]}
  makeField(6,[[G.w/2,G.h/2,360]]);
  const p1x=p2Mode?G.w/2-180:G.w/2;
  player=mkSnake(p1x,G.h/2,12,SK[save.skin],{base:150,turn:4.6});player.invuln=2.5;snakes.push(player);
@@ -1325,6 +1423,8 @@ function setMsg(t,s){G.msg=t;G.msgT=s}
 function pop(x,y,t,col,size){pops.push({x,y,t:1.1,txt:t,col:col||'#fff',size:size||22})}
 const mult=()=>1+Math.min(4,Math.floor((G.combo||0)/10));
 function addCombo(n){const before=mult();G.combo=(G.combo||0)+n;G.comboT=1.3;run.best=Math.max(run.best,G.combo);
+ const recs=ensureRecords();if(G.combo>recs.maxCombo){if(recs.maxCombo>0&&!run.newComboRec)run.newComboRec=true;recs.maxCombo=G.combo}
+ boardProgress('combo',G.combo,true);if(G.combo>=20)missionPoint('combo');
  const m=mult();if(m>before){pixelBurst(player.x,player.y,neon[m-2]);pop(player.x,player.y-40,`COMBO x${m}!`,'#ff9f1a',34);[0,1,2].forEach(i=>tone(600+m*120+i*120,.1,'square',.1,0,i*.05));shake(4)}}
 function finish(win,why,quiet){
  closeFieldMath();G.mathPickup=null;
@@ -1332,6 +1432,10 @@ function finish(win,why,quiet){
  const lvl=save.boss,used=120-G.time,got=[win,win&&used<=60,win&&G.hits===0],n=got.filter(Boolean).length;
  if(!save.stars||typeof save.stars!=='object')save.stars={};save.stars[lvl]=Math.max(save.stars[lvl]||0,n);
  if(win&&G.boss)save.bossHeads=(save.bossHeads||[]).concat([G.boss.skin.h]);
+ const recs=ensureRecords(),peakLen=Math.max(run.maxLen||0,player?Math.floor(player.len):0),newRecs=[];
+ if(peakLen>recs.maxLen){if(recs.maxLen>0)newRecs.push(`langste slang ${peakLen}`);recs.maxLen=peakLen}
+ if(run.newComboRec)newRecs.push(`combo ${recs.maxCombo}`);
+ if(win){recs.bossWins++;const sec=Math.max(1,Math.round(used));if(!recs.fastBoss||sec<recs.fastBoss){if(recs.fastBoss>0)newRecs.push(`snelste baas ${sec}s`);recs.fastBoss=sec}boardProgress('boss',1)}
  const gain=(win?1000:200)+n*100;save.blocks+=gain;const gift=win?unlockRandom():-1;if(win)save.boss++;store();
  $('resGift').textContent=gift>=0?`🎁 Nieuwe slang vrijgespeeld: ${SK[gift].n}!`:'';$('resSkin').style.display=gift>=0?'inline-block':'none';
  if(gift>=0){const x=$('resSkin').getContext('2d');x.setTransform(1.375,0,0,1.375,0,0);drawSkinCard(x,SK[gift])}
@@ -1341,6 +1445,8 @@ function finish(win,why,quiet){
  const moment=run.bug?`Je ving een ${run.bug.toLowerCase()}!`:run.raids?`Je hapte ${run.raids} keer in een gouden staart!`:G.bites?`Je beet ${G.bites} keer in de eindbaas!`:`Grootste combo: ${run.best}.`;
  G.rewardText=`Je krijgt ${gain} blokjes${n?` (incl. ${n*100} sterren-bonus)`:''}! ${moment} ${win?'Volgende baas':'Probeer opnieuw, baas'}: ${bossLen(save.boss)} bolletjes lang.`;
  if(run.mission)G.rewardText+=run.progress===run.goal?' 🚩 Een nieuwe vlag voor je eiland!':` Missie: ${run.progress}/${run.goal}.`;
+ if(run.boardDone&&run.boardDone.length)G.rewardText+=` 🎯 Bordmissie klaar (${run.boardDone.length}×)!`;
+ if(newRecs.length)G.rewardText+=` 🏆 Nieuw record: ${newRecs.join(', ')}!`;
  $('resText').textContent=`${G.rewardText} Totaal: ${save.blocks} 🧱.`;
  G.puzzles=save.mathGroup?run.chests+(G.boss?1:0):0;
  G.question=null;$('resultMath').hidden=true;offerPuzzle();
@@ -1400,7 +1506,7 @@ function answerField(q,v){
  if(v!==q.value){
   if(!run.practice)run.practice={kind:q.kind,text:q.text,wait:true};
   setMsg(q.text.replace('?',q.value),2);return}
- player.len*=1.2;missionPoint('sum');pixelBurst(player.x,player.y,neon[3]);
+ player.len*=1.2;ensureRecords().sums++;boardProgress('sum',1);missionPoint('sum');pixelBurst(player.x,player.y,neon[3]);
  pop(player.x,player.y-28,'+20% lengte!','#ffe14d',24);SFX.gold()}
 $('skipMath').onclick=closeFieldMath;
 // Een tweede vinger op een antwoord mag de stuur- of boostvinger niet loslaten.
@@ -1660,7 +1766,8 @@ function eatSnake(l,w){
  for(let i=0;i<n;i++){const p=l.segs[Math.floor(i*l.segs.length/n)];addOrb(p.x+rnd(-8,8),p.y+rnd(-8,8),gain*.5/n+1)}
  boom(l.x,l.y,l.skin.c[0],24);popCubes(l.x,l.y,l.skin.c,12,1.2);
  if(isHuman(w)){SFX.nom();shake(5);buzz(40);if(w===player)addCombo(5);pop(l.x,l.y-30,'NOM!','#ffe14d',30);
-  if(l.role==='loot'){save.blocks+=30;store();pop(l.x,l.y-62,'+30 🧱 SCHATSLANG!','#ffd700',28);popCubes(l.x,l.y,['#ffd700','#fff3a0','#ff9f1a'],14,1.35);SFX.gold()}
+  if(l.ai){ensureRecords().snakes++;boardProgress('snakes',1)}
+  if(l.role==='loot'){save.blocks+=30;boardProgress('loot',1);store();pop(l.x,l.y-62,'+30 🧱 SCHATSLANG!','#ffd700',28);popCubes(l.x,l.y,['#ffd700','#fff3a0','#ff9f1a'],14,1.35);SFX.gold()}
   if(G.p2Mode==='duel'&&isHuman(l)){const idx=w===player?0:1;G.duel[idx]=(G.duel[idx]||0)+1;pop(l.x,l.y-58,`⚔️ ${nameOf(w)} PAKT ${nameOf(l)}!`,idx?'#62d0ff':'#7dffb5',26)}}
  if(isHuman(l)){SFX.hurt();shake(14);buzz(250)}
  if(l===player){G.lastLen=l.len;if(G.mode==='boss'){if(player2?.alive){G.respawn=4;setMsg(`${nameOf(l)} geraakt! Speler 2 houdt vol...`,2)}else finish(false,'De eindbaas of een andere slang heeft je opgegeten!')}else{G.respawn=1.6;setMsg(player2?`${nameOf(l)} komt zo terug!`:'Au! Je wordt zo opnieuw geboren...',1.6)}}
@@ -1678,7 +1785,7 @@ function collisions(){
    if(hit<0)continue;
    if(hit>=tail){
     if(!(b.nextRob>G.t)){const n=Math.min(5,b.segs.length-tail);b.segs.length-=n;b.len-=n;a.len+=n;updBB(b);
-     startChomp(a);run.raids++;b.nextRob=G.t+.7;b.robbedUntil=G.t+2;b.hitFlash=G.t+.18;b.hitSeg=tail;b.t=0;
+     startChomp(a);run.raids++;ensureRecords().raids++;boardProgress('raid',1);missionPoint('raid');b.nextRob=G.t+.7;b.robbedUntil=G.t+2;b.hitFlash=G.t+.18;b.hitSeg=tail;b.t=0;
      pop(a.x,a.y-25,`Staartroof! +${n}`,'#ffe14d',22);boom(a.x,a.y,'#ffd34d',10);popCubes(a.x,a.y,['#ffd34d','#fff3a0'],8,1);SFX.nom()}
     continue}
    const as=a.star>0,bs=b.star>0;if(as&&bs)continue;
@@ -1708,6 +1815,7 @@ function update(dt){
   return}
  const active=G.mode==='round'||G.mode==='intro'||G.mode==='boss';if(!active)return;
  if(players().some(a=>a.alive))playerControl();
+ if(player?.alive)run.maxLen=Math.max(run.maxLen||0,Math.floor(player.len));
  for(const s of snakes){if(!s.alive)continue;if(s.invuln>0)s.invuln-=dt;if(s.fast>0)s.fast-=dt;if(s.big>0)s.big-=dt;if(s.star>0)s.star-=dt;
   if(s.mag>0)s.mag-=dt;
   if(s.boss)bossThink(s,dt);else if(s.ai)aiThink(s,dt);moveSnake(s,dt);
@@ -1727,7 +1835,7 @@ function update(dt){
  // bolletjes eten
  for(const s of snakes){if(!s.alive||s.boss)continue;const r=rad(s),pr=r+(s.mag>0?280:60),pull=pr*pr,eat=(r+12)*(r+12),ps=s.mag>0?600:330;
   for(let i=orbs.length-1;i>=0;i--){const o=orbs[i],dx=s.x-o.x,dy=s.y-o.y,d=dx*dx+dy*dy;
-   if(d<eat){startChomp(s);if(isHuman(s)){if(s===player)addCombo(o.gold?3:1);s.len+=o.v*(1+(s===player?mult()-1:0)*.25);if(o.gold){pixelBurst(o.x,o.y,neon[2]);SFX.gold();shake(4);pop(o.x,o.y-30,'+20 GOUD! ✨','#ffd700',30)}else{boom(o.x,o.y,o.c,3);SFX.plop(Math.min(12,G.combo/4))}}else s.len+=o.v*.5;orbs[i]=orbs[orbs.length-1];orbs.pop()}
+   if(d<eat){startChomp(s);if(isHuman(s)){if(s===player)addCombo(o.gold?3:1);s.len+=o.v*(1+(s===player?mult()-1:0)*.25);boardProgress('orbs',1);if(o.gold){missionPoint('gold');boardProgress('gold',1);pixelBurst(o.x,o.y,neon[2]);SFX.gold();shake(4);pop(o.x,o.y-30,'+20 GOUD! ✨','#ffd700',30)}else{boom(o.x,o.y,o.c,3);SFX.plop(Math.min(12,G.combo/4))}}else s.len+=o.v*.5;orbs[i]=orbs[orbs.length-1];orbs.pop()}
    else if(d<pull){const k=Math.min(1,ps*dt/Math.sqrt(d));o.x+=dx*k;o.y+=dy*k}}}
  for(const s of snakes){if(!s.alive||s.boss)continue;const lim=(rad(s)+24)*(rad(s)+24);
   for(let i=fruits.length-1;i>=0;i--){const f=fruits[i],dx=f.x-s.x,dy=f.y-s.y;if(dx*dx+dy*dy<lim){const msg=applyFruit(s,f.k);fruits.splice(i,1);boom(f.x,f.y,'#ffe14d',14);popCubes(f.x,f.y,['#ffe14d','#fff'],6,.85);if(isHuman(s)){setMsg(msg,1.6);f.k==='s'?SFX.star():f.k==='h'?SFX.shield(true):SFX.power();buzz(30)}}}
@@ -2637,7 +2745,7 @@ function drawRadar(){
 function hud(){
  const p=player,fs=clamp(W/48,15,21);let ly=pill(player2?`🐍 P1 ${p.alive?lengthLabel(p):'…'}`:`🐍 ${p.alive?lengthLabel(p):0}`,12,12,fs+3,'#7dffb5','left');
  if(player2)ly=pill(`🐍 P2 ${player2.alive?lengthLabel(player2):'…'}`,12,ly,fs+2,'#62d0ff','left');
- if(run.mission)ly=pill(run.progress===run.goal?'🚩 ✓':`${run.mission==='bug'?'🐞':'➕'} ${run.progress}/${run.goal}`,12,ly,fs,'#ffe14d','left');
+ if(run.mission)ly=pill(run.progress===run.goal?'🚩 ✓':`${ROUND_ICONS[run.mission]||'🎯'} ${run.progress}/${run.goal}`,12,ly,fs,'#ffe14d','left');
  for(const [icon,{timer}] of Object.entries(FR)){const t=p[timer];if(!p.alive||!timer||!(t>0))continue;
   const ending=t<=3,light=58+(calmHud?.matches?0:6*Math.cos(t*TAU));
   ly=pill(`${Math.ceil(t)}s${ending?' !':''}`,12,ly,fs,ending?'#241600':'#fff','left',ending?`hsl(42,95%,${light}%)`:null,icon)}
@@ -2750,6 +2858,11 @@ function drawIsland(){
  ic.font='bold 22px "Trebuchet MS",Arial';ic.textAlign='left';ic.fillStyle='#fff';ic.strokeStyle='rgba(0,0,0,.5)';ic.lineWidth=4;
  const t=`Land: ${L.name}  ${built}/25`;ic.strokeText(t,14,32);ic.fillText(t,14,32);
  const t2=`🧱 ${save.blocks}  (1 stukje = 100 blokjes)`;ic.textAlign='right';ic.strokeText(t2,IW-14,32);ic.fillText(t2,IW-14,32);
+ const trs=earnedTrophies();
+ if(trs.length){
+  const label=`🏆 ${trs.length}/${TROPHIES.length} ${trs.map(x=>x.e).join('')}`;
+  ic.font='bold 18px "Trebuchet MS",Arial';ic.textAlign='right';ic.fillStyle='#ffe14d';
+  ic.strokeText(label,IW-14,58);ic.fillText(label,IW-14,58);ic.font='bold 22px "Trebuchet MS",Arial'}
  if(save.flags){
   const colors=['#ff5168','#ffe14d','#46f8c1','#b493ff','#ff9427'];
   for(let i=0;i<Math.min(10,save.flags);i++){
@@ -3073,7 +3186,11 @@ muteBtn.onclick=e=>{save.mute=!save.mute;store();setMute();audioInit();SFX.click
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,audioInit,{passive:true});
 for(const b of document.querySelectorAll('button'))if(b.id!=='boostBtn'&&b.id!=='boostBtn2'&&b.id!=='muteBtn'&&b.id!=='pauseBtn')b.addEventListener('click',()=>SFX.click());
 $('play').onclick=play;
+$('trophyBtn').onclick=openTrophies;
+$('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
+$('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 const releases=[
+ ['1.37.0','Nieuw: een roterend 3-missiebord met blokjesbeloningen, extra rondemissies en een echte Record- & Prijzenkast met 8 trofeeën (ook op je eiland!).'],
  ['1.36.0','Speel nu met z’n tweeën op één iPad of Chromebook! Kies 2P Samen (samen tegen de eindbaas!) of 2P Duel (60 seconden wie de grootste slang wordt).'],
  ['1.35.0','Ronde-events (Gouden Regen en Fruitstorm!), slangen met eigen karakter (Schicht, Gulzigaard en de Schatslang voor extra blokjes) en een epische VS-intro vlak voor de eindbaas!'],
  ['1.34.0','Elke eindbaas heeft nu een eigen land-wapen (zoals vuurballen, ijskegels, slijmbommen, schokgolven of een regenboogstraal) met duidelijke waarschuwing; hogere bazen worden niet meer oneindig lang!'],
