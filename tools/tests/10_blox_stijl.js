@@ -10,3 +10,6 @@ field.value='  Zoë  ';field.fire('input');field.fire('blur');
 assert(field.value==='Zoë'&&nameOf(player)==='Zoë'&&JSON.parse(localStorage.getItem('slangenrijk')).playerName==='Zoë','saved display name');
 field.value=' ';field.fire('input');field.fire('blur');assert(field.value==='Marcus'&&nameOf(player)==='Marcus','reset name');
 for(const L of [...LANDS,...secondLap,GAME_LAND]){assert(WEATHER[L.deco],'weather for '+L.deco);drawWeather(L)}
+startRound();popCubes(player.x,player.y,['#ffe14d','#ff6139'],10,1);assert(G.debris.length===10,'3D debris spawned');
+step(20);assert(G.debris.some(p=>p.z>=0),'debris bounces above ground');
+const ab=[];angerVoxels((...x)=>ab.push(x),player,rad(player),1);assert(ab.length===5,'3D anger voxels');
