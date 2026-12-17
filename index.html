@@ -234,6 +234,16 @@ body.blox button.blue{background:#335fff}
 .heroBtns{display:grid;grid-template-columns:1fr;gap:7px;width:100%}
 .heroBtns button{margin:0;padding:8px 10px;font-size:14px;min-height:42px;justify-content:flex-start;background:#253349;border:2px solid #3c5375;color:#eef6ff;box-shadow:0 3px 0 rgba(0,0,0,.45)}
 .heroBtns button:hover{background:#2d405c}
+.heroBtns .goalBtn{grid-column:1/-1;align-items:center;gap:8px;padding:5px 10px;min-height:0;background:linear-gradient(#2c3b22,#22301b);border-color:#6f9a3a;text-align:left}
+.heroBtns .goalBtn:hover{background:linear-gradient(#34472a,#2a3a20)}
+.goalBtn canvas{width:34px;height:34px;flex:none}
+.goalCol{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.goalCol small{font-size:10px;line-height:1;color:#b8d890;text-transform:uppercase;letter-spacing:.06em}
+.goalCol b{font-size:15px;line-height:1.1;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goalCol .landBar{height:8px}
+.goalBar{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.13);overflow:hidden}
+.goalBar i{display:block;height:100%;background:#ffe14d;box-shadow:inset 0 -2px 0 #c98a00}
+#toIsland .badge{margin-left:8px;font-size:13px;background:#ffe14d;color:#3a2a00;padding:2px 8px;border-radius:999px}
 .heroBtns .badge{margin-left:auto;font-size:11px;background:rgba(0,0,0,.35);padding:2px 7px;border-radius:999px;color:#ffe14d}
 .lobbyRight{display:flex;flex-direction:column;justify-content:space-between}
 .lobbyDock{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:min(880px,100%);margin-top:2px}
@@ -349,6 +359,7 @@ body.blox #ic{border-radius:10px}
         <div class="heroName" id="heroName"></div>
         <div class="heroTags" id="heroTags"></div>
         <div class="heroBtns" style="margin-top:6px">
+          <button id="goalBtn" class="p2Chip goalBtn" type="button"></button>
           <button id="shopBtn" class="p2Chip" type="button"></button>
           <button id="trophyBtn" class="p2Chip" type="button"></button>
         </div>
@@ -1305,6 +1316,7 @@ function buildMenu(){
  if($('shopEquip'))$('shopEquip').textContent=`Hoed: ${hatDef.n} · Spoor: ${trDef.n}`;
  const sb=$('shopBtn');if(sb){sb.innerHTML='';const hc=document.createElement('canvas');hc.width=hc.height=30;drawMiniHead(hc,sk,save.hat==='none'?'prop':save.hat);sb.appendChild(hc);sb.appendChild(document.createTextNode('Hoedenwinkel'));const bg=document.createElement('span');bg.className='badge';bg.textContent=`${save.hats.length}/${HATS.length}`;sb.appendChild(bg)}
  const islB=$('toIsland');if(islB){islB.innerHTML='';const ic=document.createElement('canvas');ic.width=ic.height=32;drawTrophyVoxel(ic,'island',.62);islB.appendChild(ic);islB.appendChild(document.createTextNode('Mijn eiland'))}
+ renderGoal();
  const p2b=$('p2SkinBtn');if(p2b){const s2=SK[save.skin2%SK.length];p2b.innerHTML='';const p2c=document.createElement('canvas');p2c.width=p2c.height=30;drawMiniHead(p2c,s2);p2b.appendChild(p2c);p2b.appendChild(document.createTextNode(`P2: ${s2.n}`))}
  const tb=$('trophyBtn');if(tb){const ready=boardReadyCount();tb.innerHTML='';const tc=document.createElement('canvas');tc.width=tc.height=30;drawTrophyVoxel(tc,'boss1',.56);tb.appendChild(tc);tb.appendChild(document.createTextNode('Prijzen & Missies'));const bg=document.createElement('span');bg.className='badge';bg.textContent=ready?`${ready} klaar!`:`${earnedTrophies().length}/${TROPHIES.length}`;if(ready){bg.style.background='#00b06f';bg.style.color='#fff'}tb.appendChild(bg);tb.style.borderColor=ready?'#00e08d':''}
  buildStyleBar();
@@ -3719,17 +3731,32 @@ const TOOLS=[[1,'Land'],[2,'Boom'],[3,'Huisje'],[4,'Vijver'],[5,'Bloemen'],[6,'K
 let tool=1,pets=[],islLast=0,bubble=null;
 function iconCanvas(id,css=30){const cv=document.createElement('canvas');cv.width=cv.height=css*2;cv.setAttribute('aria-hidden','true');drawIcon(cv.getContext('2d'),id,css,css,css*1.5);return cv}
 function buildTools(){const t=$('tools');t.innerHTML='';for(const[k]of TOOLS){const b=document.createElement('button');b.className='tool'+(k===tool?' on':'');b.appendChild(iconCanvas('tile:'+k));b.appendChild(document.createTextNode(toolName(k)));b.onclick=()=>{tool=k;SFX.click();buildTools()};t.appendChild(b)}}
-function landProgress(box,next=true){
+function landProgress(box){
  const built=(save.tiles||[]).filter(Boolean).length,can=Math.min(25-built,Math.floor(save.blocks/100)),L=landOf(save.land);
  const info=document.createElement('div'),top=document.createElement('div'),name=document.createElement('b'),bar=document.createElement('div');
  info.className='resLandInfo';top.className='landTop';name.textContent=`${L.name} ${built}/25`;top.appendChild(name);
- const tip=document.createElement(can?'em':'span');tip.textContent=can?`+${can} bouwen!`:next&&save.land!==24?`Daarna: ${landOf(save.land+1).name}`:'';top.appendChild(tip);
+ const tip=document.createElement(can?'em':'span');tip.textContent=can?`+${can} bouwen!`:built<25?`Nog ${100-save.blocks%100} blokjes`:'';top.appendChild(tip);
  bar.className='landBar';for(let i=0;i<25;i++){const t=document.createElement('i');if(i<built)t.className='b';else if(i<built+can)t.className='c';bar.appendChild(t)}
  info.appendChild(top);info.appendChild(bar);box.appendChild(info)}
+function nextGoal(){
+ const built=(save.tiles||[]).filter(Boolean).length,free=25-built,can=Math.min(free,Math.floor(save.blocks/100)),L=landOf(save.land);
+ if(can)return {k:'build',icon:'tile:2',label:`${L.name} ${built}/25`,text:`Bouw ${can} stukje${can>1?'s':''}!`,built,can};
+ if(free)return {k:'blocks',icon:'brick',label:'Nieuw eilandstukje',text:`Nog ${100-save.blocks%100} blokjes`,frac:save.blocks%100/100};
+ return {k:'boss',icon:'boss',label:'Volgende doel',text:`Versla baas ${bossLen(save.boss)}`}}
+function renderGoal(){
+ const b=$('goalBtn');if(!b)return;const g=nextGoal();b.innerHTML='';b.dataset.goal=g.k;b.appendChild(iconCanvas(g.icon,17));
+ const col=document.createElement('span'),lbl=document.createElement('small'),t=document.createElement('b'),bar=document.createElement('span');
+ col.className='goalCol';lbl.textContent=g.label;t.textContent=g.text;col.appendChild(lbl);col.appendChild(t);
+ if(g.k==='build'){bar.className='landBar';for(let i=0;i<25;i++){const c=document.createElement('i');if(i<g.built)c.className='b';else if(i<g.built+g.can)c.className='c';bar.appendChild(c)}col.appendChild(bar)}
+ else if(g.k==='blocks'){bar.className='goalBar';const f=document.createElement('i');f.style.width=Math.round(g.frac*100)+'%';bar.appendChild(f);col.appendChild(bar)}
+ b.appendChild(col);
+ b.setAttribute('aria-label','Volgende doel: '+g.text);
+ b.onclick=()=>{SFX.click();g.k==='build'?openIsland():$('play').click()};
+ const islB=$('toIsland');if(islB&&g.k==='build'){const bg=document.createElement('span');bg.className='badge';bg.textContent='+'+g.can;islB.appendChild(bg)}}
 function renderIslBar(){
  const box=$('islBar');box.innerHTML='';const chip=(cls,ico,html)=>{const d=document.createElement('div');d.className=cls;d.appendChild(ico);if(html!==undefined){const sp=document.createElement('span');sp.innerHTML=html;d.appendChild(sp)}box.appendChild(d);return d};
  chip('islBricks',iconCanvas('brick',17),`${save.blocks}`);
- landProgress(chip('islProg',iconCanvas('tile:2',17)),false);
+ landProgress(chip('islProg',iconCanvas('tile:2',17)));
  if(save.land!==24)chip('islNext',iconCanvas(`tile:2:${save.land+1}`,17),`Daarna: <em>${landOf(save.land+1).name}</em>`);
  const trs=earnedTrophies().length;if(trs)chip('islTrophy',iconCanvas('boss1',17),`${trs}/${TROPHIES.length}`)}
 function item(L,k,x,y){
@@ -4248,6 +4275,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.50.0','In het menu zie je nu je volgende doel: eilandstukjes bouwen, blokjes sparen of de baas verslaan.'],
  ['1.49.0','Het eiland is groter in beeld, met 3D-bouwknoppen en een balk die laat zien welk land hierna komt.'],
  ['1.48.0','Elk land heeft nu zijn eigen muziekje, het menu en je eiland hebben rustige muziek en elk baaswapen klinkt anders.'],
  ['1.47.1','Op de telefoon staan naam, rekenen en missie compacter, zodat je sneller bij de slangen bent.'],

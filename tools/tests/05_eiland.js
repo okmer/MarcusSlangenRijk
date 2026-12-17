@@ -1,7 +1,7 @@
 const click=(i,j)=>{const q=tileXY(i,j);els.ic.fire('pointerdown',{clientX:q[0],clientY:q[1]-BH})};
 save.blocks=3000;openIsland();assert(els.island.classList.contains('on'),'island open');
 const barText=e=>(e._h||'')+(e.textContent||'')+(e.children||[]).map(barText).join('');
-assert(barText(els.islBar).includes('3000')&&barText(els.islBar).includes('Daarna: <em>'+landOf(save.land+1).name),'eilandbalk toont blokjes en volgend land');
+assert(barText(els.islBar).includes('3000')&&barText(els.islBar).includes('Daarna: <em>'+landOf(save.land+1).name)&&barText(els.islBar).includes('+25 bouwen!'),'eilandbalk toont blokjes en volgend land');
 tool=4;click(2,2);assert(save.tiles[12]===4&&save.blocks===2900,'pond built');
 assert(barText(els.islBar).includes('2900')&&barText(els.islBar).includes('1/25'),'eilandbalk ververst na bouwen');
 tool=6;click(2,2);assert(save.tiles[12]===4&&save.blocks===2900,'bezette tegel en saldo blijven intact');
@@ -19,3 +19,9 @@ openIsland();assert(pets.length===2&&pets[1].boss,'boss pet');
 save.blocks=5000;tool=2;pets=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(!save.tiles[i*N+j])click(i,j);
 assert(save.land===1&&save.past.length===1&&save.past[0].t.includes(6)&&save.past[0].t.includes(2)&&save.tiles.every(v=>!v),'land done + past saved');
 for(let k=0;k<20;k++){__now+=16;islandLoop(__now)}
+// volgende doel in het menu
+save.blocks=340;save.tiles=Array(25).fill(0);save.tiles[0]=1;showScreen('menu');buildMenu();
+assert(nextGoal().k==='build'&&nextGoal().can===3&&barText(els.toIsland).includes('+3'),'doel: 3 stukjes bouwen, badge op eilandknop');
+els.goalBtn.onclick();assert(els.island.classList.contains('on'),'doelknop opent het eiland');
+save.blocks=40;assert(nextGoal().k==='blocks'&&nextGoal().text.includes('60'),'doel: blokjes sparen voor een stukje');
+save.land=24;save.tiles=Array(25).fill(1);assert(nextGoal().k==='boss'&&nextGoal().text.includes(bossLen(save.boss)),'doel: baas als alles gebouwd is');
