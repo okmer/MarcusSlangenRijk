@@ -28,6 +28,7 @@ Dit is een werklog en overdracht, zodat een volgende sessie direct verder kan. D
 - Testen zijn snel flaky door random spawns. Isoleer ze door `orbs`, `fruits` en `holes` te legen, `G.aiCount=0` te zetten en de speler `invuln=999` te geven.
 
 ## Geschiedenis (commits)
+- Sinds 1.53.0 beweegt Marcus op het menupodium in een lus van 10 seconden (`heroKid(t)`): ademen en knipperen (`o.blink`), naar de slang kijken, zwaaien met een vloeiend opgaande arm (`o.raise`) en de andere kant op kijken. `stepHeroStage` tekent het podium op ongeveer 30 fps opnieuw, alleen als het menu zichtbaar is, het tabblad niet verborgen is en de winkel en uitleg dicht zijn. Bij verminderde beweging blijft het stilstaande zwaaibeeld. Tikken op het podium opent nog steeds de Hoedenwinkel.
 - Sinds 1.52.0 rijdt Marcus op de slang van P1, zoals een zandwormrijder in Dune. Dit is alleen visueel; P2 heeft geen ruiter.
   - `riderSpot(s)` zet hem op het lijf, `r*1.3` achter de kop. `riderU=r*.1275` maakt hem 1,5× zo groot (dat vroeg de gebruiker). Pose `ride` stuurt met de handen mee (`o.steer`, en `o.hands` geeft de handposities door). `reinVoxels` tekent de gouden ringen aan de kop en de touwen als blokjesketting.
   - `stepRider(dt)` (op `G.rider`, dus per ronde opnieuw) loopt door `ride → fall → wait → run → jump → ride`. Bij de landing juicht hij even.

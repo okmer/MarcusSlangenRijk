@@ -52,3 +52,7 @@ player.invuln=player2.invuln=0;player.len=80;player2.len=14;place(player,500,500
 collisions();assert(!player2.alive&&G.duel[0]===1,'2P duel KO counted');
 G.time=0;step(1);assert(G.mode==='result'&&/wint|Gelijkspel/.test(els.resTitle.textContent),'2P duel ends with winner');
 quitGame();assert(!player2,'solo restored on quit');
+// menupodium: Marcus wacht naast de slang, kijkt naar de slang, knippert en zwaait af en toe
+const heroLoop=[...Array(100)].map((_,i)=>heroKid(i/10));
+assert(heroLoop.some(k=>k.pose==='wave'&&k.raise===1)&&heroLoop.some(k=>k.a<.5)&&heroLoop.some(k=>k.blink),'menu Marcus idles and waves');
+const heroT0=heroT;stepHeroStage(.5);assert(heroT>heroT0,'menu podium animates');

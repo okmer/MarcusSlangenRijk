@@ -624,6 +624,7 @@ const MARCUS_DINO=['......##.','......###','......#..','.....##..','#..####..','
 const MARCUS={skin:'#d58e62',hand:'#c9825a',shade:'#b5714b',hair:'#5c331c',hair2:'#7d4826',shirt:'#2f809c',shirt2:'#25667e',dino:'#86e6b6',
  shorts:'#f7987a',stripe:'#23242c',shoe:'#3b6db0',sole:'#eef4fb',cap:'#2b5b9c',spot:'#62c0d6',spot2:'#3fae8d',brim:'#1c376f',eye:'#5a3015'};
 // Poses: idle, walk, wave, cheer, fall, ride. Ride holds reins; o.steer (-1..1, + = right) pulls one hand back and o.hands receives both hand positions.
+// o.raise (0..1) lifts the waving arm smoothly; o.blink closes the eyes.
 function voxelMarcus(box,x,y,base,u,a,pose='idle',t=0,light=1,o=null){
  const M=MARCUS,cs=Math.cos(a),sn=Math.sin(a),ride=pose==='ride',up=pose==='cheer'||pose==='fall',ls=ride?2.6:1.95;
  let jump=0,bob=0,swing=0;
@@ -648,7 +649,8 @@ function voxelMarcus(box,x,y,base,u,a,pose='idle',t=0,light=1,o=null){
   put(0,side*5.1,14,3.8,2.5,2.9,M.shirt);
   const sh=[0,side*5.2,14.6];let el,ha;
   if(up){el=[.6,side*6.5,19];ha=[.9,side*5.7,24.5]}
-  else if(pose==='wave'&&side===-1){const w=Math.sin(t*10)*1.3;el=[.9,side*7,18.4];ha=[1.3,side*(6.6+w),23.6]}
+  else if(pose==='wave'&&side===-1){const w=Math.sin(t*10)*1.3,k=o?.raise??1,mix=(p,q)=>p.map((v,i)=>v+(q[i]-v)*k);
+   el=mix([0,side*5.4,11.5],[.9,side*7.4,18.6]);ha=mix([.2,side*5.5,8.9],[1.3,side*(7.8+w*k),24])}
   else if(ride){const st=o?.steer||0,pull=Math.max(0,side*st),push=Math.max(0,-side*st);
    el=[2-pull*1.6,side*6.6,12.6];ha=[5.2-pull*3.4+push*.9,side*4.6,12.2+pull*1.4]}
   else{const sw=pose==='walk'?-side*swing*2.2:0;el=[sw*.5,side*5.4,11.5];ha=[.2+sw,side*5.5,8.9]}
@@ -663,7 +665,7 @@ function voxelMarcus(box,x,y,base,u,a,pose='idle',t=0,light=1,o=null){
  put(3.95,-2.3,23.8,.8,3.8,1.6,M.hair);put(3.95,1.6,24.1,.8,4,1.3,M.hair2);
  const happy=up||pose==='wave'||ride;
  for(const side of [-1,1]){
-  if(up){put(4.15,side*1.95,21.4,.3,2.4,.6,M.hair)}
+  if(up||o?.blink){put(4.15,side*1.95,21.4,.3,2.4,.6,M.hair)}
   else{put(4.08,side*1.95,20.3,.4,2.5,2.7,'#fffaf0');put(4.25,side*1.8,20.3,.3,1.7,2.1,M.eye);put(4.38,side*1.45,21.5,.2,.6,.6,'#ffffff')}
   put(4.15,side*1.95,23.15,.3,2.3,.45,M.hair)}
  put(4.45,0,19.6,.7,1.1,1.1,M.shade);
@@ -694,8 +696,21 @@ function drawHeroStage(cv,skIdx=save.skin,hat=save.hat,k=1,kid=null){
   pts.forEach(([px,py],i)=>{const sc=.78+i*.07;box(px,py,1,r*1.12*sc,r*1.12*sc,r*1.08*sc,sk.c[i%sk.c.length],.35,.96)});
   arenaHead(box,17,5,.58,r,sk,sk.c,0,1,0);
   voxelHat(box,17,5,.58,r,hat,0,.45,sk,!!save.pixelCrown);
-  if(kid)voxelMarcus(box,-57,-1,0,1.4,1.15,kid,kid==='cheer'?.22:.1);
+  if(kid){const k=typeof kid==='string'?{pose:kid}:kid;
+   voxelMarcus(box,-57,-1,0,1.4,k.a??1.15,k.pose,k.t??(k.pose==='cheer'?.22:.1),1,{raise:k.raise??1,blink:k.blink})}
  })}
+// Menu podium: Marcus waits next to the snake. A 10 s loop: breathe and blink, look at the snake, wave, look the other way.
+let heroT=0,heroWait=0;
+function heroKid(t){
+ const c=t%10,ease=k=>k*k*(3-2*k),seg=(a,b)=>ease(clamp((c-a)/(b-a),0,1));
+ const a=1.15+(.3-1.15)*(seg(2.2,2.7)-seg(4,4.5))+(2.05-1.15)*(seg(7.6,8.1)-seg(9,9.5));
+ const wave=c>=5.1&&c<7;
+ return {pose:wave?'wave':'idle',a,t,raise:wave?Math.min(1,(c-5.1)/.25,(7-c)/.25):0,blink:t%3.4<.13}}
+function stepHeroStage(dt){
+ const hs=$('heroStage');
+ if(!hs||calmHud?.matches||document.hidden||$('shopBox').classList.contains('on')||$('helpBox').classList.contains('on'))return;
+ heroT+=dt;if((heroWait-=dt)>0)return;heroWait=1/30;
+ drawHeroStage(hs,save.skin,save.hat,1,heroKid(heroT))}
 function openShop(){
  buyStyle='';buildStyleBar();
  const st=$('shopStage');if(st)drawHeroStage(st);
@@ -1366,7 +1381,7 @@ function buildMenu(){
  const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
  const sk=SK[save.skin]||SK[0],hatDef=HATS.find(h=>h.id===save.hat)||HATS[0],trDef=trailById(save.trail);
  $('info').innerHTML=`<span class="statPill"><i class="brik"></i> <b>${save.blocks}</b> Blokjes</span><span class="statPill"><i class="strik"></i> <b>${st}</b> Sterren</span><span class="statPill">Eindbaas: <b>${bossLen(save.boss)}</b></span>`;
- const hs=$('heroStage');if(hs)drawHeroStage(hs,save.skin,save.hat,1,'wave');
+ const hs=$('heroStage');if(hs)drawHeroStage(hs,save.skin,save.hat,1,calmHud?.matches?'wave':heroKid(heroT));
  const ss=$('shopStage');if(ss)drawHeroStage(ss);
  if($('heroLand'))$('heroLand').textContent=landOf(save.land).name;
  if($('heroName'))$('heroName').textContent=sk.n;
@@ -4422,6 +4437,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.53.0','In het menu staat Marcus niet meer stil: hij kijkt naar je slang, knippert met zijn ogen en zwaait af en toe naar je.'],
  ['1.52.0','Marcus rijdt nu zelf op je slang, met teugels, net als in Dune! Ga je af, dan rent hij naar je nieuwe slang en springt er weer op.'],
  ['1.51.0','Marcus zelf is er als 3D-blokjespoppetje: hij staat naast je slang en loopt over je eiland, tussen 3D-slangetjes. Tik op hem en hij zwaait!'],
  ['1.50.0','In het menu zie je nu je volgende doel: eilandstukjes bouwen, blokjes sparen of de baas verslaan.'],
@@ -4557,7 +4573,7 @@ buildMenu();
 
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
- if($('menu').classList.contains('on')){stepVisitor(dt);stepSelectedCard(dt)}
+ if($('menu').classList.contains('on')){stepVisitor(dt);stepSelectedCard(dt);stepHeroStage(dt)}
  if(arcade&&$('arcade').classList.contains('on'))stepArcade(dt);
  if(!paused&&playing()){update(dt);if(playing())render();music()}
  requestAnimationFrame(frame)}
