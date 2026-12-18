@@ -623,20 +623,22 @@ function overHex(base,over){const m=over.match(/[\d.]+/g).map(Number),a=m[3]??1,
 const MARCUS_DINO=['......##.','......###','......#..','.....##..','#..####..','.######..','..#..#...'];
 const MARCUS={skin:'#d58e62',hand:'#c9825a',shade:'#b5714b',hair:'#5c331c',hair2:'#7d4826',shirt:'#2f809c',shirt2:'#25667e',dino:'#86e6b6',
  shorts:'#f7987a',stripe:'#23242c',shoe:'#3b6db0',sole:'#eef4fb',cap:'#2b5b9c',spot:'#62c0d6',spot2:'#3fae8d',brim:'#1c376f',eye:'#5a3015'};
-function voxelMarcus(box,x,y,base,u,a,pose='idle',t=0,light=1){
- const M=MARCUS,cs=Math.cos(a),sn=Math.sin(a);
+// Poses: idle, walk, wave, cheer, fall, ride. Ride holds reins; o.steer (-1..1, + = right) pulls one hand back and o.hands receives both hand positions.
+function voxelMarcus(box,x,y,base,u,a,pose='idle',t=0,light=1,o=null){
+ const M=MARCUS,cs=Math.cos(a),sn=Math.sin(a),ride=pose==='ride',up=pose==='cheer'||pose==='fall',ls=ride?2.6:1.95;
  let jump=0,bob=0,swing=0;
  if(pose==='walk'){swing=Math.sin(t*9);bob=Math.abs(Math.cos(t*9))*.5}
  else if(pose==='cheer'){jump=Math.max(0,Math.sin(t*7))*4.5}
+ else if(ride)bob=-.7+Math.sin(t*8)*.25;
  else bob=Math.sin(t*2.2)*.15;
  const put=(f,s,z,l,w,h,col,zb=jump+bob)=>box(x+(cs*f-sn*s)*u,y+(sn*f+cs*s)*u,base+(z+zb)*u,l*u,w*u,h*u,col,a,light);
  const chain=(p,q,w,col,n=3)=>{for(let i=0;i<n;i++){const k=(i+.5)/n;put(p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k,p[2]+(q[2]-p[2])*k-w/2,w,w,w,col)}};
  // legs and sneakers
  for(const side of [-1,1]){
   const st=pose==='walk'?side*swing*1.7:0,lift=pose==='walk'?Math.max(0,side*swing)*.9:0,zb=jump+lift;
-  put(.7+st,side*1.95,0,4.6,3.1,.8,M.sole,zb);put(.4+st,side*1.95,.8,3.8,2.8,1.6,M.shoe,zb);put(2.1+st,side*1.95,.8,1.1,2.5,1.1,M.sole,zb);
-  put(st*.5,side*1.95,2.3,2.2,2.2,3.8,M.skin,zb+bob*.5);
-  put(st*.3,side*2,5.7,4.3,3.9,3.4,M.shorts);put(st*.3,side*3.98,5.9,1.8,.3,3.1,M.stripe)}
+  put(.7+st,side*ls,0,4.6,3.1,.8,M.sole,zb);put(.4+st,side*ls,.8,3.8,2.8,1.6,M.shoe,zb);put(2.1+st,side*ls,.8,1.1,2.5,1.1,M.sole,zb);
+  put(st*.5,side*ls,2.3,2.2,2.2,3.8,M.skin,zb+bob*.5);
+  put(st*.3,side*(ls+.05),5.7,4.3,3.9,3.4,M.shorts);put(st*.3,side*(ls+2.03),5.9,1.8,.3,3.1,M.stripe)}
  put(0,0,8.5,4.5,8.2,1.4,M.shorts);
  // shirt with a little line-art dino on the front
  put(0,0,9.6,4.8,8.8,7.2,M.shirt);put(0,0,9.6,4.9,8.9,.7,M.shirt2);
@@ -645,10 +647,13 @@ function voxelMarcus(box,x,y,base,u,a,pose='idle',t=0,light=1){
  for(const side of [-1,1]){
   put(0,side*5.1,14,3.8,2.5,2.9,M.shirt);
   const sh=[0,side*5.2,14.6];let el,ha;
-  if(pose==='cheer'){el=[.6,side*6.5,19];ha=[.9,side*5.7,24.5]}
+  if(up){el=[.6,side*6.5,19];ha=[.9,side*5.7,24.5]}
   else if(pose==='wave'&&side===-1){const w=Math.sin(t*10)*1.3;el=[.9,side*7,18.4];ha=[1.3,side*(6.6+w),23.6]}
+  else if(ride){const st=o?.steer||0,pull=Math.max(0,side*st),push=Math.max(0,-side*st);
+   el=[2-pull*1.6,side*6.6,12.6];ha=[5.2-pull*3.4+push*.9,side*4.6,12.2+pull*1.4]}
   else{const sw=pose==='walk'?-side*swing*2.2:0;el=[sw*.5,side*5.4,11.5];ha=[.2+sw,side*5.5,8.9]}
-  chain(sh,el,2.1,M.skin,2);chain(el,ha,2.1,M.skin,2);put(ha[0],ha[1],ha[2]-1.3,2.5,2.4,2.4,M.hand)}
+  chain(sh,el,2.1,M.skin,2);chain(el,ha,2.1,M.skin,2);put(ha[0],ha[1],ha[2]-1.3,2.5,2.4,2.4,M.hand);
+  if(o){const zb=jump+bob;(o.hands||(o.hands=[]))[side>0?1:0]=[x+(cs*ha[0]-sn*ha[1])*u,y+(sn*ha[0]+cs*ha[1])*u,base+(ha[2]-.1+zb)*u]}}
  // head
  put(0,0,16.7,2.4,2.8,1,M.shade);
  put(0,0,17.4,8.2,9,8,M.skin);put(.6,0,17,6.4,7,1,M.skin);
@@ -656,13 +661,13 @@ function voxelMarcus(box,x,y,base,u,a,pose='idle',t=0,light=1){
  for(const side of [-1,1]){put(-1.6,side*4.65,19.5,4.6,1,5.8,M.hair);put(-.6,side*4.95,19.8,1.7,.8,2.3,M.skin);put(-.6,side*5.2,20.3,.9,.4,1.3,M.shade);
   put(2.6,side*4.6,21.8,1.6,.9,3.3,M.hair);put(3.4,side*4.3,23.3,1.4,1.2,1.7,M.hair2)}
  put(3.95,-2.3,23.8,.8,3.8,1.6,M.hair);put(3.95,1.6,24.1,.8,4,1.3,M.hair2);
- const happy=pose==='cheer'||pose==='wave';
+ const happy=up||pose==='wave'||ride;
  for(const side of [-1,1]){
-  if(happy&&pose==='cheer'){put(4.15,side*1.95,21.4,.3,2.4,.6,M.hair)}
+  if(up){put(4.15,side*1.95,21.4,.3,2.4,.6,M.hair)}
   else{put(4.08,side*1.95,20.3,.4,2.5,2.7,'#fffaf0');put(4.25,side*1.8,20.3,.3,1.7,2.1,M.eye);put(4.38,side*1.45,21.5,.2,.6,.6,'#ffffff')}
   put(4.15,side*1.95,23.15,.3,2.3,.45,M.hair)}
  put(4.45,0,19.6,.7,1.1,1.1,M.shade);
- if(pose==='cheer')put(4.12,0,17.9,.3,2.4,1.3,'#7a2d2b');else put(4.12,0,18.3,.3,happy?2.2:1.5,.55,'#8f3d34');
+ if(pose==='fall')put(4.12,0,17.7,.3,1.5,1.6,'#7a2d2b');else if(pose==='cheer')put(4.12,0,17.9,.3,2.4,1.3,'#7a2d2b');else put(4.12,0,18.3,.3,happy?2.2:1.5,.55,'#8f3d34');
  // cap: spotted crown, navy brim and button
  put(-.4,0,25,9.8,10.4,2.3,M.cap);put(-.6,0,27.3,8.6,9.4,1.3,M.cap);put(-.8,0,28.6,6.4,7.2,.8,M.cap);put(-.8,0,29.4,1.3,1.3,.5,M.brim);
  put(5.9,0,25.1,5.6,10,.8,M.brim);put(8.2,0,25.1,1.4,8,.8,M.brim);put(4.3,0,25.3,.6,10.4,.8,M.brim);
@@ -1207,6 +1212,7 @@ const SFX={
  boss(){tone(110,.7,'sawtooth',.25,55);tone(82,.9,'square',.2,41,.3)},
  build(){tone(300,.08,'square',.15);tone(600,.1,'square',.12,0,.07)},
  click(){tone(700,.05,'sine',.1)},
+ hop(){tone(300,.16,'sine',.12,760)},
  gold(){[1047,1319,1568,2093].forEach((f,i)=>tone(f,.16,'sine',.16,0,i*.05))},
  shield(on){on?tone(500,.3,'triangle',.2,1200):tone(1200,.3,'square',.12,250)},
  sizzle(){tone(180,.15,'sawtooth',.06,90)},
@@ -2544,8 +2550,9 @@ function update(dt){
   else{stepRoundEvent(dt);fieldMathStep();findEntrance()}}
  else if(G.mode==='intro'){G.intro-=dt;const c0=Math.ceil(G.intro);if(c0<G.introTick&&c0>0){G.introTick=c0;SFX.click();if(!calmHud?.matches)shake(4)}if(G.intro<=0){setupBoss();return}}
  // respawn en aanvullen
- if(!player.alive&&(G.mode==='round'||(G.mode==='boss'&&player2?.alive))){G.respawn-=dt;if(G.respawn<=0){player.len=Math.max(12,Math.floor(G.lastLen*.35));player.alive=true;player.a=rnd(0,TAU);place(player,rnd(300,G.w-300),rnd(300,G.h-300));player.invuln=2.5;snakes.push(player)}}
+ if(!player.alive&&(G.mode==='round'||(G.mode==='boss'&&player2?.alive))){G.respawn-=dt;if(G.respawn<=0){player.len=Math.max(12,Math.floor(G.lastLen*.35));player.alive=true;const sp=respawnSpot();player.a=player.want=sp.a;place(player,sp.x,sp.y);player.invuln=2.5;snakes.push(player);popCubes(sp.x,sp.y,player.skin.c,10,1)}}
  if(player2&&!player2.alive&&(G.mode==='round'||(G.mode==='boss'&&player.alive))){player2.respawnT=(player2.respawnT||0)-dt;if(player2.respawnT<=0){player2.len=Math.max(12,Math.floor((player2.lastLen||12)*.35));player2.alive=true;player2.a=rnd(0,TAU);place(player2,rnd(300,G.w-300),rnd(300,G.h-300));player2.invuln=2.5;snakes.push(player2)}}
+ stepRider(dt);
  const aiN=snakes.filter(s=>s.ai&&!s.boss).length;for(let i=holes.length-1;i>=0;i--){const h=holes[i];h.t-=dt;if(h.t<=0){emerge(h);holes.splice(i,1)}else if(Math.floor(h.t*4)!==Math.floor((h.t+dt)*4)){const q=proj(h.x,h.y);if(q[0]>0&&q[0]<W&&q[1]>0&&q[1]<H)SFX.warn()}}
  if(aiN+holes.length<G.aiCount&&Math.random()<.04)addHole(G.small);
  for(let i=0;i<3&&orbs.length<G.orbCount;i++)addOrb();
@@ -2560,7 +2567,7 @@ function update(dt){
   const ts=clamp(Math.min(1.05-Math.max(liveP[0].len,liveP[1].len)*.0006,W/dx,H/(dy*TILT)),.28,1);
   cam.s+=(ts-cam.s)*Math.min(1,2.2*dt);frameArena();
  }else{
-  const f=liveP[0]||{x:cam.x,y:cam.y,len:G.lastLen};
+  const R=G.rider,f=liveP[0]||(R&&R.st!=='ride'?{x:R.x,y:R.y,len:G.lastLen}:{x:cam.x,y:cam.y,len:G.lastLen});
   cam.x+=(f.x-cam.x)*Math.min(1,6*dt);cam.y+=(f.y-cam.y)*Math.min(1,6*dt);
   const ts=clamp(1.05-f.len*.0007,.42,1)+.15*clamp(1-f.len/150,0,1);cam.s+=(ts-cam.s)*Math.min(1,1.5*dt);frameArena()}}
 
@@ -2632,6 +2639,7 @@ function startVictory(){
 function victoryUpdate(dt){
  const v=G.vic+=dt,d=G.dead,n=d.segs.length;
  for(const s of snakes){if(!s.alive)continue;if(s===player)playerControl();else if(s.ai)aiThink(s,dt);moveSnake(s,dt)}
+ stepRider(dt);
  const want=Math.min(n-1,Math.floor((n-1)*Math.min(1,v/1.3)));
  while(d.popped<want){const q=d.segs[n-1-d.popped];burst(q.x,q.y,5,-1,80,260,.8,7);if(d.popped%2===0)SFX.plop(Math.min(14,d.popped/3));d.popped++}
  if(v>=1.35&&!d.boomed){d.boomed=true;const h=d.segs[0];burst(h.x,h.y,160,-1,150,900,1.8,11);burst(h.x,h.y,50,48,50,400,1.4,8);
@@ -3219,8 +3227,66 @@ function voxelHat(box,x,y,a,r,hat,lift=0,T=0,sk=null,crowned=false){
   put(-.63,0,.09,.08,.20,.15,'#2ecc71');
  }
 }
-function canvasHead(x,y,a,r,skin,cols,bite,lift=0){
+/* ---------- Marcus rides P1 like a sandworm rider (visual only) ---------- */
+// G.rider.st: ride (on the snake) -> fall -> wait -> run -> jump -> ride. G is per round, so every round starts riding.
+const riderU=r=>r*.1275;
+function riderSpot(s){
+ const r=rad(s),g=s.segs,want=r*1.3;let d=0;
+ for(let i=1;i<g.length;i++){const p=g[i-1],q=g[i],l=Math.hypot(q.x-p.x,q.y-p.y);
+  if(l>0&&d+l>=want){const k=(want-d)/l,x=p.x+(q.x-p.x)*k,y=p.y+(q.y-p.y)*k,z=(p.z||0)+((q.z||0)-(p.z||0))*k;
+   return {x,y,z:1+z+r*1.65,a:Math.hypot(s.x-x,s.y-y)>1?Math.atan2(s.y-y,s.x-x):s.a,r}}
+  d+=l}
+ const q=g[g.length-1]||s;return {x:q.x,y:q.y,z:1+(q.z||0)+r*1.65,a:s.a,r}}
+const riding=()=>!!player?.alive&&(!G.rider||G.rider.st==='ride');
+function stepRider(dt){
+ if(!player)return;
+ const R=G.rider||(G.rider={st:'ride',t:0}),p=player;R.t+=dt;
+ if(R.st==='ride'){if(!p.alive){const s=riderSpot(p),out=s.a+(Math.random()<.5?1:-1)*Math.PI/2;
+   Object.assign(R,{st:'fall',x:s.x,y:s.y,z:s.z,a:s.a,u:riderU(s.r),vx:Math.cos(out)*150,vy:Math.sin(out)*150,vz:260,t:0})}
+  return}
+ if(R.st==='fall'){R.x=clamp(R.x+R.vx*dt,20,G.w-20);R.y=clamp(R.y+R.vy*dt,20,G.h-20);R.vz-=900*dt;R.z+=R.vz*dt;R.a+=6*dt;
+  if(R.z<=0){R.z=0;R.st='wait';R.t=0;popCubes(R.x,R.y,['#d9cbb0','#ffffff'],5,.6)}return}
+ if(R.st==='wait'){R.a+=normA(Math.PI/2+Math.sin(R.t*1.8)*.7-R.a)*Math.min(1,5*dt);if(p.alive){R.st='run';R.t=0;R.hx=null}return}
+ if(!p.alive){if(R.z>0)Object.assign(R,{st:'fall',vx:0,vy:0,vz:0});else R.st='wait';R.t=0;return}
+ const s=riderSpot(p),dx=s.x-R.x,dy=s.y-R.y,dist=Math.hypot(dx,dy);
+ if(R.st==='run'){
+  const v=R.hx!=null?Math.hypot(p.x-R.hx,p.y-R.hy)/Math.max(dt,1e-3):0,spd=clamp(v*1.4,480,900),k=Math.min(1,spd*dt/Math.max(1,dist));
+  R.hx=p.x;R.hy=p.y;R.x+=dx*k;R.y+=dy*k;if(dist>1)R.a=Math.atan2(dy,dx);
+  if(dist<Math.max(95,s.r*6)||R.t>2.4){Object.assign(R,{st:'jump',t:0,sx:R.x,sy:R.y,sz:R.z,su:R.u,dur:clamp(dist/520,.32,.6),arc:40+dist*.25});SFX.hop()}
+  return}
+ if(R.st==='jump'){const e=Math.min(1,R.t/R.dur);
+  R.x=R.sx+(s.x-R.sx)*e;R.y=R.sy+(s.y-R.sy)*e;R.z=R.sz+(s.z-R.sz)*e+Math.sin(Math.PI*e)*R.arc;R.u=R.su+(riderU(s.r)-R.su)*e;
+  R.a+=normA(s.a-R.a)*Math.min(1,8*dt);
+  if(e>=1){R.st='ride';R.t=0;R.land=G.t;popCubes(s.x,s.y,['#ffe14d','#ffffff'],6,.7);SFX.click()}}}
+// Respawn P1 near Marcus (so he can run there), at the spot furthest from other snakes.
+function respawnSpot(){
+ const R=G.rider,m=R&&R.st!=='ride'?R:null;let best=null,bs=-1;
+ if(m)for(let k=0;k<18;k++){const ang=rnd(0,TAU),d=rnd(220,340),x=clamp(m.x+Math.cos(ang)*d,300,G.w-300),y=clamp(m.y+Math.sin(ang)*d,300,G.h-300);
+  if(wallHit(x,y,70)||zoneAt(x,y,60)?.k==='lava')continue;
+  let sc=1e9;for(const s of snakes)if(s.alive&&s!==player)for(let i=0;i<s.segs.length;i+=4){const q=s.segs[i];sc=Math.min(sc,Math.hypot(q.x-x,q.y-y))}
+  if(sc>bs){bs=sc;best=[x,y]}}
+ const [x,y]=best||[rnd(300,G.w-300),rnd(300,G.h-300)];
+ return {x,y,a:m?Math.atan2(m.y-y,m.x-x)+rnd(-.6,.6):rnd(0,TAU)}}
+// Screen point just above the cap of the riding Marcus (for the name label).
+function riderTop(){const s=riderSpot(player),q=proj(s.x,s.y);q[1]-=(s.z+31*riderU(s.r))*cam.s*Math.sqrt(1-TILT*TILT);return q}
+function reinVoxels(box,p,r,hands,u,light){
+ const lift=p.segs[0]?.z||0,[cx,cy]=voxelHeadCenter(p.x,p.y,p.a,r),cs=Math.cos(p.a),sn=Math.sin(p.a),w=Math.max(1.1,u*1.25);
+ for(const side of [-1,1]){const h=hands[side>0?1:0],ax=cx+(cs*.15-sn*side*.98)*r,ay=cy+(sn*.15+cs*side*.98)*r,az=1+lift+r*.95;
+  box(ax,ay,az-w*1.1,w*2.2,w*2.2,w*2.2,'#e8b931',p.a,light);
+  const d=Math.hypot(ax-h[0],ay-h[1],az-h[2]),n=clamp(Math.ceil(d/(w*.85)),4,48),yaw=Math.atan2(ay-h[1],ax-h[0]);
+  for(let i=1;i<n;i++){const k=i/n;box(h[0]+(ax-h[0])*k,h[1]+(ay-h[1])*k,h[2]+(az-h[2])*k-Math.sin(Math.PI*k)*d*.07-w/2,w,w,w,i%2?'#a4703a':'#c99a5b',yaw,light)}}}
+function riderVoxels(box,T){
+ const p=player,R=G.rider;if(!p)return;
+ if(riding()){
+  const s=riderSpot(p),u=riderU(s.r),light=p.invuln>0&&p.invuln<90&&Math.floor(T*10)%2?.75:1;
+  const cheer=G.mode==='victory'||(R?.land!=null&&G.t-R.land<.55),o={steer:clamp(normA(p.want-p.a)*1.5,-1,1)};
+  voxelMarcus(box,s.x,s.y,s.z,u,s.a,cheer?'cheer':'ride',T,light,o);reinVoxels(box,p,s.r,o.hands,u,light);return}
+ if(!R||R.st==='ride'||G.mode==='result')return;
+ const pose=R.st==='fall'?'fall':R.st==='wait'?'idle':R.st==='run'?'walk':'cheer';
+ voxelMarcus(box,R.x,R.y,R.z,R.u,R.a,pose,R.st==='run'?T*1.8:T)}
+function canvasHead(x,y,a,r,skin,cols,bite,lift=0,extra=null){
  const pieces=[];arenaHead((x,y,h,w,d,t,col,a)=>pieces.push({x,y,h,w,d,t,col,a}),x,y,a,r,skin,cols,bite,1,lift);
+ if(extra)pieces.push(...extra);
  paintBoxes(c,pieces,cam.s,proj)
 }
 const plusBlocks=[[0,-1],[1,0],[0,0],[-1,0],[0,1]];
@@ -3282,6 +3348,7 @@ function voxelArena(v,L){
    if(hat&&hat!=='none')voxelHat(box,a.x,a.y,a.a,r,hat,lift,T,a.skin,a===player&&!!save.pixelCrown);
    if(a.shield)voxelShield(box,a,r,T,lift);
    if(a.angry||(G.mode==='round'&&a.robbedUntil>T))angerVoxels(box,a,r,T)}}
+ riderVoxels(box,T);
  for(const p of G.debris||[])if(seen(p.x,p.y)){
   const sz=p.s*Math.min(1,p.l/p.m*2.2);if(sz>.8)box(p.x,p.y,p.z,sz,sz,sz,p.col,p.a)}
  v.finish(c,W,H)
@@ -3309,9 +3376,10 @@ function playerMarker(box,a,T,s){
  const k=age/3,R2=R+(calm?40:150*(1-k)*(1-k)),m=22;
  for(let i=0;i<m;i++){const t=-spin+i*TAU/m;box(cx+Math.cos(t)*R2,cy+Math.sin(t)*R2,.2,R2*.17,6,2.4,col,t+Math.PI/2,1.3)}
  // pijl boven het naamkaartje: van boven breed naar onderen smal
- const z0=(a.segs[0]?.z||0)+3.2*r+46/Math.max(.4,s)+(calm?0:Math.abs(Math.sin(T*6))*8),yaw=-arenaYaw();
- box(a.x,a.y,z0+20,10,8,14,'#ffffff',yaw,1.2);
- for(const [dz,w] of [[15,28],[10,20],[5,12],[0,5]])box(a.x,a.y,z0+dz,w,8,5,dz>10?'#ffffff':col,yaw,1.25)
+ const rs=a===player&&riding()?riderSpot(a):null,ax=rs?rs.x:a.x,ay=rs?rs.y:a.y;
+ const z0=(rs?rs.z+31*riderU(rs.r)+8/Math.max(.4,s):(a.segs[0]?.z||0)+3.2*r)+46/Math.max(.4,s)+(calm?0:Math.abs(Math.sin(T*6))*8),yaw=-arenaYaw();
+ box(ax,ay,z0+20,10,8,14,'#ffffff',yaw,1.2);
+ for(const [dz,w] of [[15,28],[10,20],[5,12],[0,5]])box(ax,ay,z0+dz,w,8,5,dz>10?'#ffffff':col,yaw,1.25)
 }
 function voxelShield(box,a,r,T,lift=0){
  const [cx,cy]=voxelHeadCenter(a.x,a.y,a.a,r),calm=calmHud?.matches,spin=calm?.4:T*2.8;
@@ -3683,19 +3751,20 @@ function render(){
   for(const i of order){const flash=a.hitFlash>G.t&&Math.abs(i-(a.hitSeg??-99))<=6;
    drawSeg(a,i,rr,flash?'#fff6b8':i>=tail?'#ffd34d':a.star>0?`hsl(${(i*12+G.t*300)%360},90%,60%)`:cols[Math.floor(i/3)%cols.length])}drawStuds(a,rr);c.globalAlpha=1}
  drawNeon();
+ const rp=[];if(!vox){riderVoxels((x,y,h,w,d,t,col,ang)=>rp.push({x,y,h,w,d,t,col,a:ang}),T);if(rp.length&&!riding())paintBoxes(c,rp,s,proj)}
  for(const a of list){const r=rad(a),rr=r*s,lift=a.segs[0]?.z||0,p=headScreen(a.x,a.y,a.a,r,lift),cols=a.angry?ANGRY:a.skin.c;if(p[0]<-rr*4||p[0]>W+rr*4||p[1]<-rr*5||p[1]>H+rr*4)continue;
   if(a.invuln>0&&a.invuln<90&&Math.floor(G.t*10)%2)c.globalAlpha=.45;
   if(!vox)ell(c,p[0]+rr*.2,p[1]+rr*.9+liftProj(lift),rr*1.2,rr*.65,'rgba(0,0,0,.25)');
   const R=rr*1.3,hy=p[1],hat=a.boss?'crown':a.hat,hasHat=!!(hat&&hat!=='none');
   const crownLift=R*(hatMount(a.skin,'crown').z>2.2?1.25:.95);
-  if(!vox){canvasHead(a.x,a.y,a.a,r,a.skin,cols,mouthOpen(a),lift);
+  if(!vox){canvasHead(a.x,a.y,a.a,r,a.skin,cols,mouthOpen(a),lift,a===player&&riding()?rp:null);
    if(hasHat){const hp=[];voxelHat((x,y,h,w,d,t,col,ang)=>hp.push({x,y,h,w,d,t,col,a:ang}),a.x,a.y,a.a,r,hat,lift,T,a.skin,a===player&&!!save.pixelCrown);paintBoxes(c,hp,s,proj)}
    if(a.shield){const sp=[];voxelShield((x,y,h,w,d,t,col,ang)=>sp.push({x,y,h,w,d,t,col,a:ang}),a,r,T,lift);paintBoxes(c,sp,s,proj)}
    if(a.angry||(G.mode==='round'&&a.robbedUntil>G.t)){const pieces=[];angerVoxels((x,y,h,w,d,t,col,ang)=>pieces.push({x,y,h,w,d,t,col,a:ang}),a,r,T);paintBoxes(c,pieces,s,proj)}}
   if(a===player&&save.pixelCrown&&!hasHat)pixelCrown(c,p[0],hy-crownLift,R*.65);c.globalAlpha=1;
-  if(G.mode!=='victory'){const big=isHuman(a)||a.boss,y=hy-R*(a.boss?2.35:hasHat?2.1:1.75);
-   txt(nameOf(a),p[0],y-14,big?16:13,a.boss?'#ff6b6b':a===player?'#7dffb5':a===player2?'#62d0ff':'#fff',null,nameIcon(a));
-   txt(lengthLabel(a),p[0],y,big?14:12,a.big>0?'#ffe14d':'#fff')}}
+  if(G.mode!=='victory'){const big=isHuman(a)||a.boss,top=a===player&&riding()?riderTop():null,lx=top?top[0]:p[0],y=top?top[1]-10:hy-R*(a.boss?2.35:hasHat?2.1:1.75);
+   txt(nameOf(a),lx,y-14,big?16:13,a.boss?'#ff6b6b':a===player?'#7dffb5':a===player2?'#62d0ff':'#fff',null,nameIcon(a));
+   txt(lengthLabel(a),lx,y,big?14:12,a.big>0?'#ffe14d':'#fff')}}
  if(!vox)for(const p of G.debris||[])if(vis(p.x,p.y,30)){const q=proj(p.x,p.y),sz=p.s*Math.min(1,p.l/p.m*2.2)*s;if(sz<.6)continue;
   ell(c,q[0],q[1],sz*.7,sz*.3,'rgba(0,0,0,.22)');cube(c,q[0],q[1]-p.z*s*Math.sqrt(1-TILT*TILT)-sz,sz*1.15,sz*.72,sz*.65,p.col,sz*.18)}
  for(const p of parts){const q=proj(p.x,p.y),r=p.r*s+1;c.globalAlpha=Math.max(0,p.l/p.m);c.fillStyle=p.c;c.fillRect(q[0]-r,q[1]-8-r,r*2,r*2)}c.globalAlpha=1;
@@ -4353,6 +4422,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.52.0','Marcus rijdt nu zelf op je slang, met teugels, net als in Dune! Ga je af, dan rent hij naar je nieuwe slang en springt er weer op.'],
  ['1.51.0','Marcus zelf is er als 3D-blokjespoppetje: hij staat naast je slang en loopt over je eiland, tussen 3D-slangetjes. Tik op hem en hij zwaait!'],
  ['1.50.0','In het menu zie je nu je volgende doel: eilandstukjes bouwen, blokjes sparen of de baas verslaan.'],
  ['1.49.0','Het eiland is groter in beeld, met 3D-bouwknoppen en een balk die laat zien welk land hierna komt.'],
