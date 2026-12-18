@@ -619,13 +619,66 @@ function drawTrophyVoxel(cv,id,scale=1.18,bg='#162033'){
 // Voxel colours must be hex: blend an rgba overlay (like LANDS[].chk) onto a hex base.
 function overHex(base,over){const m=over.match(/[\d.]+/g).map(Number),a=m[3]??1,n=parseInt(base.slice(1,7),16);
  return '#'+[n>>16,n>>8&255,n&255].map((v,i)=>Math.round(v*(1-a)+m[i]*a).toString(16).padStart(2,'0')).join('')}
-function drawHeroStage(cv,skIdx=save.skin,hat=save.hat,k=1){
+// Marcus himself as a voxel figure (cap, dino shirt, salmon shorts). Local units: f forward, s side, z up; ~30u tall.
+const MARCUS_DINO=['......##.','......###','......#..','.....##..','#..####..','.######..','..#..#...'];
+const MARCUS={skin:'#d58e62',hand:'#c9825a',shade:'#b5714b',hair:'#5c331c',hair2:'#7d4826',shirt:'#2f809c',shirt2:'#25667e',dino:'#86e6b6',
+ shorts:'#f7987a',stripe:'#23242c',shoe:'#3b6db0',sole:'#eef4fb',cap:'#2b5b9c',spot:'#62c0d6',spot2:'#3fae8d',brim:'#1c376f',eye:'#5a3015'};
+function voxelMarcus(box,x,y,base,u,a,pose='idle',t=0,light=1){
+ const M=MARCUS,cs=Math.cos(a),sn=Math.sin(a);
+ let jump=0,bob=0,swing=0;
+ if(pose==='walk'){swing=Math.sin(t*9);bob=Math.abs(Math.cos(t*9))*.5}
+ else if(pose==='cheer'){jump=Math.max(0,Math.sin(t*7))*4.5}
+ else bob=Math.sin(t*2.2)*.15;
+ const put=(f,s,z,l,w,h,col,zb=jump+bob)=>box(x+(cs*f-sn*s)*u,y+(sn*f+cs*s)*u,base+(z+zb)*u,l*u,w*u,h*u,col,a,light);
+ const chain=(p,q,w,col,n=3)=>{for(let i=0;i<n;i++){const k=(i+.5)/n;put(p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k,p[2]+(q[2]-p[2])*k-w/2,w,w,w,col)}};
+ // legs and sneakers
+ for(const side of [-1,1]){
+  const st=pose==='walk'?side*swing*1.7:0,lift=pose==='walk'?Math.max(0,side*swing)*.9:0,zb=jump+lift;
+  put(.7+st,side*1.95,0,4.6,3.1,.8,M.sole,zb);put(.4+st,side*1.95,.8,3.8,2.8,1.6,M.shoe,zb);put(2.1+st,side*1.95,.8,1.1,2.5,1.1,M.sole,zb);
+  put(st*.5,side*1.95,2.3,2.2,2.2,3.8,M.skin,zb+bob*.5);
+  put(st*.3,side*2,5.7,4.3,3.9,3.4,M.shorts);put(st*.3,side*3.98,5.9,1.8,.3,3.1,M.stripe)}
+ put(0,0,8.5,4.5,8.2,1.4,M.shorts);
+ // shirt with a little line-art dino on the front
+ put(0,0,9.6,4.8,8.8,7.2,M.shirt);put(0,0,9.6,4.9,8.9,.7,M.shirt2);
+ MARCUS_DINO.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')put(2.43,(c-4.5)*.62,15.3-r*.62,.12,.62,.62,M.dino)}));
+ // arms (shoulder -> hand), poses bend them with small voxel chains
+ for(const side of [-1,1]){
+  put(0,side*5.1,14,3.8,2.5,2.9,M.shirt);
+  const sh=[0,side*5.2,14.6];let el,ha;
+  if(pose==='cheer'){el=[.6,side*6.5,19];ha=[.9,side*5.7,24.5]}
+  else if(pose==='wave'&&side===-1){const w=Math.sin(t*10)*1.3;el=[.9,side*7,18.4];ha=[1.3,side*(6.6+w),23.6]}
+  else{const sw=pose==='walk'?-side*swing*2.2:0;el=[sw*.5,side*5.4,11.5];ha=[.2+sw,side*5.5,8.9]}
+  chain(sh,el,2.1,M.skin,2);chain(el,ha,2.1,M.skin,2);put(ha[0],ha[1],ha[2]-1.3,2.5,2.4,2.4,M.hand)}
+ // head
+ put(0,0,16.7,2.4,2.8,1,M.shade);
+ put(0,0,17.4,8.2,9,8,M.skin);put(.6,0,17,6.4,7,1,M.skin);
+ put(-3.7,0,18.7,1.4,9.4,6.9,M.hair);
+ for(const side of [-1,1]){put(-1.6,side*4.65,19.5,4.6,1,5.8,M.hair);put(-.6,side*4.95,19.8,1.7,.8,2.3,M.skin);put(-.6,side*5.2,20.3,.9,.4,1.3,M.shade);
+  put(2.6,side*4.6,21.8,1.6,.9,3.3,M.hair);put(3.4,side*4.3,23.3,1.4,1.2,1.7,M.hair2)}
+ put(3.95,-2.3,23.8,.8,3.8,1.6,M.hair);put(3.95,1.6,24.1,.8,4,1.3,M.hair2);
+ const happy=pose==='cheer'||pose==='wave';
+ for(const side of [-1,1]){
+  if(happy&&pose==='cheer'){put(4.15,side*1.95,21.4,.3,2.4,.6,M.hair)}
+  else{put(4.08,side*1.95,20.3,.4,2.5,2.7,'#fffaf0');put(4.25,side*1.8,20.3,.3,1.7,2.1,M.eye);put(4.38,side*1.45,21.5,.2,.6,.6,'#ffffff')}
+  put(4.15,side*1.95,23.15,.3,2.3,.45,M.hair)}
+ put(4.45,0,19.6,.7,1.1,1.1,M.shade);
+ if(pose==='cheer')put(4.12,0,17.9,.3,2.4,1.3,'#7a2d2b');else put(4.12,0,18.3,.3,happy?2.2:1.5,.55,'#8f3d34');
+ // cap: spotted crown, navy brim and button
+ put(-.4,0,25,9.8,10.4,2.3,M.cap);put(-.6,0,27.3,8.6,9.4,1.3,M.cap);put(-.8,0,28.6,6.4,7.2,.8,M.cap);put(-.8,0,29.4,1.3,1.3,.5,M.brim);
+ put(5.9,0,25.1,5.6,10,.8,M.brim);put(8.2,0,25.1,1.4,8,.8,M.brim);put(4.3,0,25.3,.6,10.4,.8,M.brim);
+ for(const [f,s2,z,c] of [[-2.2,-2.1,29.4,M.spot],[1,1.6,29.4,M.spot2],[-1.3,2.7,29.4,M.spot],[1.4,-2.4,29.4,M.spot2],[-3.2,.4,28.6,M.spot2],[2.9,0,28.1,M.spot],[-4.2,-3,27.3,M.spot]])put(f,s2,z,1.6,1.5,.2,c);
+ for(const side of [-1,1])for(const [f,z,c] of [[-2.7,25.6,M.spot],[.6,26.2,M.spot2],[3.2,25.5,M.spot],[-1,27.6,M.spot]])put(f,side*5.22,z,1.5,.2,1.1,c);
+ put(-5.32,1.5,25.8,.2,2,1.2,M.spot2);put(-5.32,-2,25.4,.2,1.6,1.1,M.spot);put(-4.92,0,27.6,.2,2,.9,M.spot)}
+function drawHeroStage(cv,skIdx=save.skin,hat=save.hat,k=1,kid=null){
  const sk=SK[skIdx]||SK[0],L=landOf(save.land),tr=trailById(save.trail),cols=tr.cols||['#46faff','#ff63cf'];
  const m=hatMount(sk,hat),tall=hat==='party'||hat==='wiz'||(hat!=='none'&&m.z>2.25)||sk.h==='konijn'||sk.h==='eenhoorn';
  const alt=overHex(L.g,L.chk);
- drawVoxelThumb(cv,'#162336',(tall?1.30:1.44)*k,.44,tall?-24:-16,box=>{
-  box(0,4,-11,96,68,6,'#22334c',0,.95);
-  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)box(i*29,4+j*20,-5,28,19,5,(i+j)%2?alt:L.g,0,(i+j)%2?.96:1.04);
+ // with Marcus (kid = pose) the podium gets a fourth column and the scene is fitted to the canvas
+ const ox=kid?15:0,sc=kid?Math.min(cv.width/146,cv.height/98):(tall?1.30:1.44)*k;
+ drawVoxelThumb(cv,'#162336',sc,.44,kid?(tall?-27:-22):tall?-24:-16,put=>{
+  const box=(x,...r)=>put(x+ox,...r);
+  box(kid?-14.5:0,4,-11,kid?125:96,68,6,'#22334c',0,.95);
+  for(let i=kid?-2:-1;i<=1;i++)for(let j=-1;j<=1;j++)box(i*29,4+j*20,-5,28,19,5,(i+j)%2?alt:L.g,0,(i+j)%2?.96:1.04);
   for(let i=0;i<6;i++){
    const tx=-38+i*6,ty=-8+Math.sin(i*1.2)*7,col=cols[i%cols.length];
    if(tr.id==='star'){box(tx,ty,5+(i%3)*3,8,3,3,col,i*.4);box(tx,ty,5+(i%3)*3,3,8,3,col,i*.4)}
@@ -636,6 +689,7 @@ function drawHeroStage(cv,skIdx=save.skin,hat=save.hat,k=1){
   pts.forEach(([px,py],i)=>{const sc=.78+i*.07;box(px,py,1,r*1.12*sc,r*1.12*sc,r*1.08*sc,sk.c[i%sk.c.length],.35,.96)});
   arenaHead(box,17,5,.58,r,sk,sk.c,0,1,0);
   voxelHat(box,17,5,.58,r,hat,0,.45,sk,!!save.pixelCrown);
+  if(kid)voxelMarcus(box,-57,-1,0,1.4,1.15,kid,kid==='cheer'?.22:.1);
  })}
 function openShop(){
  buyStyle='';buildStyleBar();
@@ -1306,7 +1360,7 @@ function buildMenu(){
  const st=Object.values(save.stars||{}).reduce((a,b)=>a+b,0);
  const sk=SK[save.skin]||SK[0],hatDef=HATS.find(h=>h.id===save.hat)||HATS[0],trDef=trailById(save.trail);
  $('info').innerHTML=`<span class="statPill"><i class="brik"></i> <b>${save.blocks}</b> Blokjes</span><span class="statPill"><i class="strik"></i> <b>${st}</b> Sterren</span><span class="statPill">Eindbaas: <b>${bossLen(save.boss)}</b></span>`;
- const hs=$('heroStage');if(hs)drawHeroStage(hs);
+ const hs=$('heroStage');if(hs)drawHeroStage(hs,save.skin,save.hat,1,'wave');
  const ss=$('shopStage');if(ss)drawHeroStage(ss);
  if($('heroLand'))$('heroLand').textContent=landOf(save.land).name;
  if($('heroName'))$('heroName').textContent=sk.n;
@@ -1959,7 +2013,7 @@ function iconLabel(btn,draw,label){
  btn.appendChild(cv);btn.appendChild(document.createTextNode(label))}
 function showResult({title,win,gain,stars=null,chips=[],skin=save.skin}){
  $('resCard').classList.toggle('win',!!win);$('resTitle').textContent=title;
- drawHeroStage($('resStage'),skin,save.hat,1.7);
+ drawHeroStage($('resStage'),skin,save.hat,1.7,win?'cheer':'idle');
  const tr=$('resTrophy');tr.hidden=!win;if(win)drawTrophyVoxel(tr,'boss1',4.4);
  const sb=$('resStars');
  sb.innerHTML=stars?stars.map(([t,on],i)=>`<span class="star${on?'':' off'}" style="animation-delay:${.3+i*.35}s"><canvas width="128" height="128" aria-hidden="true"></canvas>${t}</span>`).join(''):'';
@@ -3728,7 +3782,7 @@ const ic=$('ic').getContext('2d'),IW=700,IH=480,N=5,TW=110,TH=55,BH=26,OX=350;le
 const tileXY=(i,j)=>[OX+(i-j)*TW/2,OY+(i+j)*TH/2];
 function diamond(x,y,w,h,col,stroke){ic.beginPath();ic.moveTo(x,y-h/2);ic.lineTo(x+w/2,y);ic.lineTo(x,y+h/2);ic.lineTo(x-w/2,y);ic.closePath();if(col){ic.fillStyle=col;ic.fill()}if(stroke){ic.strokeStyle=stroke;ic.lineWidth=2;ic.stroke()}}
 const TOOLS=[[1,'Land'],[2,'Boom'],[3,'Huisje'],[4,'Vijver'],[5,'Bloemen'],[6,'Kasteel']];
-let tool=1,pets=[],islLast=0,bubble=null;
+let tool=1,pets=[],islLast=0,bubble=null,kid=null;
 function iconCanvas(id,css=30){const cv=document.createElement('canvas');cv.width=cv.height=css*2;cv.setAttribute('aria-hidden','true');drawIcon(cv.getContext('2d'),id,css,css,css*1.5);return cv}
 function buildTools(){const t=$('tools');t.innerHTML='';for(const[k]of TOOLS){const b=document.createElement('button');b.className='tool'+(k===tool?' on':'');b.appendChild(iconCanvas('tile:'+k));b.appendChild(document.createTextNode(toolName(k)));b.onclick=()=>{tool=k;SFX.click();buildTools()};t.appendChild(b)}}
 function landProgress(box){
@@ -3774,7 +3828,7 @@ function item(L,k,x,y){
   z.fillStyle='#7f8c8d';for(let n=0;n<4;n++)z.fillRect(-20+n*11,-40,6,6);z.fillStyle='#5d3a1a';z.beginPath();z.arc(0,-4,7,Math.PI,0);z.lineTo(7,-4);z.fill();
   ln(z,-20,-46,-20,-60,2,'#333');tri(z,-20,-60,-8,-56,-20,-52,'#e74c3c');ln(z,20,-46,20,-60,2,'#333');tri(z,20,-60,32,-56,20,-52,'#3498db')}
  z.restore()}
-function makePets(){pets=[{sk:SK[save.skin],boss:false}].concat((save.bossHeads||[]).slice(-6).map(h=>({sk:{h,c:['#2a2233','#8a1230','#2a2233','#d4a017']},boss:true})));for(const p of pets){p.i=null;p.trail=[]}}
+function makePets(){pets=[{sk:SK[save.skin],boss:false}].concat((save.bossHeads||[]).slice(-6).map(h=>({sk:{h,c:['#2a2233','#8a1230','#2a2233','#d4a017']},boss:true})));for(const p of pets){p.i=null;p.trail=[];p.a=Math.PI/2}}
 const builtList=()=>{const r=[];for(let k=0;k<N*N;k++)if(save.tiles[k])r.push([Math.floor(k/N),k%N]);return r};
 function petStep(dt){
  const B=builtList();if(!B.length)return;
@@ -3785,19 +3839,39 @@ function petStep(dt){
   if(d<.02){const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[p.ti+a,p.tj+b]).filter(([a,b])=>a>=0&&b>=0&&a<N&&b<N&&save.tiles[a*N+b]);
    if(nb.length){const n=nb[Math.floor(rnd(0,nb.length))];p.ti=n[0];p.tj=n[1]}p.wait=rnd(.3,1.5);continue}
   const sp=Math.min(d,dt*(p.boss?.6:.9));p.i+=di/d*sp;p.j+=dj/d*sp;
-  const q=tileXY(p.i,p.j);p.trail.unshift([q[0],q[1]-BH]);if(p.trail.length>40)p.trail.pop()}}
-function drawPets(){
- for(const p of pets.filter(p=>p.i!==null).sort((a,b)=>(a.i+a.j)-(b.i+b.j))){
-  const q=tileXY(p.i,p.j),x=q[0],y=q[1]-BH-4,R=p.boss?11:9,c=p.sk.c;
-  SQ=true;for(let k=Math.min(p.trail.length,32)-1;k>=4;k-=4){const t=p.trail[k];ic.fillStyle=c[(k>>2)%c.length];circ(ic,t[0],t[1]-4,R*.7)}SQ=false;
-  const a=p.trail.length>4?Math.atan2(p.trail[0][1]-p.trail[4][1],p.trail[0][0]-p.trail[4][0]):0;
-  drawHead(ic,p.sk,x,y-R*.4,R,a);if(p.boss)tri(ic,x-R*.7,y-R*1.5,x+R*.7,y-R*1.5,x,y-R*2.4,'#ffd700');
-  p.sx=x;p.sy=y}
+  let da=Math.atan2(di+dj,di-dj)-p.a;da=Math.atan2(Math.sin(da),Math.cos(da));p.a+=da*Math.min(1,dt*12);
+  const q=tileXY(p.i,p.j);p.trail.unshift([q[0],q[1]*TW/TH]);if(p.trail.length>40)p.trail.pop()}}
+// pets are small voxel snakes in the island scene (trail in world x/z), so they share depth with props and Marcus
+function petVoxels(box,tilt,rise){
+ const top=(x,y,b,...r)=>box(x,y,b+rise,...r);
+ for(const p of pets){if(p.i===null)continue;
+  const q=tileXY(p.i,p.j),x=q[0],z=q[1]/tilt,r=p.boss?9:7.5,c=p.sk.c;
+  for(let k=Math.min(p.trail.length,32)-1;k>=4;k-=4){const t=p.trail[k],sc=.95-k/80;top(t[0],t[1],0,r*1.25*sc,r*1.25*sc,r*1.1*sc,c[(k>>2)%c.length],p.a,.96)}
+  arenaHead(top,x,z,p.a,r,p.sk,c,0,1,0);
+  if(p.boss)voxelHat(top,x,z,p.a,r,'crown',0,0,p.sk);
+  p.sx=x;p.sy=q[1]-BH-r}}
+// Marcus walks over the built tiles, a bit in front of the props (offset KID_OFF). Tap = wave, building = cheer.
+const KID_OFF=.28,KID_U=1.4;
+function kidPose(pose,s){if(kid){kid.pose=pose;kid.poseT=s;kid.t=0}}
+function kidStep(dt){
+ const B=builtList();if(!B.length){kid=null;return}
+ if(!kid){const t=B[Math.floor(rnd(0,B.length))];kid={i:t[0],j:t[1],ti:t[0],tj:t[1],a:Math.PI/2,t:0,wait:rnd(.5,1.5),pose:'wave',poseT:1.6}}
+ kid.t+=dt;let face=Math.PI/2;
+ if(kid.poseT>0)kid.poseT-=dt;
+ else if(kid.wait>0){kid.pose='idle';kid.wait-=dt}
+ else{const di=kid.ti-kid.i,dj=kid.tj-kid.j,d=Math.hypot(di,dj);
+  if(d<.02){kid.pose='idle';const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[kid.ti+a,kid.tj+b]).filter(([a,b])=>a>=0&&b>=0&&a<N&&b<N&&save.tiles[a*N+b]);
+   if(nb.length){const n=nb[Math.floor(rnd(0,nb.length))];kid.ti=n[0];kid.tj=n[1]}kid.wait=rnd(.6,2.4)}
+  else{if(kid.pose!=='walk'){kid.pose='walk';kid.t=0}const sp=Math.min(d,dt*.75);kid.i+=di/d*sp;kid.j+=dj/d*sp;face=Math.atan2(di+dj,di-dj)}}
+ let da=face-kid.a;da=Math.atan2(Math.sin(da),Math.cos(da));kid.a+=da*Math.min(1,dt*10);
+ const q=tileXY(kid.i+KID_OFF,kid.j+KID_OFF);kid.sx=q[0];kid.sy=q[1]-BH}
+function kidVoxels(box,tilt,rise){if(kid)voxelMarcus(box,kid.sx,(kid.sy+BH)/tilt,rise,KID_U,kid.a,kid.pose,kid.t)}
+function drawBubble(){
  if(bubble){ic.font='bold 18px "Trebuchet MS",Arial';const w=ic.measureText(bubble.txt).width+20,bx=bubble.x-w/2,by=bubble.y-62;
   ic.fillStyle='#fff';ic.fillRect(bx,by,w,30);tri(ic,bubble.x-8,by+30,bubble.x+8,by+30,bubble.x,by+40,'#fff');ic.fillStyle='#222';ic.textAlign='center';ic.fillText(bubble.txt,bubble.x,by+21)}}
 function islandLoop(now){
  if(!$('island').classList.contains('on'))return;const dt=Math.min(.05,Math.max(0,(now-islLast)/1000));islLast=now;
- petStep(dt);if(islMsgT>0)islMsgT-=dt;if(bubble&&(bubble.t-=dt)<=0)bubble=null;drawIsland();requestAnimationFrame(islandLoop)}
+ petStep(dt);kidStep(dt);if(islMsgT>0)islMsgT-=dt;if(bubble&&(bubble.t-=dt)<=0)bubble=null;drawIsland();requestAnimationFrame(islandLoop)}
 function voxelIsland(v,L){
  const {box}=v,tilt=TH/TW,side=TW/Math.SQRT2,rise=BH/Math.sqrt(1-tilt*tilt),yaw=Math.PI/4;
  v.begin(IW,IH,1,IW/2,IH/(2*tilt),1,tilt,'#328ac2');
@@ -3806,6 +3880,7 @@ function voxelIsland(v,L){
   if(!k){box(x,z,-2,side-4,side-4,2,hover&&hover[0]===i&&hover[1]===j?'#bceeff':'#5fadd4',yaw);continue}
   voxelTile(box,L,k,x,z,side,rise);
  }
+ petVoxels(box,tilt,rise);kidVoxels(box,tilt,rise);
  v.finish(ic,IW,IH);
 }
 function voxelTile(box,L,k,x,z,side,rise,yaw=Math.PI/4){
@@ -3837,8 +3912,10 @@ function drawIsland(){
   }else{const hv=hover&&hover[0]===i&&hover[1]===j;
    diamond(x,y-2,TW-6,TH-3,hv?'rgba(255,255,255,.5)':'rgba(255,255,255,.14)','rgba(255,255,255,.6)');
    if(hv){ic.font='bold 22px Arial';ic.textAlign='center';ic.fillStyle='#fff';ic.fillText('+',x,y+6)}}}
+ const pc=[],tilt=TH/TW,rise=BH/Math.sqrt(1-tilt*tilt),pb=(x,y,h,w,d,t,col,a)=>pc.push({x,y,h,w,d,t,col,a});
+ petVoxels(pb,tilt,rise);kidVoxels(pb,tilt,rise);paintBoxes(ic,pc,1,(x,z)=>[x,z*tilt]);
  }
- drawPets();
+ drawBubble();
  ic.font='bold 22px "Trebuchet MS",Arial';ic.strokeStyle='rgba(0,0,0,.5)';ic.lineWidth=4;
  if(save.flags){
   const colors=['#ff5168','#ffe14d','#46f8c1','#b493ff','#ff9427'];
@@ -3861,18 +3938,19 @@ function tileAt(mx,my){const a=(mx-OX)/(TW/2),b=(my-OY+BH)/(TH/2),i=Math.round((
 $('ic').addEventListener('pointermove',e=>{hover=tileAt(...islandPos(e))});
 $('ic').addEventListener('pointerdown',e=>{
  const pos=islandPos(e);
+ if(kid&&Math.abs(pos[0]-kid.sx)<16&&pos[1]<kid.sy+6&&pos[1]>kid.sy-40){kidPose('wave',1.8);bubble={x:kid.sx,y:kid.sy-6,t:1.8,txt:['Hoi! Ik ben Marcus!','Wat bouwen we nu?','Mooi eiland!','Kom, we gaan spelen!'][Math.floor(rnd(0,4))]};SFX.plop(8);return}
  for(const p of pets)if(p.sx!==undefined&&Math.hypot(pos[0]-p.sx,pos[1]-p.sy)<22){bubble={x:p.sx,y:p.sy,t:1.8,txt:p.boss?['Grrr...','Ik geef me over!','Mooi eiland, baas!'][Math.floor(rnd(0,3))]:[`Hoi ${save.playerName}!`,'Ssssss!','Ik heb honger!','Wat een mooi eiland!'][Math.floor(rnd(0,4))]};SFX.plop(6);return}
  const t=tileAt(...pos);hover=t;if(!t)return;const idx=t[0]*N+t[1];
  if(save.tiles[idx]){flash('Dit stukje is al gebouwd. Kies een lege plek!',1.4);return}
  if(save.blocks<100){SFX.hurt();flash('Nog niet genoeg blokjes! Win een gevecht!',1.8);return}
- save.blocks-=100;save.tiles[idx]=tool;SFX.build();
+ save.blocks-=100;save.tiles[idx]=tool;SFX.build();kidPose('cheer',1.3);
  if(save.tiles.every(v=>v)){save.past=(save.past||[]).concat([{l:save.land,t:save.tiles.slice()}]);save.done++;
   if(save.land===24){save.arcTile=idx;store();openArcade();return}
   const old=landOf(save.land).name;save.land++;save.tiles=Array(25).fill(0);store();placeIsland();buildTools();flash(`${old} af! Nieuw land: ${landOf(save.land).name}!`,3)}else store();
  renderIslBar();drawIsland()});
 function flash(t,s){islMsg=t;islMsgT=s}
 const placeIsland=()=>{OY=(save.past||[]).length||save.done?88:112};
-function openIsland(){placeIsland();const ready=hasArcade();$('arcReplay').hidden=!ready;$('tools').style.display=ready&&save.land===24?'none':'';showScreen('island');makePets();buildTools();renderIslBar();islLast=performance.now();drawIsland();requestAnimationFrame(islandLoop)}
+function openIsland(){placeIsland();const ready=hasArcade();$('arcReplay').hidden=!ready;$('tools').style.display=ready&&save.land===24?'none':'';showScreen('island');makePets();kid=null;buildTools();renderIslBar();islLast=performance.now();drawIsland();requestAnimationFrame(islandLoop)}
 
 /* ---------- de laatste arcadekast ---------- */
 const arcCanvas=$('arcScreen'),acx=arcCanvas.getContext('2d');
@@ -4275,6 +4353,7 @@ $('trophyClose').onclick=()=>$('trophyBox').classList.remove('on');
 $('trophyBox').onclick=e=>{if(e.target===$('trophyBox'))$('trophyBox').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeShop();$('trophyBox').classList.remove('on');closeHelp()}});
 const releases=[
+ ['1.51.0','Marcus zelf is er als 3D-blokjespoppetje: hij staat naast je slang en loopt over je eiland, tussen 3D-slangetjes. Tik op hem en hij zwaait!'],
  ['1.50.0','In het menu zie je nu je volgende doel: eilandstukjes bouwen, blokjes sparen of de baas verslaan.'],
  ['1.49.0','Het eiland is groter in beeld, met 3D-bouwknoppen en een balk die laat zien welk land hierna komt.'],
  ['1.48.0','Elk land heeft nu zijn eigen muziekje, het menu en je eiland hebben rustige muziek en elk baaswapen klinkt anders.'],

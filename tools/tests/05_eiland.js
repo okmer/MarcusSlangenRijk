@@ -12,6 +12,9 @@ assert(pets.length===1&&pets[0].i!==null,'pet placed on island');
 const p=pets[0];print('pet at',p.i.toFixed(2),p.j.toFixed(2),'trail',p.trail.length);
 assert(save.tiles[Math.round(p.i)*N+Math.round(p.j)],'pet on built tile');
 els.ic.fire('pointerdown',{clientX:p.sx,clientY:p.sy});assert(bubble,'bubble on tap');
+assert(kid&&save.tiles[Math.round(kid.i)*N+Math.round(kid.j)],'Marcus loopt op een gebouwde tegel');
+els.ic.fire('pointerdown',{clientX:kid.sx,clientY:kid.sy-15});assert(kid.pose==='wave'&&bubble&&bubble.x===kid.sx,'tik op Marcus laat hem zwaaien');
+tool=1;click(0,1);assert(save.tiles[1]===1&&kid.pose==='cheer','bouwen laat Marcus juichen');
 // bazen als huisdieren
 startRound();G.pipeAt=Infinity;step(60*64);G.hits=1;G.time=10;finish(true);assert(save.bossHeads.length===1,'boss saved');
 openIsland();assert(pets.length===2&&pets[1].boss,'boss pet');
